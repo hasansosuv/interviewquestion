@@ -1,6 +1,6 @@
 # Linux Commands for FIX Engineers
 
-> **Try it interactively:** [command-builder.html](command-builder.html) lets you build `find` commands from dropdowns and see simulated output live. Download it and open it in a browser.
+> **Try it interactively:** [linux-academy.html](linux-academy.html) is an interactive Linux academy with lessons, a command builder, challenges and a quiz (starting with `find`). Download the repo and open the file in a browser.
 
 Examples use these values:
 
