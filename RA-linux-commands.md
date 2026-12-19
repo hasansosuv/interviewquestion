@@ -66,7 +66,7 @@ This is one of the most important command groups for FIX engineers.
 | `grep -n` | Show line numbers              | `grep -n "Logout" session.log`                    |
 | `grep -v` | Exclude matching lines         | `grep -v "Heartbeat" session.log`                 |
 | `grep -c` | Count matching lines           | `grep -c "35=8" session.log`                      |
-| `grep -o` | Print only matched text        | `grep -o "35=[^\|]*" session.log`                 |
+| `grep -o` | Print only matched text        | `grep -o $'35=[^\001]*' session.log`                 |
 | `grep -E` | Search using multiple patterns | `grep -E "Reject\|Logout\|Disconnect" session.log` |
 | `grep -r` | Search recursively             | `grep -r "SenderCompID" /opt/fix/`                |
 | `grep -A` | Show lines after match         | `grep -A 5 "ERROR" application.log`               |
@@ -102,7 +102,7 @@ grep "TargetCompID=ABC" session.log
 Count occurrences of each FIX message type:
 
 ```
-grep -o "35=[^|]*" session.log | sort | uniq -c
+grep -o $'35=[^\001]*' session.log | sort | uniq -c
 ```
 
 Count New Order Single (`35=D`) and Order Cancel Request (`35=F`) messages:
@@ -112,7 +112,7 @@ grep -c "35=D" session.log
 grep -c "35=F" session.log
 ```
 
-> **Note:** The examples assume the log contains readable FIX tags, uses `|` as the field separator and has one FIX message per line. Actual FIX logs often use the SOH delimiter, which requires a different search pattern.
+> **Note:** The simple `grep` examples work as they are because the tags are plain text. Real FIX logs separate fields with the SOH character (`\001`), so patterns that stop at the end of a field use `$'35=[^\001]*'` instead of `|`. The examples assume one FIX message per line.
 
 </dd></dl>
 
@@ -286,7 +286,7 @@ These are especially useful when analysing large FIX logs.
 | --------- | ------------------------------ | ------------------------------------ |
 | `awk`     | Extract columns or fields      | `awk '{print $1}' session.log`       |
 | `sed`     | Replace text                   | `sed 's/ERROR/WARNING/g' app.log`    |
-| `cut`     | Extract delimited fields       | `cut -d'\|' -f1,2 session.log`       |
+| `cut`     | Extract delimited fields       | `cut -d$'\001' -f1,2 session.log`       |
 | `sort`    | Sort output                    | `sort messages.txt`                  |
 | `uniq`    | Remove consecutive duplicates  | `sort messages.txt \| uniq`          |
 | `uniq -c` | Count repeated values          | `sort messages.txt \| uniq -c`       |
@@ -295,26 +295,46 @@ These are especially useful when analysing large FIX logs.
 
 ### Practical examples with dummy FIX messages
 
-Assume `session.log` contains the following dummy session. Each line has a timestamp followed by one FIX message, with `|` as the field separator.
+Real FIX logs use the **SOH** character (ASCII `0x01`, octal `\001`) as the field separator. Many tools show it as `^A`, and it is invisible in a normal terminal. The dummy `session.log` below is shown with `^A` for each SOH. Each line has a timestamp followed by one FIX message.
+
+```
+2026-12-19 09:30:00 8=FIX.4.2^A9=70^A35=A^A34=1^A49=CLIENT1^A56=BROKER^A98=0^A108=30^A10=101^A
+2026-12-19 09:30:05 8=FIX.4.2^A9=95^A35=D^A34=2^A49=CLIENT1^A56=BROKER^A11=ORD1^A55=AAPL^A54=1^A38=100^A44=150.25^A10=102^A
+2026-12-19 09:30:05 8=FIX.4.2^A9=110^A35=8^A34=2^A49=BROKER^A56=CLIENT1^A11=ORD1^A37=EX1^A39=0^A55=AAPL^A54=1^A38=100^A10=103^A
+2026-12-19 09:30:20 8=FIX.4.2^A9=95^A35=D^A34=3^A49=CLIENT1^A56=BROKER^A11=ORD2^A55=MSFT^A54=2^A38=200^A44=310.50^A10=104^A
+2026-12-19 09:30:20 8=FIX.4.2^A9=120^A35=8^A34=3^A49=BROKER^A56=CLIENT1^A11=ORD2^A39=8^A55=MSFT^A58=Insufficient buying power^A10=105^A
+2026-12-19 09:30:35 8=FIX.4.2^A9=60^A35=0^A34=4^A49=CLIENT1^A56=BROKER^A10=106^A
+2026-12-19 09:30:50 8=FIX.4.2^A9=95^A35=D^A34=5^A49=CLIENT1^A56=BROKER^A11=ORD3^A55=AAPL^A54=1^A38=50^A44=150.30^A10=107^A
+2026-12-19 09:30:50 8=FIX.4.2^A9=110^A35=8^A34=4^A49=BROKER^A56=CLIENT1^A11=ORD3^A37=EX2^A39=2^A55=AAPL^A54=1^A38=50^A10=108^A
+2026-12-19 09:31:10 8=FIX.4.2^A9=60^A35=5^A34=6^A49=CLIENT1^A56=BROKER^A10=109^A
+```
+
+The message types are: `35=A` Logon, `35=D` New Order Single, `35=8` Execution Report, `35=0` Heartbeat and `35=5` Logout.
+
+How the tools handle SOH (run these in `bash` or `zsh`):
+
+- `awk -F'\001'` splits on SOH.
+- `cut -d$'\001'` splits on SOH. The `$'...'` form is needed because `cut` cannot take `\001` directly.
+- `grep -o $'35=[^\001]*'` extracts a tag value, meaning everything up to the next SOH.
+- `tr '\001' '|'` converts SOH to `|` so the log is readable.
+
+The timestamp and `8=FIX.4.2` sit together in field 1, so `35=` is field 3.
+
+**tr: make the log readable first (SOH to `|`)**
+
+```
+tr '\001' '|' < session.log | head -2
+```
 
 ```
 2026-12-19 09:30:00 8=FIX.4.2|9=70|35=A|34=1|49=CLIENT1|56=BROKER|98=0|108=30|10=101|
 2026-12-19 09:30:05 8=FIX.4.2|9=95|35=D|34=2|49=CLIENT1|56=BROKER|11=ORD1|55=AAPL|54=1|38=100|44=150.25|10=102|
-2026-12-19 09:30:05 8=FIX.4.2|9=110|35=8|34=2|49=BROKER|56=CLIENT1|11=ORD1|37=EX1|39=0|55=AAPL|54=1|38=100|10=103|
-2026-12-19 09:30:20 8=FIX.4.2|9=95|35=D|34=3|49=CLIENT1|56=BROKER|11=ORD2|55=MSFT|54=2|38=200|44=310.50|10=104|
-2026-12-19 09:30:20 8=FIX.4.2|9=120|35=8|34=3|49=BROKER|56=CLIENT1|11=ORD2|39=8|55=MSFT|58=Insufficient buying power|10=105|
-2026-12-19 09:30:35 8=FIX.4.2|9=60|35=0|34=4|49=CLIENT1|56=BROKER|10=106|
-2026-12-19 09:30:50 8=FIX.4.2|9=95|35=D|34=5|49=CLIENT1|56=BROKER|11=ORD3|55=AAPL|54=1|38=50|44=150.30|10=107|
-2026-12-19 09:30:50 8=FIX.4.2|9=110|35=8|34=4|49=BROKER|56=CLIENT1|11=ORD3|37=EX2|39=2|55=AAPL|54=1|38=50|10=108|
-2026-12-19 09:31:10 8=FIX.4.2|9=60|35=5|34=6|49=CLIENT1|56=BROKER|10=109|
 ```
-
-The message types are: `35=A` Logon, `35=D` New Order Single, `35=8` Execution Report, `35=0` Heartbeat and `35=5` Logout. Because `|` separates the fields, `awk -F'|'` and `cut -d'|'` split each line on it. The timestamp and `8=FIX.4.2` sit together in field 1, so `35=` is field 3.
 
 **awk: print the message type of every line**
 
 ```
-awk -F'|' '{print $3}' session.log
+awk -F'\001' '{print $3}' session.log
 ```
 
 ```
@@ -332,7 +352,7 @@ awk -F'|' '{print $3}' session.log
 **awk: show only the New Order Single messages (ClOrdID, Symbol, Side, Qty, Price)**
 
 ```
-awk -F'|' '/35=D/ {print $7, $8, $9, $10, $11}' session.log
+awk -F'\001' '/35=D/ {print $7, $8, $9, $10, $11}' session.log
 ```
 
 ```
@@ -344,7 +364,7 @@ awk -F'|' '/35=D/ {print $7, $8, $9, $10, $11}' session.log
 **awk: show rejected orders with the reject reason (Tag 39 = 8, Tag 58)**
 
 ```
-grep "39=8" session.log | awk -F'|' '{print $7, $8, $10}'
+grep "39=8" session.log | awk -F'\001' '{print $7, $8, $10}'
 ```
 
 ```
@@ -354,7 +374,7 @@ grep "39=8" session.log | awk -F'|' '{print $7, $8, $10}'
 **awk: add up the total order quantity (Tag 38)**
 
 ```
-awk -F'|' '/35=D/ {split($10,a,"="); s+=a[2]} END {print "Total order qty:", s}' session.log
+awk -F'\001' '/35=D/ {split($10,a,"="); s+=a[2]} END {print "Total order qty:", s}' session.log
 ```
 
 ```
@@ -364,7 +384,7 @@ Total order qty: 350
 **cut: extract only ClOrdID and Symbol from the orders**
 
 ```
-grep "35=D" session.log | cut -d'|' -f7,8
+grep "35=D" session.log | cut -d$'\001' -f7,8 | tr '\001' '|'
 ```
 
 ```
@@ -376,7 +396,7 @@ grep "35=D" session.log | cut -d'|' -f7,8
 **sort and uniq: count messages by type**
 
 ```
-grep -o "35=[^|]*" session.log | sort | uniq -c
+grep -o $'35=[^\001]*' session.log | sort | uniq -c
 ```
 
 ```
@@ -390,7 +410,7 @@ grep -o "35=[^|]*" session.log | sort | uniq -c
 Add `sort -rn` to put the most frequent first:
 
 ```
-grep -o "35=[^|]*" session.log | sort | uniq -c | sort -rn
+grep -o $'35=[^\001]*' session.log | sort | uniq -c | sort -rn
 ```
 
 ```
@@ -404,7 +424,7 @@ grep -o "35=[^|]*" session.log | sort | uniq -c | sort -rn
 **sort and uniq: count messages per sender (Tag 49)**
 
 ```
-grep -o "49=[^|]*" session.log | sort | uniq -c
+grep -o $'49=[^\001]*' session.log | sort | uniq -c
 ```
 
 ```
@@ -415,7 +435,7 @@ grep -o "49=[^|]*" session.log | sort | uniq -c
 **sort and uniq: count orders per symbol**
 
 ```
-grep "35=D" session.log | grep -o "55=[^|]*" | sort | uniq -c
+grep "35=D" session.log | grep -o $'55=[^\001]*' | sort | uniq -c
 ```
 
 ```
@@ -425,20 +445,20 @@ grep "35=D" session.log | grep -o "55=[^|]*" | sort | uniq -c
 
 `uniq` only removes consecutive duplicates, so always run `sort` before it.
 
-**sed: replace the separator to make a line easier to read**
+**sed: replace SOH with ` | ` to make a line easier to read**
 
 ```
-sed 's/|/ | /g' session.log | head -1
+sed $'s/\001/ | /g' session.log | head -1
 ```
 
 ```
 2026-12-19 09:30:00 8=FIX.4.2 | 9=70 | 35=A | 34=1 | 49=CLIENT1 | 56=BROKER | 98=0 | 108=30 | 10=101 |
 ```
 
-**sed: print each tag on its own line (pretty-print a single message)**
+**tr: print each tag on its own line (pretty-print a single message)**
 
 ```
-sed -n 2p session.log | sed 's/|/\n/g'
+sed -n 2p session.log | tr '\001' '\n'
 ```
 
 ```
@@ -454,13 +474,12 @@ sed -n 2p session.log | sed 's/|/\n/g'
 38=100
 44=150.25
 10=102
-
 ```
 
 **sed: mask a value before sharing the log**
 
 ```
-sed 's/49=CLIENT1/49=XXXX/' session.log | sed -n 2p
+sed 's/49=CLIENT1/49=XXXX/' session.log | sed -n 2p | tr '\001' '|'
 ```
 
 ```
@@ -470,22 +489,14 @@ sed 's/49=CLIENT1/49=XXXX/' session.log | sed -n 2p
 **sed: print a single line (here line 5, the rejected order)**
 
 ```
-sed -n '5p' session.log
+sed -n '5p' session.log | tr '\001' '|'
 ```
 
 ```
 2026-12-19 09:30:20 8=FIX.4.2|9=120|35=8|34=3|49=BROKER|56=CLIENT1|11=ORD2|39=8|55=MSFT|58=Insufficient buying power|10=105|
 ```
 
-**tr: convert real SOH delimiters to `|`**
-
-Production FIX logs normally use the SOH character (`\001`, shown as `^A` in some tools) instead of `|`. Convert it first so the commands above work:
-
-```
-tr '\001' '|' < raw_session.log > session.log
-```
-
-> **Note:** These examples assume one FIX message per line. The field numbers (`$7`, `$10`, `-f7,8`) depend on which tags a message contains and in what order, so check a real line first or search by tag with `grep -o "tag=[^|]*"` instead of relying on positions.
+> **Note:** These examples assume one FIX message per line. The field numbers (`$7`, `$10`, `-f7,8`) depend on which tags a message contains and in what order, so check a real line first (`tr '\001' '|'`) or search by tag with `grep -o $'tag=[^\001]*'` instead of relying on positions.
 
 </dd></dl>
 
