@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RA Interview</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 18mm 20mm 18mm;
+    @bottom-center {
+      content: "RA Interview  ·  " counter(page) " / " counter(pages);
+      font: 8.5pt -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #8a8f98;
+    }
+  }
+  :root { --ink: #1d2430; --muted: #5b6472; --accent: #1f4e8c; --rule: #d9dee6; --code-bg: #f3f5f8; }
+  * { box-sizing: border-box; }
+  body {
+    font: 10.5pt/1.55 -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    margin: 0;
+  }
+  header.cover {
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 10pt;
+    margin-bottom: 18pt;
+  }
+  header.cover h1 { font-size: 24pt; margin: 0 0 2pt; color: var(--accent); letter-spacing: -0.3pt; }
+  header.cover p { margin: 0; color: var(--muted); font-size: 10pt; }
+  section.question { margin-bottom: 22pt; }
+  section.question + section.question { break-before: page; }
+  code { font: 9.5pt "SF Mono", Menlo, Consolas, monospace; background: var(--code-bg); padding: 0 3pt; border-radius: 2pt; }
+  h2 {
+    font-size: 14pt; margin: 0 0 8pt; color: var(--ink);
+    padding: 6pt 10pt; background: #eaf0f8; border-left: 4pt solid var(--accent); border-radius: 2pt;
+    break-after: avoid;
+  }
+  h2 .q { color: var(--accent); margin-right: 4pt; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 4pt; color: var(--accent); break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul { margin: 0 0 7pt; padding-left: 16pt; }
+  li { margin-bottom: 5pt; }
+  pre {
+    font: 9.5pt/1.45 "SF Mono", Menlo, Consolas, monospace;
+    background: var(--code-bg); border: 1px solid var(--rule); border-radius: 3pt;
+    padding: 6pt 9pt; margin: 4pt 0 8pt; white-space: pre-wrap; break-inside: avoid;
+  }
+  li pre { margin-top: 4pt; }
+  .note { border-left: 3pt solid var(--rule); padding-left: 9pt; color: var(--muted); }
+  strong { color: #111722; }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <h1>RA Interview</h1>
+  <p>FIX connectivity support: questions and answers</p>
+</header>
+
+<section class="question" id="q1">
+  <h2><span class="q">Q1.</span> What will you do if a FIX session goes down?</h2>
+
+  <p>First, I would check whether all FIX sessions are down or only a particular session or a group of sessions. This helps identify whether the issue is with a specific counterparty or a common connectivity component.</p>
+  <p>Next, I would check how the FIX session is connected: whether it uses plain connectivity over an Internet VPN or TLS connectivity.</p>
+
+  <h3>1. If it uses plain connectivity over an Internet VPN</h3>
+  <p>First, I would identify whether we are the FIX Initiator or Acceptor.</p>
+  <ul>
+    <li><strong>If we are the Initiator:</strong> I would check whether the counterparty is reachable using Telnet or netcat.
+      <pre>telnet &lt;IP&gt; &lt;PORT&gt;</pre>
+    </li>
+    <li><strong>If we are the Acceptor:</strong> I would check whether the configured port is listening on our server.
+      <pre>ss -lntp | grep &lt;PORT&gt;</pre>
+    </li>
+    <li>I would also check whether the VPN tunnel is up or down using the VPN management application available in our environment, such as pfSense.</li>
+  </ul>
+
+  <h3>2. If it uses TLS connectivity</h3>
+  <p>I would check whether the certificates are valid and have not expired.</p>
+  <pre>openssl x509 -in certificate.pem -noout -dates</pre>
+  <p class="note">There should also be a certificate inventory maintained with certificate issue dates and expiry dates, so that we can track upcoming expirations and renew certificates in advance.</p>
+
+  <h3>3. Check FIX logs and application logs</h3>
+  <p>First, I would check the FIX logs to identify the reason for disconnection.</p>
+  <p>If the FIX logs don't provide sufficient information, I would check the application logs. Some FIX engines also provide a separate <strong>Event Log</strong>, which can provide additional information about session-level events and connection failures.</p>
+  <p>In particular, I would look for connection errors, heartbeat timeouts and sequence number mismatches.</p>
+  <p>If there is a sequence number mismatch, I would compare the sequence numbers with the counterparty and take the necessary recovery action.</p>
+</section>
+
+<section class="question" id="q2">
+  <h2><span class="q">Q2.</span> What would you do if customers suddenly started complaining that their orders were getting rejected?</h2>
+
+  <p>First, it depends on which side of the business we are sitting: whether we are acting as the Client, FIX Hub or Broker. The troubleshooting approach would differ depending on our role.</p>
+  <p>Second, I would identify what type of reject it is: a Session-level Reject (MsgType 3, reason in Tag 373), a Business Message Reject (MsgType j, reason in Tag 380) or an Order Reject (Execution Report, Tag 39 = 8). The type tells me whether the problem is at the protocol level, the business-rule level or with the specific order.</p>
+
+  <h3>1. Check the scope of the issue</h3>
+  <p>I would check whether orders are getting rejected for:</p>
+  <ul>
+    <li>Only one client.</li>
+    <li>Multiple clients.</li>
+    <li>All clients.</li>
+  </ul>
+
+  <h3>2. Identify the type of rejection</h3>
+  <p>I would first determine what type of rejection we are receiving:</p>
+  <ul>
+    <li><strong>Session-level Reject (MsgType 3):</strong> Indicates a session-level or protocol-related issue. The reason code is in <strong>Tag 373 (SessionRejectReason)</strong>.</li>
+    <li><strong>Business Message Reject (MsgType j):</strong> Indicates rejection of a business message. The reason code is in <strong>Tag 380 (BusinessRejectReason)</strong>.</li>
+    <li><strong>Order Reject (Execution Report, MsgType 8):</strong> An order rejection is indicated by Tag 39 (OrdStatus) = 8 (Rejected).</li>
+  </ul>
+  <p>After identifying the rejection type, I would check the reason code (<strong>Tag 373</strong> for MsgType 3, <strong>Tag 380</strong> for MsgType j) together with Tag 58 (Text), if available, to understand the rejection reason.</p>
+
+  <h3>3. Investigate based on our role</h3>
+  <ul>
+    <li><strong>If we are the Client:</strong> Compare rejected orders with previously successful orders and identify differences in the FIX messages being sent.</li>
+    <li><strong>If we are the FIX Hub:</strong> Compare incoming messages with previously successful messages. Check whether any tags, values or mappings have changed during message processing or routing.</li>
+    <li><strong>If we are the Broker:</strong> Check application logs to identify why orders are being rejected and whether they are failing any business validations.</li>
+  </ul>
+
+  <h3>4. Check recent configuration changes</h3>
+  <p>Check whether any configuration changes were recently applied, particularly:</p>
+  <ul>
+    <li>Client-specific tag mappings.</li>
+    <li>Client identifiers.</li>
+    <li>Routing configurations.</li>
+    <li>Quantity or price restrictions.</li>
+  </ul>
+  <p>Compare the previous and current configurations to identify what changed.</p>
+  <p>Finally, take the necessary corrective action and verify that orders are being accepted successfully.</p>
+</section>
+
+<section class="question" id="q3">
+  <h2><span class="q">Q3.</span> What is the difference between a Session-level Reject and a Business-level Reject?</h2>
+
+  <p><strong>1. Session-Level Reject (MsgType = 3)</strong></p>
+  <p>Generated when a FIX message violates FIX session-level or protocol requirements. The reason is given in <strong>Tag 373 (SessionRejectReason)</strong>, e.g. 0 = Invalid tag number, 1 = Required tag missing, 5 = Value is incorrect (out of range) for this tag, 6 = Incorrect data format for value, 11 = Invalid MsgType. Common reasons:</p>
+  <ul>
+    <li>Invalid or missing mandatory FIX tag.</li>
+    <li>Incorrect data type or invalid tag value.</li>
+    <li>Invalid message structure or field ordering.</li>
+    <li>Incorrect BodyLength (Tag 9) or CheckSum (Tag 10).</li>
+    <li>Unsupported MsgType (Tag 35).</li>
+    <li>Invalid or unexpected message for the current session state.</li>
+    <li>Invalid or unsupported tag in the message.</li>
+  </ul>
+
+  <p><strong>2. Business Message Reject (MsgType = j)</strong></p>
+  <p>Generated when a business message cannot be processed because it violates business-level rules. The reason is given in <strong>Tag 380 (BusinessRejectReason)</strong>, e.g. 0 = Other, 1 = Unknown ID, 2 = Unknown Security, 3 = Unsupported Message Type, 4 = Application not available, 5 = Conditionally required field missing, 6 = Not authorized. Common reasons:</p>
+  <ul>
+    <li>Unsupported business message type.</li>
+    <li>Invalid or unknown client/account identifier.</li>
+    <li>Invalid instrument or security identifier.</li>
+    <li>Unsupported order type or time-in-force.</li>
+    <li>Order violates quantity restrictions.</li>
+    <li>Order violates price restrictions.</li>
+    <li>Client is not authorized to trade a particular instrument.</li>
+    <li>Required business information is missing or invalid.</li>
+  </ul>
+
+  <h3>Summary of the difference</h3>
+  <ul>
+    <li><strong>Session-level Reject (<code>3</code>):</strong> The FIX message violates session/protocol requirements (reason in Tag 373).</li>
+    <li><strong>Business Message Reject (<code>j</code>):</strong> The business message cannot be processed due to business-level requirements (reason in Tag 380).</li>
+    <li><strong>Order Reject (<code>8</code>, Tag 39 = 8):</strong> A specific order has been rejected. For example, insufficient buying power, trading restrictions or invalid order parameters.</li>
+  </ul>
+  <p class="note">These are common examples; the exact rejection reasons depend on the FIX engine, counterparty and application implementation.</p>
+
+  <p class="note"><strong>Technical correction:</strong> Tag 39 = 8 means Rejected, not 9. Tag 39 = 9 means Suspended.</p>
+</section>
+
+</body>
+</html>
