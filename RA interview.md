@@ -131,3 +131,91 @@ Generated when a business message cannot be processed because it violates busine
 > These are common examples; the exact rejection reasons depend on the FIX engine, counterparty and application implementation.
 
 > **Technical correction:** Tag 39 = 8 means Rejected, not 9. Tag 39 = 9 means Suspended.
+
+---
+
+## Q4. What is a Resend Request in FIX? How does it work?
+
+A **Resend Request** is used by a FIX engine to request the counterparty to retransmit messages that were missed due to a sequence number gap.
+
+### 1. Understanding FIX sequence numbers
+
+FIX maintains two independent sequence numbers:
+
+- **Inbound Sequence Number:** Tracks the messages we receive from the counterparty.
+- **Outbound Sequence Number:** Tracks the messages we send to the counterparty.
+
+Every FIX message contains a sequence number in **Tag 34 (MsgSeqNum)**.
+
+- Every outgoing message is assigned an outbound sequence number, which increments with each message.
+- Every incoming message is checked against the expected inbound sequence number.
+
+For example, if we expect sequence number 100 but receive a message with sequence number 150, it indicates that messages 100–149 are missing.
+
+The FIX engine detects this gap and sends a Resend Request to the counterparty.
+
+### 2. Resend Request (MsgType = 2)
+
+A Resend Request contains two important tags:
+
+| Tag | Name       | Purpose                            |
+| --- | ---------- | ---------------------------------- |
+| 7   | BeginSeqNo | Starting sequence number requested |
+| 16  | EndSeqNo   | Ending sequence number requested   |
+
+### 3. Three possible scenarios
+
+**Scenario 1: Requesting a single message**
+
+If only message 100 is missing:
+
+```
+35=2
+7=100
+16=100
+```
+
+**Scenario 2: Requesting a range of messages**
+
+If messages 100 to 149 are missing:
+
+```
+35=2
+7=100
+16=149
+```
+
+**Scenario 3: Requesting all remaining messages**
+
+If we want all messages starting from sequence number 100 onwards:
+
+```
+35=2
+7=100
+16=0
+```
+
+Here, `EndSeqNo = 0` means infinity, so the counterparty should resend all available messages from the requested starting sequence number onwards.
+
+### 4. What happens after receiving a Resend Request?
+
+The receiving FIX engine checks its message store and retransmits the requested messages.
+
+Two important things to understand:
+
+- **PossDupFlag (Tag 43):** Retransmitted messages are generally marked with `43=Y`, indicating that the message may be a duplicate.
+- **Gap Fill:** If certain messages cannot or should not be retransmitted, the FIX engine can send a SequenceReset (MsgType 4) with `GapFillFlag (Tag 123) = Y` to advance the sequence number.
+
+### FIX mapping
+
+| Tag  | Description    |
+| ---- | -------------- |
+| 35=2 | Resend Request |
+| 34   | MsgSeqNum      |
+| 7    | BeginSeqNo     |
+| 16   | EndSeqNo       |
+| 43   | PossDupFlag    |
+| 35=4 | Sequence Reset |
+| 123  | GapFillFlag    |
+
+> **Key takeaway:** A Resend Request helps FIX engines recover missing messages and maintain sequence number synchronization between counterparties.
