@@ -13,11 +13,13 @@ For each command, understand three things: **why you run it, what output you may
 <summary><b>1. Connectivity testing</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>1.1 <code>ping</code> – Check basic network reachability</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** A counterparty reports that they cannot connect to our FIX server. You want to check whether the server responds to ICMP packets.
 
@@ -67,10 +69,13 @@ Meaning:
 
 </details>
 
+<br>
+
 <details>
 <summary><b>1.2 <code>nc</code> – Test TCP connectivity</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check whether the counterparty's FIX port is accepting TCP connections.
 
@@ -112,10 +117,13 @@ Meaning:
 
 </details>
 
+<br>
+
 <details>
 <summary><b>1.3 <code>telnet</code> – Test TCP connectivity</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Test whether a remote FIX port is reachable.
 
@@ -158,10 +166,13 @@ Note: Telnet only tests TCP connectivity. It does not establish a FIX session or
 
 </details>
 
+<br>
+
 <details>
 <summary><b>1.4 <code>traceroute</code> – Identify the network path</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Investigate where traffic may be getting blocked between our server and the counterparty.
 
@@ -198,19 +209,25 @@ Meaning: Intermediate routers are not responding to traceroute probes. This does
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>2. Check IP and network configuration</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>2.1 <code>ip addr</code> – Display IP addresses</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Verify which IP address is assigned to our FIX server.
 
@@ -247,10 +264,13 @@ Meaning: The interface is down.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>2.2 <code>ip route</code> – Display routing table</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check which gateway our server uses to reach the counterparty.
 
@@ -289,10 +309,13 @@ Meaning: Traffic will use gateway `10.10.1.1` and source IP `10.10.1.10`.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>2.3 <code>ip link</code> – Check network interface status</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check whether the server's network interface is operational.
 
@@ -320,10 +343,13 @@ Meaning: Interface is administratively up but has no carrier/link.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>2.4 <code>hostname -I</code> – Display server IPs</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Quickly identify the server's assigned IP addresses.
 
@@ -343,10 +369,13 @@ Meaning: The server has multiple IP addresses, possibly including a container br
 
 </details>
 
+<br>
+
 <details>
 <summary><b>2.5 <code>ifconfig</code> – Legacy network configuration command</b></summary>
 
 <dl><dd>
+<br>
 
 ```
 ifconfig
@@ -369,19 +398,25 @@ It provides similar information to `ip addr` and `ip link`. Prefer the modern `i
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>3. Check listening ports and connections</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>3.1 <code>ss</code> – Inspect listening ports and TCP connections</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Our FIX acceptor should listen on port `9876`. Verify that it is listening.
 
@@ -438,10 +473,13 @@ ss -tn state established
 
 </details>
 
+<br>
+
 <details>
 <summary><b>3.2 <code>netstat</code> – Display network connections</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check listening ports and established connections on older systems.
 
@@ -472,10 +510,13 @@ Meaning: An established TCP connection exists between our FIX server and the cou
 
 </details>
 
+<br>
+
 <details>
 <summary><b>3.3 <code>lsof</code> – Identify the process using a port</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Find which process owns the FIX port.
 
@@ -504,10 +545,13 @@ If there is no output, no matching socket was found (or permissions prevent visi
 
 </details>
 
+<br>
+
 <details>
 <summary><b>3.4 <code>fuser</code> – Identify processes using a port</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Quickly find processes using a TCP port.
 
@@ -527,19 +571,25 @@ Meaning: Process ID `1234` is using TCP port `9876`.
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>4. Packet capture and network analysis</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>4.1 <code>tcpdump</code> – Capture network packets</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** The counterparty says it is connecting to our FIX server, but we are not seeing any connection.
 
@@ -597,10 +647,13 @@ tcpdump -r fix-traffic.pcap
 
 </details>
 
+<br>
+
 <details>
 <summary><b>4.2 <code>tshark</code> – Analyse packets from the terminal</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Analyse FIX connectivity traffic without opening Wireshark's graphical interface.
 
@@ -622,19 +675,25 @@ Meaning: The TCP connection was successfully established.
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>5. DNS and hostname resolution</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>5.1 <code>nslookup</code> – Resolve hostname to IP</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** A FIX session is configured with a counterparty hostname. Check which IP it resolves to.
 
@@ -663,10 +722,13 @@ Meaning: DNS does not have a record for that hostname.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>5.2 <code>dig</code> – Query DNS records</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Investigate DNS resolution in more detail.
 
@@ -703,10 +765,13 @@ Output:
 
 </details>
 
+<br>
+
 <details>
 <summary><b>5.3 <code>host</code> – Simple hostname lookup</b></summary>
 
 <dl><dd>
+<br>
 
 ```
 host fix.counterparty.com
@@ -724,19 +789,25 @@ Meaning: The hostname resolved successfully.
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>6. Firewall and port checks</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>6.1 <code>iptables</code> – Inspect firewall rules</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check whether the Linux firewall allows inbound FIX traffic.
 
@@ -766,10 +837,13 @@ Meaning: Traffic not explicitly allowed by the applicable rules may be dropped.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>6.2 <code>firewall-cmd</code> – Inspect firewalld configuration</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check active firewall configuration.
 
@@ -800,10 +874,13 @@ Meaning: No additional ports are explicitly listed in that zone. A service or ot
 
 </details>
 
+<br>
+
 <details>
 <summary><b>6.3 <code>nft</code> – Inspect nftables rules</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check firewall rules on systems using nftables.
 
@@ -823,19 +900,25 @@ Meaning: A rule accepts TCP traffic destined for port `9876`.
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>7. TLS connectivity testing</b></summary>
 
 <dl><dd>
+<br>
 
 <details>
 <summary><b>7.1 <code>openssl s_client</code> – Test TLS handshake</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Our FIX session uses TLS. Verify whether the TLS handshake succeeds.
 
@@ -897,10 +980,13 @@ openssl s_client \
 
 </details>
 
+<br>
+
 <details>
 <summary><b>7.2 <code>openssl x509</code> – Inspect certificate details</b></summary>
 
 <dl><dd>
+<br>
 
 **Use case:** Check certificate expiry and subject details.
 
@@ -946,14 +1032,19 @@ The command checks whether the certificate expires within the next 30 days.
 
 </details>
 
+<br>
+
 </dd></dl>
 
 </details>
+
+<br>
 
 <details>
 <summary><b>8. Quick reference – FIX troubleshooting scenarios</b></summary>
 
 <dl><dd>
+<br>
 
 | Problem                          | Commands to run                   |
 | -------------------------------- | --------------------------------- |
@@ -972,10 +1063,13 @@ The command checks whether the certificate expires within the next 30 days.
 
 </details>
 
+<br>
+
 <details>
 <summary><b>9. A practical troubleshooting exercise</b></summary>
 
 <dl><dd>
+<br>
 
 **Scenario:** A counterparty reports that it cannot establish a FIX connection to our acceptor at `10.10.1.10:9876`.
 
@@ -1016,3 +1110,5 @@ ip route get 10.10.1.20
 </dd></dl>
 
 </details>
+
+<br>
