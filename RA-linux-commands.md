@@ -293,6 +293,200 @@ These are especially useful when analysing large FIX logs.
 | `wc -l`   | Count lines                    | `wc -l session.log`                  |
 | `tr`      | Translate or remove characters | `tr -d '\r' < session.log`           |
 
+### Practical examples with dummy FIX messages
+
+Assume `session.log` contains the following dummy session. Each line has a timestamp followed by one FIX message, with `|` as the field separator.
+
+```
+2026-12-19 09:30:00 8=FIX.4.2|9=70|35=A|34=1|49=CLIENT1|56=BROKER|98=0|108=30|10=101|
+2026-12-19 09:30:05 8=FIX.4.2|9=95|35=D|34=2|49=CLIENT1|56=BROKER|11=ORD1|55=AAPL|54=1|38=100|44=150.25|10=102|
+2026-12-19 09:30:05 8=FIX.4.2|9=110|35=8|34=2|49=BROKER|56=CLIENT1|11=ORD1|37=EX1|39=0|55=AAPL|54=1|38=100|10=103|
+2026-12-19 09:30:20 8=FIX.4.2|9=95|35=D|34=3|49=CLIENT1|56=BROKER|11=ORD2|55=MSFT|54=2|38=200|44=310.50|10=104|
+2026-12-19 09:30:20 8=FIX.4.2|9=120|35=8|34=3|49=BROKER|56=CLIENT1|11=ORD2|39=8|55=MSFT|58=Insufficient buying power|10=105|
+2026-12-19 09:30:35 8=FIX.4.2|9=60|35=0|34=4|49=CLIENT1|56=BROKER|10=106|
+2026-12-19 09:30:50 8=FIX.4.2|9=95|35=D|34=5|49=CLIENT1|56=BROKER|11=ORD3|55=AAPL|54=1|38=50|44=150.30|10=107|
+2026-12-19 09:30:50 8=FIX.4.2|9=110|35=8|34=4|49=BROKER|56=CLIENT1|11=ORD3|37=EX2|39=2|55=AAPL|54=1|38=50|10=108|
+2026-12-19 09:31:10 8=FIX.4.2|9=60|35=5|34=6|49=CLIENT1|56=BROKER|10=109|
+```
+
+The message types are: `35=A` Logon, `35=D` New Order Single, `35=8` Execution Report, `35=0` Heartbeat and `35=5` Logout. Because `|` separates the fields, `awk -F'|'` and `cut -d'|'` split each line on it. The timestamp and `8=FIX.4.2` sit together in field 1, so `35=` is field 3.
+
+**awk: print the message type of every line**
+
+```
+awk -F'|' '{print $3}' session.log
+```
+
+```
+35=A
+35=D
+35=8
+35=D
+35=8
+35=0
+35=D
+35=8
+35=5
+```
+
+**awk: show only the New Order Single messages (ClOrdID, Symbol, Side, Qty, Price)**
+
+```
+awk -F'|' '/35=D/ {print $7, $8, $9, $10, $11}' session.log
+```
+
+```
+11=ORD1 55=AAPL 54=1 38=100 44=150.25
+11=ORD2 55=MSFT 54=2 38=200 44=310.50
+11=ORD3 55=AAPL 54=1 38=50 44=150.30
+```
+
+**awk: show rejected orders with the reject reason (Tag 39 = 8, Tag 58)**
+
+```
+grep "39=8" session.log | awk -F'|' '{print $7, $8, $10}'
+```
+
+```
+11=ORD2 39=8 58=Insufficient buying power
+```
+
+**awk: add up the total order quantity (Tag 38)**
+
+```
+awk -F'|' '/35=D/ {split($10,a,"="); s+=a[2]} END {print "Total order qty:", s}' session.log
+```
+
+```
+Total order qty: 350
+```
+
+**cut: extract only ClOrdID and Symbol from the orders**
+
+```
+grep "35=D" session.log | cut -d'|' -f7,8
+```
+
+```
+11=ORD1|55=AAPL
+11=ORD2|55=MSFT
+11=ORD3|55=AAPL
+```
+
+**sort and uniq: count messages by type**
+
+```
+grep -o "35=[^|]*" session.log | sort | uniq -c
+```
+
+```
+   1 35=0
+   1 35=5
+   3 35=8
+   1 35=A
+   3 35=D
+```
+
+Add `sort -rn` to put the most frequent first:
+
+```
+grep -o "35=[^|]*" session.log | sort | uniq -c | sort -rn
+```
+
+```
+   3 35=D
+   3 35=8
+   1 35=A
+   1 35=5
+   1 35=0
+```
+
+**sort and uniq: count messages per sender (Tag 49)**
+
+```
+grep -o "49=[^|]*" session.log | sort | uniq -c
+```
+
+```
+   3 49=BROKER
+   6 49=CLIENT1
+```
+
+**sort and uniq: count orders per symbol**
+
+```
+grep "35=D" session.log | grep -o "55=[^|]*" | sort | uniq -c
+```
+
+```
+   2 55=AAPL
+   1 55=MSFT
+```
+
+`uniq` only removes consecutive duplicates, so always run `sort` before it.
+
+**sed: replace the separator to make a line easier to read**
+
+```
+sed 's/|/ | /g' session.log | head -1
+```
+
+```
+2026-12-19 09:30:00 8=FIX.4.2 | 9=70 | 35=A | 34=1 | 49=CLIENT1 | 56=BROKER | 98=0 | 108=30 | 10=101 |
+```
+
+**sed: print each tag on its own line (pretty-print a single message)**
+
+```
+sed -n 2p session.log | sed 's/|/\n/g'
+```
+
+```
+2026-12-19 09:30:05 8=FIX.4.2
+9=95
+35=D
+34=2
+49=CLIENT1
+56=BROKER
+11=ORD1
+55=AAPL
+54=1
+38=100
+44=150.25
+10=102
+
+```
+
+**sed: mask a value before sharing the log**
+
+```
+sed 's/49=CLIENT1/49=XXXX/' session.log | sed -n 2p
+```
+
+```
+2026-12-19 09:30:05 8=FIX.4.2|9=95|35=D|34=2|49=XXXX|56=BROKER|11=ORD1|55=AAPL|54=1|38=100|44=150.25|10=102|
+```
+
+**sed: print a single line (here line 5, the rejected order)**
+
+```
+sed -n '5p' session.log
+```
+
+```
+2026-12-19 09:30:20 8=FIX.4.2|9=120|35=8|34=3|49=BROKER|56=CLIENT1|11=ORD2|39=8|55=MSFT|58=Insufficient buying power|10=105|
+```
+
+**tr: convert real SOH delimiters to `|`**
+
+Production FIX logs normally use the SOH character (`\001`, shown as `^A` in some tools) instead of `|`. Convert it first so the commands above work:
+
+```
+tr '\001' '|' < raw_session.log > session.log
+```
+
+> **Note:** These examples assume one FIX message per line. The field numbers (`$7`, `$10`, `-f7,8`) depend on which tags a message contains and in what order, so check a real line first or search by tag with `grep -o "tag=[^|]*"` instead of relying on positions.
+
 </dd></dl>
 
 </details>
