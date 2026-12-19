@@ -9,9 +9,11 @@ The examples below use fictional values:
 
 For each command, understand three things: **why you run it, what output you may get, and what that output tells you.**
 
-# 1. Connectivity testing
+<details>
+<summary><b>1. Connectivity testing</b></summary>
 
-## 1.1 `ping` – Check basic network reachability
+<details>
+<summary><b>1.1 <code>ping</code> – Check basic network reachability</b></summary>
 
 **Use case:** A counterparty reports that they cannot connect to our FIX server. You want to check whether the server responds to ICMP packets.
 
@@ -57,7 +59,10 @@ Meaning:
 
 **Important:** Successful ping does not guarantee that the FIX TCP port is reachable. Ping uses ICMP, not TCP.
 
-## 1.2 `nc` – Test TCP connectivity
+</details>
+
+<details>
+<summary><b>1.2 <code>nc</code> – Test TCP connectivity</b></summary>
 
 **Use case:** Check whether the counterparty's FIX port is accepting TCP connections.
 
@@ -95,7 +100,10 @@ Meaning:
 - No connection response was received.
 - Possible firewall filtering, routing issue or unreachable destination.
 
-## 1.3 `telnet` – Test TCP connectivity
+</details>
+
+<details>
+<summary><b>1.3 <code>telnet</code> – Test TCP connectivity</b></summary>
 
 **Use case:** Test whether a remote FIX port is reachable.
 
@@ -134,7 +142,10 @@ Meaning: The TCP connection has not been established.
 
 Note: Telnet only tests TCP connectivity. It does not establish a FIX session or perform a TLS handshake.
 
-## 1.4 `traceroute` – Identify the network path
+</details>
+
+<details>
+<summary><b>1.4 <code>traceroute</code> – Identify the network path</b></summary>
 
 **Use case:** Investigate where traffic may be getting blocked between our server and the counterparty.
 
@@ -167,9 +178,15 @@ Another possible output:
 
 Meaning: Intermediate routers are not responding to traceroute probes. This does not necessarily mean traffic is blocked; routers may simply filter these probes.
 
-# 2. Check IP and network configuration
+</details>
 
-## 2.1 `ip addr` – Display IP addresses
+</details>
+
+<details>
+<summary><b>2. Check IP and network configuration</b></summary>
+
+<details>
+<summary><b>2.1 <code>ip addr</code> – Display IP addresses</b></summary>
 
 **Use case:** Verify which IP address is assigned to our FIX server.
 
@@ -202,7 +219,10 @@ Another possible output:
 
 Meaning: The interface is down.
 
-## 2.2 `ip route` – Display routing table
+</details>
+
+<details>
+<summary><b>2.2 <code>ip route</code> – Display routing table</b></summary>
 
 **Use case:** Check which gateway our server uses to reach the counterparty.
 
@@ -237,7 +257,10 @@ Example:
 
 Meaning: Traffic will use gateway `10.10.1.1` and source IP `10.10.1.10`.
 
-## 2.3 `ip link` – Check network interface status
+</details>
+
+<details>
+<summary><b>2.3 <code>ip link</code> – Check network interface status</b></summary>
 
 **Use case:** Check whether the server's network interface is operational.
 
@@ -261,7 +284,10 @@ Another output:
 
 Meaning: Interface is administratively up but has no carrier/link.
 
-## 2.4 `hostname -I` – Display server IPs
+</details>
+
+<details>
+<summary><b>2.4 <code>hostname -I</code> – Display server IPs</b></summary>
 
 **Use case:** Quickly identify the server's assigned IP addresses.
 
@@ -277,7 +303,10 @@ Example:
 
 Meaning: The server has multiple IP addresses, possibly including a container bridge address.
 
-## 2.5 `ifconfig` – Legacy network configuration command
+</details>
+
+<details>
+<summary><b>2.5 <code>ifconfig</code> – Legacy network configuration command</b></summary>
 
 ```
 ifconfig
@@ -296,9 +325,15 @@ eth0:
 
 It provides similar information to `ip addr` and `ip link`. Prefer the modern `ip` commands where available.
 
-# 3. Check listening ports and connections
+</details>
 
-## 3.1 `ss` – Inspect listening ports and TCP connections
+</details>
+
+<details>
+<summary><b>3. Check listening ports and connections</b></summary>
+
+<details>
+<summary><b>3.1 <code>ss</code> – Inspect listening ports and TCP connections</b></summary>
 
 **Use case:** Our FIX acceptor should listen on port `9876`. Verify that it is listening.
 
@@ -351,7 +386,10 @@ ss -tn state established
 - `-n`: Numeric addresses and ports
 - `-p`: Process details
 
-## 3.2 `netstat` – Display network connections
+</details>
+
+<details>
+<summary><b>3.2 <code>netstat</code> – Display network connections</b></summary>
 
 **Use case:** Check listening ports and established connections on older systems.
 
@@ -378,7 +416,10 @@ Meaning: An established TCP connection exists between our FIX server and the cou
 
 `netstat` is largely replaced by `ss` on modern Linux systems.
 
-## 3.3 `lsof` – Identify the process using a port
+</details>
+
+<details>
+<summary><b>3.3 <code>lsof</code> – Identify the process using a port</b></summary>
 
 **Use case:** Find which process owns the FIX port.
 
@@ -403,7 +444,10 @@ Meaning:
 
 If there is no output, no matching socket was found (or permissions prevent visibility).
 
-## 3.4 `fuser` – Identify processes using a port
+</details>
+
+<details>
+<summary><b>3.4 <code>fuser</code> – Identify processes using a port</b></summary>
 
 **Use case:** Quickly find processes using a TCP port.
 
@@ -419,9 +463,15 @@ Example:
 
 Meaning: Process ID `1234` is using TCP port `9876`.
 
-# 4. Packet capture and network analysis
+</details>
 
-## 4.1 `tcpdump` – Capture network packets
+</details>
+
+<details>
+<summary><b>4. Packet capture and network analysis</b></summary>
+
+<details>
+<summary><b>4.1 <code>tcpdump</code> – Capture network packets</b></summary>
 
 **Use case:** The counterparty says it is connecting to our FIX server, but we are not seeing any connection.
 
@@ -475,7 +525,10 @@ Read the capture:
 tcpdump -r fix-traffic.pcap
 ```
 
-## 4.2 `tshark` – Analyse packets from the terminal
+</details>
+
+<details>
+<summary><b>4.2 <code>tshark</code> – Analyse packets from the terminal</b></summary>
 
 **Use case:** Analyse FIX connectivity traffic without opening Wireshark's graphical interface.
 
@@ -493,9 +546,15 @@ Example output:
 
 Meaning: The TCP connection was successfully established.
 
-# 5. DNS and hostname resolution
+</details>
 
-## 5.1 `nslookup` – Resolve hostname to IP
+</details>
+
+<details>
+<summary><b>5. DNS and hostname resolution</b></summary>
+
+<details>
+<summary><b>5.1 <code>nslookup</code> – Resolve hostname to IP</b></summary>
 
 **Use case:** A FIX session is configured with a counterparty hostname. Check which IP it resolves to.
 
@@ -520,7 +579,10 @@ Meaning: Hostname resolved to the IP address.
 
 Meaning: DNS does not have a record for that hostname.
 
-## 5.2 `dig` – Query DNS records
+</details>
+
+<details>
+<summary><b>5.2 <code>dig</code> – Query DNS records</b></summary>
 
 **Use case:** Investigate DNS resolution in more detail.
 
@@ -553,7 +615,10 @@ Output:
 10.10.1.20
 ```
 
-## 5.3 `host` – Simple hostname lookup
+</details>
+
+<details>
+<summary><b>5.3 <code>host</code> – Simple hostname lookup</b></summary>
 
 ```
 host fix.counterparty.com
@@ -567,9 +632,15 @@ fix.counterparty.com has address 10.10.1.20
 
 Meaning: The hostname resolved successfully.
 
-# 6. Firewall and port checks
+</details>
 
-## 6.1 `iptables` – Inspect firewall rules
+</details>
+
+<details>
+<summary><b>6. Firewall and port checks</b></summary>
+
+<details>
+<summary><b>6.1 <code>iptables</code> – Inspect firewall rules</b></summary>
 
 **Use case:** Check whether the Linux firewall allows inbound FIX traffic.
 
@@ -595,7 +666,10 @@ Chain INPUT (policy DROP)
 
 Meaning: Traffic not explicitly allowed by the applicable rules may be dropped.
 
-## 6.2 `firewall-cmd` – Inspect firewalld configuration
+</details>
+
+<details>
+<summary><b>6.2 <code>firewall-cmd</code> – Inspect firewalld configuration</b></summary>
 
 **Use case:** Check active firewall configuration.
 
@@ -622,7 +696,10 @@ ports:
 
 Meaning: No additional ports are explicitly listed in that zone. A service or other firewall rule may still allow the port.
 
-## 6.3 `nft` – Inspect nftables rules
+</details>
+
+<details>
+<summary><b>6.3 <code>nft</code> – Inspect nftables rules</b></summary>
 
 **Use case:** Check firewall rules on systems using nftables.
 
@@ -638,9 +715,15 @@ tcp dport 9876 accept
 
 Meaning: A rule accepts TCP traffic destined for port `9876`.
 
-# 7. TLS connectivity testing
+</details>
 
-## 7.1 `openssl s_client` – Test TLS handshake
+</details>
+
+<details>
+<summary><b>7. TLS connectivity testing</b></summary>
+
+<details>
+<summary><b>7.1 <code>openssl s_client</code> – Test TLS handshake</b></summary>
 
 **Use case:** Our FIX session uses TLS. Verify whether the TLS handshake succeeds.
 
@@ -698,7 +781,10 @@ openssl s_client \
 -verify_hostname fix.counterparty.com
 ```
 
-## 7.2 `openssl x509` – Inspect certificate details
+</details>
+
+<details>
+<summary><b>7.2 <code>openssl x509</code> – Inspect certificate details</b></summary>
 
 **Use case:** Check certificate expiry and subject details.
 
@@ -740,7 +826,12 @@ Certificate will expire
 
 The command checks whether the certificate expires within the next 30 days.
 
-# 8. Quick reference – FIX troubleshooting scenarios
+</details>
+
+</details>
+
+<details>
+<summary><b>8. Quick reference – FIX troubleshooting scenarios</b></summary>
 
 | Problem                          | Commands to run                   |
 | -------------------------------- | --------------------------------- |
@@ -755,7 +846,10 @@ The command checks whether the certificate expires within the next 30 days.
 | Certificate expiry               | `openssl x509`                    |
 | Identify established connections | `ss -tnp`, `netstat`              |
 
-# 9. A practical troubleshooting exercise
+</details>
+
+<details>
+<summary><b>9. A practical troubleshooting exercise</b></summary>
 
 **Scenario:** A counterparty reports that it cannot establish a FIX connection to our acceptor at `10.10.1.10:9876`.
 
@@ -792,3 +886,5 @@ ip route get 10.10.1.20
 | TLS succeeds, FIX Logon fails       | FIX session configuration or Logon-level validation |
 
 > **Important:** These outputs are examples, not an exhaustive list. Actual output varies by Linux distribution, network configuration, firewall implementation and tool version. Also, a firewall may be running outside the Linux server, such as on a network firewall or VPN gateway.
+
+</details>

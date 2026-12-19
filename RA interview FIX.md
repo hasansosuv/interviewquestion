@@ -2,9 +2,8 @@
 
 FIX connectivity support: questions and answers
 
----
-
-## Q1. What will you do if a FIX session goes down?
+<details>
+<summary><b>Q1. What will you do if a FIX session goes down?</b></summary>
 
 First, I would check whether all FIX sessions are down or only a particular session or a group of sessions. This helps identify whether the issue is with a specific counterparty or a common connectivity component.
 
@@ -48,9 +47,10 @@ In particular, I would look for connection errors, heartbeat timeouts and sequen
 
 If there is a sequence number mismatch, I would compare the sequence numbers with the counterparty and take the necessary recovery action.
 
----
+</details>
 
-## Q2. What would you do if customers suddenly started complaining that their orders were getting rejected?
+<details>
+<summary><b>Q2. What would you do if customers suddenly started complaining that their orders were getting rejected?</b></summary>
 
 First, it depends on which side of the business we are sitting: whether we are acting as the Client, FIX Hub or Broker. The troubleshooting approach would differ depending on our role.
 
@@ -93,9 +93,10 @@ Compare the previous and current configurations to identify what changed.
 
 Finally, take the necessary corrective action and verify that orders are being accepted successfully.
 
----
+</details>
 
-## Q3. What is the difference between a Session-level Reject and a Business-level Reject?
+<details>
+<summary><b>Q3. What is the difference between a Session-level Reject and a Business-level Reject?</b></summary>
 
 **1. Session-Level Reject (MsgType = 3)**
 
@@ -132,9 +133,10 @@ Generated when a business message cannot be processed because it violates busine
 
 > **Technical correction:** Tag 39 = 8 means Rejected, not 9. Tag 39 = 9 means Suspended.
 
----
+</details>
 
-## Q4. What is a Resend Request in FIX? How does it work?
+<details>
+<summary><b>Q4. What is a Resend Request in FIX? How does it work?</b></summary>
 
 A **Resend Request** is used by a FIX engine to request the counterparty to retransmit messages that were missed due to a sequence number gap.
 
@@ -219,3 +221,5 @@ Two important things to understand:
 | 123  | GapFillFlag    |
 
 > **Key takeaway:** A Resend Request helps FIX engines recover missing messages and maintain sequence number synchronization between counterparties.
+
+</details>
