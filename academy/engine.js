@@ -210,15 +210,15 @@ function renderSidebar(activeId) {
   const draw = () => {
     const q = sidebarQuery.trim().toLowerCase(); list.innerHTML = "";
     CATALOG.forEach(cat => {
-      const items = cat.commands.filter(([id, desc]) => !q || id.includes(q) || desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q));
+      const items = cat.commands.filter(([id, desc, label = id]) => !q || label.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q));
       if (!items.length) return;
       list.append(h("div", { class: "cat" }, cat.category));
-      items.forEach(([id, desc]) => {
+      items.forEach(([id, desc, label = id]) => {
         const mod = MODULES[id];
-        if (!mod) { list.append(tipOn(h("div", { class: "cmd-item soon" }, h("span", { class: "cmd-name" }, id), h("span", { class: "cmd-desc" }, desc), h("span", { class: "soon-tag" }, "soon")), `<b>${id}</b>: ${esc(desc)}. Coming soon.`, "right")); return; }
+        if (!mod) { list.append(tipOn(h("div", { class: "cmd-item soon" }, h("span", { class: "cmd-name" }, label), h("span", { class: "cmd-desc" }, desc), h("span", { class: "soon-tag" }, "soon")), `<b>${esc(label)}</b>: ${esc(desc)}. Coming soon.`, "right")); return; }
         const done = Object.keys(Progress.get(id, "lessons")).length;
         list.append(h("a", { class: "cmd-item" + (id === activeId ? " active" : ""), href: `#/${id}/learn` },
-          h("span", { class: "cmd-name" }, id), h("span", { class: "cmd-desc" }, desc), h("span", { class: "pill" }, `${done}/${mod.lessons.length}`)));
+          h("span", { class: "cmd-name" }, label), h("span", { class: "cmd-desc" }, desc), mod.lessons.length ? h("span", { class: "pill" }, `${done}/${mod.lessons.length}`) : h("span")));
       });
     });
     if (!list.children.length) list.append(h("div", { class: "empty" }, "No commands match."));
@@ -245,7 +245,7 @@ function route() {
   const body = h("div");
   main.append(h("div", { class: "page" },
     h("div", { class: "cmd-header" },
-      h("h1", {}, h("code", {}, mod.id), mod.title, levelBadge(mod.level)),
+      h("h1", {}, h("code", {}, mod.name || mod.id), mod.title, levelBadge(mod.level)),
       h("p", { class: "lead" }, mod.summary),
       h("ul", { class: "outcomes" }, mod.outcomes.map(o => h("li", {}, o)))),
     h("nav", { class: "areas" }, AREAS.map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, h("b", {}, label), h("span", {}, sub)))),

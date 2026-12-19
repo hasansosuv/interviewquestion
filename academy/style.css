@@ -211,3 +211,26 @@ table.ref { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.ref th, table.ref td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
 table.ref th { color: var(--muted); font-weight: 600; font-size: 12px; }
 table.ref td:first-child { white-space: nowrap; font-family: var(--mono); font-weight: 600; }
+
+/* ---------- network commands ---------- */
+pre.term { tab-size: 4; }
+.toggles { display: flex; flex-direction: column; gap: 6px; }
+.toggle { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; background: #fbfcfd; cursor: pointer; }
+.toggle:hover { border-color: var(--accent); }
+.toggle code { background: #eef1f4; padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+.toggle span { font-size: 13px; color: var(--muted); }
+.scen { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+.scen .help { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.cmd-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.meaning { margin-top: 10px; background: var(--accent-soft); color: #1d3557; border-radius: 6px; padding: 10px 12px; font-size: 13.5px; }
+.meaning code { background: rgba(255,255,255,.7); padding: 0 4px; border-radius: 3px; }
+.outlist { display: grid; gap: 12px; margin-top: 10px; }
+.outitem { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: #fbfcfd; }
+pre.small-term { min-height: 0; font-size: 12px; margin: 4px 0 6px; }
+pre.mini-term { min-height: 0; font-size: 11.5px; margin-top: 8px; max-height: 80px; overflow: hidden; }
+.tslist { display: flex; flex-direction: column; gap: 6px; }
+.tsbtn { text-align: left; font: inherit; border: 1px solid var(--rule); background: #fff; border-radius: 6px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.tsbtn:hover { border-color: var(--accent); }
+.tsbtn code { font-size: 12.5px; color: var(--accent); }
+.tsbtn span { font-size: 12.5px; color: var(--muted); }
+.tsbtn.ran { background: var(--ok-bg); border-color: #9ccfaa; }

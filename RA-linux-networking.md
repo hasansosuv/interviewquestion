@@ -1,5 +1,7 @@
 # Networking Commands for a FIX Engineer – Practical Examples
 
+> **Try it interactively:** [linux-academy.html](linux-academy.html) lets you build every command below, see how its output changes when the network breaks, and practise diagnosing broken FIX connections. Download the repo and open the file in a browser.
+
 The examples below use fictional values:
 
 - Our FIX server IP: `10.10.1.10`
