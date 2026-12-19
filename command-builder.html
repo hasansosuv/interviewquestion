@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux Command Builder for FIX Engineers</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2430; --muted: #5b6472; --rule: #dde2e9;
+    --accent: #1f4e8c; --accent-soft: #e8eff8; --warn-bg: #fff6e0; --warn-ink: #7a5200;
+    --danger-bg: #fdecec; --danger-ink: #8a1f1f; --term-bg: #14181f; --term-ink: #d7dde6;
+    --match: #e6f4ea; --match-ink: #1e6b34;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--panel); border-bottom: 1px solid var(--rule); padding: 16px 24px 0; }
+  header h1 { margin: 0 0 2px; font-size: 20px; }
+  header p { margin: 0 0 12px; color: var(--muted); }
+  nav.tabs { display: flex; gap: 4px; }
+  nav.tabs button { border: 1px solid var(--rule); border-bottom: none; background: var(--bg); padding: 6px 16px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; color: var(--muted); }
+  nav.tabs button.active { background: var(--panel); color: var(--accent); font-weight: 600; position: relative; top: 1px; }
+  nav.tabs button:disabled { cursor: default; opacity: .55; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 48px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; }
+  label.small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  select, input[type=text], input[type=number] { font: inherit; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 5px; background: #fff; color: var(--ink); }
+  input[type=number] { width: 80px; }
+  input[type=text] { width: 140px; }
+  .row { border: 1px solid var(--rule); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #fbfcfd; }
+  .row-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row .help { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .join { display: flex; justify-content: center; margin: -4px 0 6px; }
+  .join select { font-size: 12px; padding: 2px 6px; background: var(--accent-soft); border-color: #c9d7ea; color: var(--accent); font-weight: 600; }
+  .neg { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  button.btn { font: inherit; border: 1px solid var(--rule); background: #fff; border-radius: 5px; padding: 5px 12px; cursor: pointer; }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { color: #fff; opacity: .9; }
+  button.remove { margin-left: auto; color: var(--muted); border: none; background: none; cursor: pointer; font-size: 18px; line-height: 1; }
+  button.remove:hover { color: var(--danger-ink); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button { font-size: 12.5px; padding: 4px 10px; }
+  .cmd { display: flex; gap: 8px; align-items: stretch; }
+  .cmd code { flex: 1; display: block; background: var(--term-bg); color: #9fe6a0; padding: 10px 12px; border-radius: 6px; font: 13.5px/1.5 "SF Mono", Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  .explain { margin-top: 8px; color: var(--muted); font-size: 13px; }
+  pre.term { background: var(--term-bg); color: var(--term-ink); padding: 12px; border-radius: 6px; font: 12.5px/1.55 "SF Mono", Menlo, Consolas, monospace; min-height: 120px; max-height: 420px; overflow: auto; margin: 0; white-space: pre; }
+  pre.term .prompt { color: #9fe6a0; }
+  pre.term .dim { color: #7d8794; }
+  .notes div { padding: 8px 10px; border-radius: 5px; margin-top: 8px; font-size: 13px; }
+  .notes .warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .notes .danger { background: var(--danger-bg); color: var(--danger-ink); }
+  .notes .info { background: var(--accent-soft); color: var(--accent); }
+  table.fs { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.fs th, table.fs td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eef1f4; white-space: nowrap; }
+  table.fs th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  table.fs td.path { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  table.fs tr.hit td { background: var(--match); color: var(--match-ink); font-weight: 600; }
+  table.fs tr.skip td { color: #b3bac4; }
+  .fs-wrap { max-height: 520px; overflow: auto; }
+  .legend { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+  .disclaimer { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Linux Command Builder for FIX Engineers</h1>
+  <p>Pick options from the dropdowns, see the command being built, and watch the simulated output update live.</p>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<main id="app"></main>
+
+<script>
+/* =====================================================================
+   Simulated filesystem (made-up FIX server). Ages are minutes before "now".
+   Order is depth-first, which is the order find prints in.
+   ===================================================================== */
+const NOW = new Date("2026-12-19T10:00:00");
+const K = 1024, M = K * K, G = M * K, DAY = 1440;
+
+const FS = [
+  ["/",                                              "d", 4096,      2*DAY,   "root",  "755"],
+  ["/var",                                           "d", 4096,      30*DAY,  "root",  "755"],
+  ["/var/log",                                       "d", 4096,      1,       "root",  "755"],
+  ["/var/log/fix",                                   "d", 4096,      2,       "fix",   "755"],
+  ["/var/log/fix/session.log",                       "f", 2.4*M,     5,       "fix",   "644"],
+  ["/var/log/fix/messages.log",                      "f", 15*M,      2,       "fix",   "644"],
+  ["/var/log/fix/event.log",                         "f", 120*K,     30,      "fix",   "644"],
+  ["/var/log/fix/current.log",                       "l", 11,        5,       "fix",   "777", "session.log"],
+  ["/var/log/fix/session.log.1.gz",                  "f", 380*K,     DAY+60,  "fix",   "644"],
+  ["/var/log/fix/session.log.2.gz",                  "f", 410*K,     2*DAY+60,"fix",   "644"],
+  ["/var/log/fix/session.log.old",                   "f", 1.3*G,     10*DAY,  "fix",   "644"],
+  ["/var/log/fix/heartbeat.tmp",                     "f", 0,         90,      "fix",   "600"],
+  ["/var/log/fix/archive",                           "d", 4096,      20*DAY,  "fix",   "755"],
+  ["/var/log/ra-hub",                                "d", 4096,      1,       "rahub", "750"],
+  ["/var/log/ra-hub/application.log",                "f", 48*M,      1,       "rahub", "640"],
+  ["/var/log/ra-hub/application.log.2026-12-18.gz",  "f", 6*M,       DAY+120, "rahub", "640"],
+  ["/var/log/ra-hub/gc.log",                         "f", 900*K,     3*DAY,   "rahub", "640"],
+  ["/var/log/ra-hub/error.log",                      "f", 0,         45*DAY,  "rahub", "640"],
+  ["/opt",                                           "d", 4096,      60*DAY,  "root",  "755"],
+  ["/opt/fix",                                       "d", 4096,      60*DAY,  "fix",   "755"],
+  ["/opt/fix/bin",                                   "d", 4096,      60*DAY,  "fix",   "755"],
+  ["/opt/fix/bin/start-fix.sh",                      "f", 1.2*K,     60*DAY,  "fix",   "755"],
+  ["/opt/fix/bin/stop-fix.sh",                       "f", 800,       60*DAY,  "fix",   "755"],
+  ["/opt/fix/config",                                "d", 4096,      3*DAY,   "fix",   "750"],
+  ["/opt/fix/config/session.cfg",                    "f", 2.1*K,     3*DAY,   "fix",   "640"],
+  ["/opt/fix/config/session.cfg.bak",                "f", 2*K,       40*DAY,  "fix",   "640"],
+  ["/opt/fix/config/client-ABC.cfg",                 "f", 1.5*K,     10*DAY,  "fix",   "640"],
+  ["/opt/fix/config/keystore.jks",                   "f", 4*K,       200*DAY, "fix",   "600"],
+  ["/opt/fix/config/truststore.jks",                 "f", 3*K,       200*DAY, "fix",   "600"],
+  ["/opt/fix/run",                                   "d", 4096,      5,       "fix",   "755"],
+  ["/opt/fix/run/fix.sock",                          "s", 0,         5,       "fix",   "777"],
+  ["/opt/fix/store",                                 "d", 4096,      1,       "fix",   "750"],
+  ["/opt/fix/store/CLIENT1-BROKER.body",             "f", 25*M,      1,       "fix",   "640"],
+  ["/opt/fix/store/CLIENT1-BROKER.header",           "f", 300*K,     1,       "fix",   "640"],
+  ["/opt/fix/store/CLIENT1-BROKER.seqnums",          "f", 32,        1,       "fix",   "640"],
+  ["/opt/fix/store/CLIENT1-BROKER.session",          "f", 64,        DAY-30,  "fix",   "640"],
+  ["/tmp",                                           "d", 4096,      120,     "root",  "1777"],
+  ["/tmp/fix-traffic.pcap",                          "f", 85*M,      120,     "root",  "644"],
+  ["/tmp/core.1234",                                 "f", 2.1*G,     6*DAY,   "root",  "600"],
+].map(([path, type, size, age, owner, perm, target], i) => ({
+  path, type, size: Math.round(size), age, owner, group: owner, perm, target, inode: 131072 + i * 17,
+}));
+
+const byPath = Object.fromEntries(FS.map(e => [e.path, e]));
+const depthOf = p => p === "/" ? 0 : p.split("/").length - 1;
+const baseName = p => p === "/" ? "/" : p.slice(p.lastIndexOf("/") + 1);
+const childrenOf = p => FS.filter(e => e.path !== p && parentOf(e.path) === p);
+function parentOf(p) { if (p === "/") return null; const i = p.lastIndexOf("/"); return i === 0 ? "/" : p.slice(0, i); }
+function under(start) { return FS.filter(e => e.path === start || e.path.startsWith(start === "/" ? "/" : start + "/")); }
+FS.forEach(e => { e.isEmpty = e.type === "d" ? childrenOf(e.path).length === 0 : (e.type === "f" && e.size === 0); });
+
+/* ---------- formatting helpers ---------- */
+function human(bytes) {
+  if (bytes < 1024) return String(bytes);
+  const units = ["K", "M", "G", "T"]; let v = bytes, u = -1;
+  do { v /= 1024; u++; } while (v >= 1024 && u < units.length - 1);
+  if (v < 10) { const r = Math.ceil(v * 10) / 10; return (r >= 10 ? Math.ceil(v) : r.toFixed(1)) + units[u]; }
+  return Math.ceil(v) + units[u];
+}
+function ago(min) {
+  if (min < 60) return min + " min ago";
+  if (min < DAY) return Math.floor(min / 60) + " h ago";
+  return Math.floor(min / DAY) + (Math.floor(min / DAY) === 1 ? " day ago" : " days ago");
+}
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function lsDate(min) {
+  const d = new Date(NOW.getTime() - min * 60000);
+  const day = String(d.getDate()).padStart(2, " ");
+  if (min > 182 * DAY) return `${MON[d.getMonth()]} ${day}  ${d.getFullYear()}`;
+  return `${MON[d.getMonth()]} ${day} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+function permString(e) {
+  const t = { f: "-", d: "d", l: "l", s: "s", p: "p" }[e.type] || "-";
+  const m = parseInt(e.perm, 8), bits = "rwxrwxrwx".split("");
+  let s = bits.map((c, i) => (m & (1 << (8 - i))) ? c : "-").join("");
+  if (m & 0o1000) s = s.slice(0, 8) + (s[8] === "x" ? "t" : "T");
+  return t + s;
+}
+const pad = (s, n) => String(s).padStart(n);
+const padR = (s, n) => String(s).padEnd(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* =====================================================================
+   find: option definitions
+   ===================================================================== */
+const SIGNS = [["+", "+ more than"], ["-", "- less than"], ["", "exactly"]];
+const FIND_OPTS = {
+  "-type": {
+    help: "Match by file type. f = regular file, d = directory, l = symbolic link, s = socket.",
+    fields: [{ k: "v", kind: "select", def: "f", choices: [["f","f  regular file"],["d","d  directory"],["l","l  symbolic link"],["s","s  socket"],["p","p  named pipe"],["b","b  block device"],["c","c  character device"]] }],
+    token: r => ["-type", r.v],
+    test: (e, r) => e.type === r.v,
+    say: r => ({ f: "is a regular file", d: "is a directory", l: "is a symbolic link", s: "is a socket", p: "is a named pipe", b: "is a block device", c: "is a character device" }[r.v]),
+  },
+  "-name": {
+    help: "Match the file name (not the full path) against a pattern. * = any characters, ? = one character. Case-sensitive. Quote the pattern so the shell does not expand it.",
+    fields: [{ k: "v", kind: "text", def: "*.log", placeholder: "*.log" }],
+    token: r => ["-name", `"${r.v}"`],
+    test: (e, r) => glob(r.v).test(baseName(e.path)),
+    say: r => `name matches ${r.v}`,
+  },
+  "-iname": {
+    help: "Same as -name but case-insensitive, so \"*.LOG\" also matches session.log.",
+    fields: [{ k: "v", kind: "text", def: "*.LOG", placeholder: "*.LOG" }],
+    token: r => ["-iname", `"${r.v}"`],
+    test: (e, r) => glob(r.v, true).test(baseName(e.path)),
+    say: r => `name matches ${r.v} (any case)`,
+  },
+  "-size": {
+    help: "Match by size. +N = larger than N, -N = smaller than N. find rounds the size UP to whole units before comparing (c = bytes, k = KiB, M = MiB, G = GiB).",
+    fields: [{ k: "sign", kind: "select", def: "+", choices: SIGNS }, { k: "n", kind: "number", def: 1, min: 0 }, { k: "unit", kind: "select", def: "M", choices: [["c","c  bytes"],["k","k  KiB"],["M","M  MiB"],["G","G  GiB"]] }],
+    token: r => ["-size", `${r.sign}${r.n}${r.unit}`],
+    test: (e, r) => {
+      const unit = { c: 1, k: K, M: M, G: G }[r.unit];
+      const units = Math.ceil(e.size / unit);
+      return cmp(units, r.sign, r.n);
+    },
+    say: r => `size is ${signWord(r.sign)} ${r.n}${r.unit}`,
+  },
+  "-mtime": {
+    help: "Match by modification time in days (24-hour periods). -1 = modified within the last 24 hours, +7 = modified more than 7 full days ago.",
+    fields: [{ k: "sign", kind: "select", def: "-", choices: SIGNS }, { k: "n", kind: "number", def: 1, min: 0 }],
+    token: r => ["-mtime", `${r.sign}${r.n}`],
+    test: (e, r) => cmp(Math.floor(e.age / DAY), r.sign, r.n),
+    say: r => r.sign === "-" ? `modified less than ${r.n} day(s) ago` : r.sign === "+" ? `modified more than ${r.n} full day(s) ago` : `modified ${r.n} full day(s) ago`,
+  },
+  "-mmin": {
+    help: "Match by modification time in minutes. -60 = modified within the last hour, +120 = modified more than 2 hours ago.",
+    fields: [{ k: "sign", kind: "select", def: "-", choices: SIGNS }, { k: "n", kind: "number", def: 60, min: 0 }],
+    token: r => ["-mmin", `${r.sign}${r.n}`],
+    test: (e, r) => cmp(e.age, r.sign, r.n),
+    say: r => `modified ${signWord(r.sign)} ${r.n} minute(s) ago`,
+  },
+  "-user": {
+    help: "Match files owned by this user.",
+    fields: [{ k: "v", kind: "select", def: "fix", choices: [["fix","fix"],["rahub","rahub"],["root","root"]] }],
+    token: r => ["-user", r.v],
+    test: (e, r) => e.owner === r.v,
+    say: r => `is owned by ${r.v}`,
+  },
+  "-perm": {
+    help: "Match by permission bits (octal). 644 = exactly these bits; -644 = at least all these bits; /022 = any of these bits (e.g. group- or world-writable).",
+    fields: [{ k: "mode", kind: "select", def: "", choices: [["","exactly"],["-","-  all of"],["/","/  any of"]] }, { k: "v", kind: "text", def: "644", placeholder: "644", width: 70 }],
+    token: r => ["-perm", `${r.mode}${r.v}`],
+    test: (e, r) => {
+      if (!/^[0-7]{1,4}$/.test(r.v)) return false;
+      const want = parseInt(r.v, 8), have = parseInt(e.perm, 8) & 0o7777;
+      if (r.mode === "-") return (have & want) === want;
+      if (r.mode === "/") return want === 0 || (have & want) !== 0;
+      return have === want;
+    },
+    say: r => r.mode === "-" ? `has at least permissions ${r.v}` : r.mode === "/" ? `has any of permission bits ${r.v}` : `has permissions exactly ${r.v}`,
+  },
+  "-empty": {
+    help: "Match empty regular files (0 bytes) and empty directories. Takes no value.",
+    fields: [],
+    token: () => ["-empty"],
+    test: e => e.isEmpty,
+    say: () => "is empty",
+  },
+  "-newer": {
+    help: "Match files modified more recently than the reference file you pick.",
+    fields: [{ k: "v", kind: "select", def: "/opt/fix/config/session.cfg", choices: FS.filter(e => e.type === "f").map(e => [e.path, e.path]) }],
+    token: r => ["-newer", r.v],
+    test: (e, r) => e.age < byPath[r.v].age,
+    say: r => `was modified after ${baseName(r.v)}`,
+  },
+  "-maxdepth": {
+    global: true,
+    help: "Descend at most N levels below the starting path (0 = only the starting path itself). Global option: the builder always places it first in the command.",
+    fields: [{ k: "n", kind: "number", def: 1, min: 0 }],
+    token: r => ["-maxdepth", String(r.n)],
+    say: r => `at most ${r.n} level(s) deep`,
+  },
+  "-mindepth": {
+    global: true,
+    help: "Ignore anything less than N levels below the starting path (1 = skip the starting path itself). Global option: the builder always places it first in the command.",
+    fields: [{ k: "n", kind: "number", def: 1, min: 0 }],
+    token: r => ["-mindepth", String(r.n)],
+    say: r => `at least ${r.n} level(s) deep`,
+  },
+};
+
+const FIND_ACTIONS = {
+  "":            { label: "(none: implicit -print)", tokens: [] },
+  "-print":      { label: "-print   print the path", tokens: ["-print"] },
+  "-ls":         { label: "-ls   long listing (like ls -dils)", tokens: ["-ls"] },
+  "exec-ls":     { label: "-exec ls -lh {} \\;", tokens: ["-exec", "ls", "-lh", "{}", "\\;"] },
+  "exec-du":     { label: "-exec du -sh {} \\;", tokens: ["-exec", "du", "-sh", "{}", "\\;"] },
+  "exec-wc":     { label: "-exec wc -c {} \\;", tokens: ["-exec", "wc", "-c", "{}", "\\;"] },
+  "exec-gzip":   { label: "-exec gzip {} \\;   (changes files!)", tokens: ["-exec", "gzip", "{}", "\\;"] },
+  "-delete":     { label: "-delete   (deletes files!)", tokens: ["-delete"] },
+};
+
+const START_PATHS = ["/", "/var/log", "/var/log/fix", "/var/log/ra-hub", "/opt/fix", "/opt/fix/config", "/opt/fix/store", "/tmp"];
+
+const PRESETS = [
+  { label: "All .log files under /var/log", start: "/var/log", action: "", rows: [["-type", { v: "f" }], ["-name", { v: "*.log" }]] },
+  { label: "Modified in the last 24 hours", start: "/var/log", action: "", rows: [["-type", { v: "f" }], ["-mtime", { sign: "-", n: 1 }]] },
+  { label: "Modified in the last hour", start: "/", action: "", rows: [["-type", { v: "f" }], ["-mmin", { sign: "-", n: 60 }]] },
+  { label: "Files larger than 1 GB", start: "/", action: "-ls", rows: [["-type", { v: "f" }], ["-size", { sign: "+", n: 1, unit: "G" }]] },
+  { label: "Empty files and folders", start: "/", action: "", rows: [["-empty", {}]] },
+  { label: "Rotated .gz logs older than 1 day", start: "/var/log", action: "exec-ls", rows: [["-name", { v: "*.gz" }], ["-mtime", { sign: "+", n: 0 }]] },
+  { label: ".log OR .gz (only top level)", start: "/var/log/fix", action: "", rows: [["-maxdepth", { n: 1 }], ["-name", { v: "*.log" }], ["-name", { v: "*.gz" }, "or"]] },
+  { label: "Config files, excluding backups", start: "/opt/fix/config", action: "", rows: [["-type", { v: "f" }], ["-name", { v: "*.cfg*" }], ["-name", { v: "*.bak" }, "and", true]] },
+  { label: "Files newer than session.cfg", start: "/opt/fix", action: "", rows: [["-type", { v: "f" }], ["-newer", { v: "/opt/fix/config/session.cfg" }]] },
+  { label: "Private files (mode 600)", start: "/", action: "-ls", rows: [["-type", { v: "f" }], ["-perm", { mode: "", v: "600" }]] },
+];
+
+/* ---------- find logic helpers ---------- */
+function glob(pat, icase) {
+  let re = "";
+  for (let i = 0; i < pat.length; i++) {
+    const c = pat[i];
+    if (c === "*") re += ".*";
+    else if (c === "?") re += ".";
+    else if (c === "[") { const j = pat.indexOf("]", i + 1); if (j > i) { re += "[" + pat.slice(i + 1, j).replace(/^!/, "^").replace(/\\/g, "\\\\") + "]"; i = j; } else re += "\\["; }
+    else re += c.replace(/[.+^${}()|\\\]]/g, "\\$&");
+  }
+  return new RegExp("^" + re + "$", icase ? "i" : "");
+}
+function cmp(val, sign, n) { n = Number(n); return sign === "+" ? val > n : sign === "-" ? val < n : val === n; }
+function signWord(s) { return s === "+" ? "more than" : s === "-" ? "less than" : "exactly"; }
+
+/* =====================================================================
+   find: state + rendering
+   ===================================================================== */
+let rowId = 0;
+function newRow(opt, vals = {}, join = "and", neg = false) {
+  const r = { id: ++rowId, opt, join, neg };
+  FIND_OPTS[opt].fields.forEach(f => r[f.k] = vals[f.k] !== undefined ? vals[f.k] : f.def);
+  return r;
+}
+const findState = { start: "/var/log", action: "", rows: [newRow("-type"), newRow("-name")] };
+
+function renderFind(root) {
+  root.innerHTML = `
+    <div class="card">
+      <h2>Try an example</h2>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>1. Build the command</h2>
+          <label class="small">Starting path</label>
+          <select id="start"></select>
+          <div style="margin:14px 0 6px"><label class="small">Options (tests are joined with AND unless you choose OR)</label></div>
+          <div id="rows"></div>
+          <button class="btn" id="add">+ Add option</button>
+          <div style="margin-top:14px"><label class="small">Action (what to do with each match)</label><select id="action"></select></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>2. Your command</h2>
+          <div class="cmd"><code id="cmd"></code><button class="btn primary" id="copy">Copy</button></div>
+          <div class="explain" id="explain"></div>
+          <div class="notes" id="notes"></div>
+        </div>
+        <div class="card">
+          <h2>3. Simulated output</h2>
+          <pre class="term" id="out"></pre>
+          <div class="disclaimer">Simulated against the made-up FIX server below. No real files are read or changed.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Sample filesystem being searched</h2>
+      <div class="legend"><span style="background:var(--match)"></span>matched<span style="background:#eef1f4"></span>searched, not matched<span style="background:#fff;border:1px solid #dde2e9"></span>outside the starting path or depth limits</div>
+      <div class="fs-wrap"><table class="fs" id="fs"></table></div>
+    </div>`;
+
+  const presets = root.querySelector("#presets");
+  PRESETS.forEach(p => {
+    const b = document.createElement("button"); b.className = "btn"; b.textContent = p.label;
+    b.onclick = () => {
+      findState.start = p.start; findState.action = p.action;
+      findState.rows = p.rows.map(([o, v, j, n]) => newRow(o, v, j || "and", !!n));
+      drawFind(root);
+    };
+    presets.appendChild(b);
+  });
+
+  const start = root.querySelector("#start");
+  START_PATHS.forEach(p => start.add(new Option(p, p)));
+  start.onchange = () => { findState.start = start.value; update(root); };
+
+  const action = root.querySelector("#action");
+  Object.entries(FIND_ACTIONS).forEach(([k, a]) => action.add(new Option(a.label, k)));
+  action.onchange = () => { findState.action = action.value; update(root); };
+
+  root.querySelector("#add").onclick = () => { findState.rows.push(newRow("-mtime")); drawFind(root); };
+  root.querySelector("#copy").onclick = e => {
+    navigator.clipboard.writeText(root.querySelector("#cmd").textContent).then(() => {
+      e.target.textContent = "Copied"; setTimeout(() => e.target.textContent = "Copy", 1200);
+    });
+  };
+  drawFind(root);
+}
+
+function drawFind(root) {
+  root.querySelector("#start").value = findState.start;
+  root.querySelector("#action").value = findState.action;
+  const box = root.querySelector("#rows"); box.innerHTML = "";
+  let firstTest = true;
+  findState.rows.forEach((r, idx) => {
+    const def = FIND_OPTS[r.opt];
+    if (!def.global) {
+      if (!firstTest) {
+        const j = document.createElement("div"); j.className = "join";
+        const s = document.createElement("select");
+        s.add(new Option("AND", "and")); s.add(new Option("OR  (-o)", "or")); s.value = r.join;
+        s.onchange = () => { r.join = s.value; update(root); };
+        j.appendChild(s); box.appendChild(j);
+      }
+      firstTest = false;
+    }
+    const row = document.createElement("div"); row.className = "row";
+    const top = document.createElement("div"); top.className = "row-top";
+
+    const optSel = document.createElement("select");
+    Object.keys(FIND_OPTS).forEach(o => optSel.add(new Option(o, o)));
+    optSel.value = r.opt;
+    optSel.onchange = () => { findState.rows[idx] = newRow(optSel.value, {}, r.join, r.neg); drawFind(root); };
+    top.appendChild(optSel);
+
+    def.fields.forEach(f => {
+      let el;
+      if (f.kind === "select") { el = document.createElement("select"); f.choices.forEach(([v, l]) => el.add(new Option(l, v))); }
+      else { el = document.createElement("input"); el.type = f.kind === "number" ? "number" : "text"; if (f.min !== undefined) el.min = f.min; if (f.placeholder) el.placeholder = f.placeholder; if (f.width) el.style.width = f.width + "px"; }
+      el.value = r[f.k];
+      el.oninput = el.onchange = () => { r[f.k] = f.kind === "number" ? Math.max(0, parseInt(el.value || "0", 10)) : el.value; update(root); };
+      top.appendChild(el);
+    });
+
+    if (!def.global) {
+      const neg = document.createElement("label"); neg.className = "neg";
+      neg.innerHTML = `<input type="checkbox"> NOT (!)`;
+      const cb = neg.querySelector("input"); cb.checked = r.neg;
+      cb.onchange = () => { r.neg = cb.checked; update(root); };
+      top.appendChild(neg);
+    }
+
+    const rm = document.createElement("button"); rm.className = "remove"; rm.title = "Remove"; rm.textContent = "×";
+    rm.onclick = () => { findState.rows.splice(idx, 1); drawFind(root); };
+    top.appendChild(rm);
+
+    const help = document.createElement("div"); help.className = "help"; help.textContent = def.help;
+    row.appendChild(top); row.appendChild(help); box.appendChild(row);
+  });
+  update(root);
+}
+
+function buildFind() {
+  const globals = findState.rows.filter(r => FIND_OPTS[r.opt].global);
+  const tests = findState.rows.filter(r => !FIND_OPTS[r.opt].global);
+  const hasOr = tests.some((r, i) => i > 0 && r.join === "or");
+  const action = FIND_ACTIONS[findState.action];
+
+  const expr = [];
+  tests.forEach((r, i) => {
+    if (i > 0 && r.join === "or") expr.push("-o");
+    if (r.neg) expr.push("!");
+    expr.push(...FIND_OPTS[r.opt].token(r));
+  });
+  const wrap = hasOr && action.tokens.length > 0;
+  const tokens = ["find", findState.start, ...globals.flatMap(r => FIND_OPTS[r.opt].token(r)),
+    ...(wrap ? ["\\(", ...expr, "\\)"] : expr), ...action.tokens];
+
+  // groups of AND-ed tests, OR-ed together (AND binds tighter than OR, as in find)
+  const groups = [[]];
+  tests.forEach((r, i) => { if (i > 0 && r.join === "or") groups.push([]); groups[groups.length - 1].push(r); });
+  const maxd = globals.filter(r => r.opt === "-maxdepth").map(r => r.n);
+  const mind = globals.filter(r => r.opt === "-mindepth").map(r => r.n);
+  const maxDepth = maxd.length ? Math.min(...maxd) : Infinity;
+  const minDepth = mind.length ? Math.max(...mind) : 0;
+  const baseDepth = depthOf(findState.start);
+
+  const results = FS.map(e => {
+    const inside = e.path === findState.start || under(findState.start).includes(e);
+    if (!inside) return { e, state: "out" };
+    const d = depthOf(e.path) - baseDepth;
+    if (d > maxDepth || d < minDepth) return { e, state: "out" };
+    const ok = tests.length === 0 || groups.some(g => g.every(r => FIND_OPTS[r.opt].test(e, r) !== r.neg));
+    return { e, state: ok ? "hit" : "miss" };
+  });
+  return { tokens, tests, globals, groups, wrap, hasOr, results };
+}
+
+function update(root) {
+  const b = buildFind();
+  root.querySelector("#cmd").textContent = b.tokens.join(" ");
+
+  // plain-English explanation
+  const parts = b.groups.filter(g => g.length).map(g => g.map(r => (r.neg ? "NOT " : "") + FIND_OPTS[r.opt].say(r)).join(" AND "));
+  let s = `Search ${findState.start}`;
+  if (b.globals.length) s += ` (${b.globals.map(r => FIND_OPTS[r.opt].say(r)).join(", ")})`;
+  s += parts.length ? ` for anything that ${parts.map(p => b.groups.length > 1 ? `(${p})` : p).join(" OR ")}.` : ", matching everything.";
+  root.querySelector("#explain").textContent = s;
+
+  // notes and warnings
+  const notes = [];
+  if (findState.action === "-delete" || findState.action === "exec-gzip")
+    notes.push(["danger", "This action changes files on a real server. Run the command with -print first, check the list, then add the action."]);
+  if (b.wrap) notes.push(["info", "Because the tests use OR and there is an action, the builder wraps them in \\( \\). Without the brackets the action would apply only to the last OR branch."]);
+  b.tests.forEach(r => {
+    if (r.opt === "-size" && r.sign === "-" && Number(r.n) === 1 && r.unit !== "c")
+      notes.push(["warn", `-size -1${r.unit} only matches empty files, because find rounds sizes up to whole ${r.unit} units. Use -size -1024k or a smaller unit instead.`]);
+    if (r.opt === "-mtime" && r.sign === "+" && Number(r.n) === 1)
+      notes.push(["warn", "-mtime +1 means at least 2 full days old, not older than 1 day: find drops the fraction, so a 1.9-day-old file counts as 1 day and is not greater than 1. Use +0 for \"older than 24 hours\"."]);
+    if ((r.opt === "-name" || r.opt === "-iname") && r.v.includes("/"))
+      notes.push(["warn", `${r.opt} only matches the file name, never a path, so a pattern containing "/" matches nothing. Use -path for that.`]);
+    if (r.opt === "-perm" && !/^[0-7]{1,4}$/.test(r.v))
+      notes.push(["warn", "-perm needs an octal mode such as 644, 600 or 022."]);
+  });
+  root.querySelector("#notes").innerHTML = notes.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join("");
+
+  // simulated terminal output
+  const hits = b.results.filter(r => r.state === "hit").map(r => r.e);
+  root.querySelector("#out").innerHTML =
+    `<span class="prompt">fix@prod-fix01:~$</span> ${esc(b.tokens.join(" "))}\n` +
+    (hits.length ? esc(runAction(hits)) : `<span class="dim">(no output: nothing matched)</span>`) +
+    `\n<span class="dim">\n${hits.length} of ${b.results.filter(r => r.state !== "out").length} searched entries matched</span>`;
+
+  // filesystem table
+  root.querySelector("#fs").innerHTML =
+    `<tr><th>Path</th><th>Type</th><th>Size</th><th>Modified</th><th>Owner</th><th>Perms</th></tr>` +
+    b.results.map(({ e, state }) => `<tr class="${state === "hit" ? "hit" : state === "out" ? "skip" : ""}">
+      <td class="path">${esc(e.path)}${e.target ? " → " + esc(e.target) : ""}</td>
+      <td>${{ f: "file", d: "dir", l: "link", s: "socket" }[e.type]}</td>
+      <td>${e.type === "d" ? "–" : human(e.size)}</td><td>${ago(e.age)}</td><td>${e.owner}</td><td>${e.perm}</td></tr>`).join("");
+}
+
+function runAction(hits) {
+  const a = findState.action;
+  if (a === "-delete" || a === "exec-gzip") {
+    const verb = a === "-delete" ? "deleted" : "compressed";
+    return `(no output)\n\n# These ${hits.length} entries would be ${verb}:\n` + hits.map(e => "#   " + e.path).join("\n");
+  }
+  if (a === "-ls") return hits.map(e => {
+    const blocks = e.type === "d" ? 4 : Math.ceil(e.size / 4096) * 4;
+    return `${pad(e.inode, 7)} ${pad(blocks, 7)} ${permString(e)} ${pad(e.type === "d" ? 2 : 1, 3)} ${padR(e.owner, 6)} ${padR(e.group, 6)} ${pad(e.size, 10)} ${lsDate(e.age)} ${e.path}${e.target ? " -> " + e.target : ""}`;
+  }).join("\n");
+  if (a === "exec-ls") return hits.map(e => {
+    if (e.type === "d") {
+      const kids = childrenOf(e.path);
+      const total = kids.reduce((t, k) => t + (k.type === "d" ? 4096 : Math.ceil(k.size / 4096) * 4096), 0);
+      return `${e.path}:\ntotal ${human(total)}` + (kids.length ? "\n" + kids.map(k => lsLine(k, baseName(k.path))).join("\n") : "");
+    }
+    return lsLine(e, e.path);
+  }).join("\n");
+  if (a === "exec-du") return hits.map(e => `${duHuman(duSize(e))}\t${e.path}`).join("\n");
+  if (a === "exec-wc") return hits.map(e => e.type === "d" ? `wc: ${e.path}: read: Is a directory` : `${pad(e.size, 8)} ${e.path}`).join("\n");
+  return hits.map(e => e.path).join("\n");
+}
+function lsLine(e, name) {
+  return `${permString(e)} ${e.type === "d" ? 2 : 1} ${padR(e.owner, 5)} ${padR(e.group, 5)} ${pad(e.type === "d" ? "4.0K" : human(e.size), 5)} ${lsDate(e.age)} ${name}${e.target ? " -> " + e.target : ""}`;
+}
+function duSize(e) {
+  if (e.type !== "d") return e.type === "l" ? 0 : Math.ceil(e.size / 4096) * 4096;
+  return 4096 + under(e.path).filter(x => x !== e).reduce((t, x) => t + (x.type === "d" ? 4096 : x.type === "l" ? 0 : Math.ceil(x.size / 4096) * 4096), 0);
+}
+function duHuman(b) { return b === 0 ? "0" : human(b); }
+
+/* =====================================================================
+   Command registry: add more commands (grep, awk, ...) here later.
+   ===================================================================== */
+const COMMANDS = [
+  { id: "find", label: "find", render: renderFind },
+  { id: "grep", label: "grep (coming soon)", disabled: true },
+  { id: "awk", label: "awk (coming soon)", disabled: true },
+];
+function showCommand(id) {
+  const tabs = document.getElementById("tabs"); tabs.innerHTML = "";
+  COMMANDS.forEach(c => {
+    const b = document.createElement("button"); b.textContent = c.label; b.disabled = !!c.disabled;
+    if (c.id === id) b.className = "active";
+    b.onclick = () => showCommand(c.id);
+    tabs.appendChild(b);
+  });
+  COMMANDS.find(c => c.id === id).render(document.getElementById("app"));
+}
+showCommand("find");
+</script>
+</body>
+</html>

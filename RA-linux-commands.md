@@ -1,5 +1,7 @@
 # Linux Commands for FIX Engineers
 
+> **Try it interactively:** [command-builder.html](command-builder.html) lets you build `find` commands from dropdowns and see simulated output live. Download it and open it in a browser.
+
 Examples use these values:
 
 - FIX log: `/var/log/fix/session.log`
