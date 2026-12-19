@@ -69,8 +69,6 @@ Meaning:
 
 </details>
 
-<br>
-
 <details>
 <summary><b>1.2 <code>nc</code> – Test TCP connectivity</b></summary>
 
@@ -116,8 +114,6 @@ Meaning:
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>1.3 <code>telnet</code> – Test TCP connectivity</b></summary>
@@ -166,8 +162,6 @@ Note: Telnet only tests TCP connectivity. It does not establish a FIX session or
 
 </details>
 
-<br>
-
 <details>
 <summary><b>1.4 <code>traceroute</code> – Identify the network path</b></summary>
 
@@ -214,8 +208,6 @@ Meaning: Intermediate routers are not responding to traceroute probes. This does
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>2. Check IP and network configuration</b></summary>
@@ -264,8 +256,6 @@ Meaning: The interface is down.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2.2 <code>ip route</code> – Display routing table</b></summary>
 
@@ -309,8 +299,6 @@ Meaning: Traffic will use gateway `10.10.1.1` and source IP `10.10.1.10`.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2.3 <code>ip link</code> – Check network interface status</b></summary>
 
@@ -343,8 +331,6 @@ Meaning: Interface is administratively up but has no carrier/link.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2.4 <code>hostname -I</code> – Display server IPs</b></summary>
 
@@ -368,8 +354,6 @@ Meaning: The server has multiple IP addresses, possibly including a container br
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>2.5 <code>ifconfig</code> – Legacy network configuration command</b></summary>
@@ -403,8 +387,6 @@ It provides similar information to `ip addr` and `ip link`. Prefer the modern `i
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>3. Check listening ports and connections</b></summary>
@@ -473,8 +455,6 @@ ss -tn state established
 
 </details>
 
-<br>
-
 <details>
 <summary><b>3.2 <code>netstat</code> – Display network connections</b></summary>
 
@@ -510,8 +490,6 @@ Meaning: An established TCP connection exists between our FIX server and the cou
 
 </details>
 
-<br>
-
 <details>
 <summary><b>3.3 <code>lsof</code> – Identify the process using a port</b></summary>
 
@@ -545,8 +523,6 @@ If there is no output, no matching socket was found (or permissions prevent visi
 
 </details>
 
-<br>
-
 <details>
 <summary><b>3.4 <code>fuser</code> – Identify processes using a port</b></summary>
 
@@ -576,8 +552,6 @@ Meaning: Process ID `1234` is using TCP port `9876`.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>4. Packet capture and network analysis</b></summary>
@@ -647,8 +621,6 @@ tcpdump -r fix-traffic.pcap
 
 </details>
 
-<br>
-
 <details>
 <summary><b>4.2 <code>tshark</code> – Analyse packets from the terminal</b></summary>
 
@@ -680,8 +652,6 @@ Meaning: The TCP connection was successfully established.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>5. DNS and hostname resolution</b></summary>
@@ -721,8 +691,6 @@ Meaning: DNS does not have a record for that hostname.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>5.2 <code>dig</code> – Query DNS records</b></summary>
@@ -765,8 +733,6 @@ Output:
 
 </details>
 
-<br>
-
 <details>
 <summary><b>5.3 <code>host</code> – Simple hostname lookup</b></summary>
 
@@ -794,8 +760,6 @@ Meaning: The hostname resolved successfully.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>6. Firewall and port checks</b></summary>
@@ -837,8 +801,6 @@ Meaning: Traffic not explicitly allowed by the applicable rules may be dropped.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>6.2 <code>firewall-cmd</code> – Inspect firewalld configuration</b></summary>
 
@@ -874,8 +836,6 @@ Meaning: No additional ports are explicitly listed in that zone. A service or ot
 
 </details>
 
-<br>
-
 <details>
 <summary><b>6.3 <code>nft</code> – Inspect nftables rules</b></summary>
 
@@ -905,8 +865,6 @@ Meaning: A rule accepts TCP traffic destined for port `9876`.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>7. TLS connectivity testing</b></summary>
@@ -980,8 +938,6 @@ openssl s_client \
 
 </details>
 
-<br>
-
 <details>
 <summary><b>7.2 <code>openssl x509</code> – Inspect certificate details</b></summary>
 
@@ -1038,8 +994,6 @@ The command checks whether the certificate expires within the next 30 days.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>8. Quick reference – FIX troubleshooting scenarios</b></summary>
 
@@ -1062,8 +1016,6 @@ The command checks whether the certificate expires within the next 30 days.
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>9. A practical troubleshooting exercise</b></summary>
@@ -1110,5 +1062,3 @@ ip route get 10.10.1.20
 </dd></dl>
 
 </details>
-
-<br>

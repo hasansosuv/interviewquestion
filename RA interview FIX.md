@@ -38,8 +38,6 @@ First, I would identify whether we are the FIX Initiator or Acceptor.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2. If it uses TLS connectivity</b></summary>
 
@@ -57,8 +55,6 @@ openssl x509 -in certificate.pem -noout -dates
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>3. Check FIX logs and application logs</b></summary>
@@ -83,8 +79,6 @@ If there is a sequence number mismatch, I would compare the sequence numbers wit
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Q2. What would you do if customers suddenly started complaining that their orders were getting rejected?</b></summary>
@@ -112,8 +106,6 @@ I would check whether orders are getting rejected for:
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2. Identify the type of rejection</b></summary>
 
@@ -132,8 +124,6 @@ After identifying the rejection type, I would check the reason code (**Tag 373**
 
 </details>
 
-<br>
-
 <details>
 <summary><b>3. Investigate based on our role</b></summary>
 
@@ -147,8 +137,6 @@ After identifying the rejection type, I would check the reason code (**Tag 373**
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>4. Check recent configuration changes</b></summary>
@@ -176,8 +164,6 @@ Finally, take the necessary corrective action and verify that orders are being a
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>Q3. What is the difference between a Session-level Reject and a Business-level Reject?</b></summary>
@@ -234,8 +220,6 @@ Generated when a business message cannot be processed because it violates busine
 
 </details>
 
-<br>
-
 <details>
 <summary><b>Q4. What is a Resend Request in FIX? How does it work?</b></summary>
 
@@ -268,8 +252,6 @@ The FIX engine detects this gap and sends a Resend Request to the counterparty.
 
 </details>
 
-<br>
-
 <details>
 <summary><b>2. Resend Request (MsgType = 2)</b></summary>
 
@@ -286,8 +268,6 @@ A Resend Request contains two important tags:
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>3. Three possible scenarios</b></summary>
@@ -331,8 +311,6 @@ Here, `EndSeqNo = 0` means infinity, so the counterparty should resend all avail
 
 </details>
 
-<br>
-
 <details>
 <summary><b>4. What happens after receiving a Resend Request?</b></summary>
 
@@ -349,8 +327,6 @@ Two important things to understand:
 </dd></dl>
 
 </details>
-
-<br>
 
 <details>
 <summary><b>FIX mapping</b></summary>
@@ -379,5 +355,3 @@ Two important things to understand:
 </dd></dl>
 
 </details>
-
-<br>
