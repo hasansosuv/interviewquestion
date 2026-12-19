@@ -26,6 +26,12 @@ const SCENARIOS = [
 ];
 const scenItems = ids => SCENARIOS.filter(s => !ids || ids.includes(s.id)).map(s => ({ value: s.id, label: s.label, desc: s.desc }));
 const scenLabel = id => SCENARIOS.find(s => s.id === id).label;
+/* a command can bring its own situations (def.situations); network commands use SCENARIOS */
+const sitsOf = def => def.situations || SCENARIOS;
+const sitItems = (def, ids) => sitsOf(def).filter(s => !ids || ids.includes(s.id)).map(s => ({ value: s.id, label: s.label, desc: s.desc }));
+const sitLabel = (def, id) => (sitsOf(def).find(s => s.id === id) || { label: id }).label;
+/* terminal text: the FIX field separator SOH (\x01) is shown as a dim ^A */
+const termHtml = t => esc(t).replace(/\x01/g, '<span class="soh">^A</span>');
 
 /* result of a TCP connection attempt from our server */
 function tcpTo(host, port, sc) {
@@ -110,16 +116,16 @@ function NetBuilder(el, def, init, opts = {}) {
       }
     });
     if ((opts.scenarios || []).length !== 1) left.append(h("div", { class: "scen" },
-      h("div", { class: "q" }, "What is happening on the network?", h("small", {}, "(simulation)")),
-      dropdown(scenItems(opts.scenarios || null), st.sc, v => { st.sc = v; changed(); update(); }, { mono: false }),
-      h("div", { class: "help" }, "Pick a situation to see how the output changes. On a real server you don't choose this: the output tells you.")));
+      h("div", { class: "q" }, def.situationQ || "What is happening on the network?", h("small", {}, "(simulation)")),
+      dropdown(sitItems(def, opts.scenarios || null), st.sc, v => { st.sc = v; changed(); update(); }, { mono: false }),
+      h("div", { class: "help" }, def.situationHelp || "Pick a situation to see how the output changes. On a real server you don't choose this: the output tells you.")));
     update();
   }
 
   function update() {
     const tokens = def.build(st), text = tokens.map(t => t.t).join(" ");
     const res = def.run(st, st.sc);
-    const line = h("code", { class: "cmd-line" });
+    const line = h("code", { class: "cmd-line" }), prompt = def.prompt ? def.prompt(st) : `fix@${NET.host}:~$`;
     tokens.forEach((x, i) => { line.append(tipOn(h("span", { class: "c-" + (x.cat || "test") }, x.t), x.plain)); if (i < tokens.length - 1) line.append(" "); });
     const copy = h("button", { class: "btn primary" }, "Copy"); copy.onclick = () => copyText(text, copy);
     const safety = typeof def.safety === "function" ? def.safety(st) : (def.safety || "safe");
@@ -132,9 +138,9 @@ function NetBuilder(el, def, init, opts = {}) {
       h("table", { class: "parts" }, tokens.map(x => h("tr", {}, h("td", {}, h("code", { class: "c-" + (x.cat || "test") }, x.t)), h("td", { html: x.plain })))));
     outCard.innerHTML = "";
     outCard.append(h("h2", {}, "Example results"),
-      h("pre", { class: "term", html: `<span class="prompt">fix@${NET.host}:~$</span> ${esc(text)}\n${res.out ? esc(res.out) : '<span class="dim">(no output)</span>'}` }),
-      h("div", { class: "meaning" }, h("b", {}, "What this tells you: "), h("span", { html: res.meaning })),
-      h("div", { class: "disclaimer" }, `Simulated: ${scenLabel(st.sc)}. Our server ${NET.host} = ${NET.me}, counterparty = ${NET.cp} (${NET.fqdn}), FIX port ${NET.port}.`));
+      h("pre", { class: "term", html: `<span class="prompt">${esc(prompt)}</span> ${esc(text)}\n${res.out ? termHtml(res.out) : '<span class="dim">(no output)</span>'}` }),
+      res.meaning ? h("div", { class: "meaning" }, h("b", {}, "What this tells you: "), h("span", { html: res.meaning })) : null,
+      h("div", { class: "disclaimer" }, def.note ? def.note(st) : `Simulated: ${scenLabel(st.sc)}. Our server ${NET.host} = ${NET.me}, counterparty = ${NET.cp} (${NET.fqdn}), FIX port ${NET.port}.`));
   }
   draw();
   return { getState: () => clone(st), setState: s => { st = clone(s); draw(); } };
@@ -164,26 +170,28 @@ function autoMcq(def, st, groups, gi) {
 function netCommand(def) {
   const id = def.id;
   NETDEFS[id] = def;
-  def.scenarios = def.scenarios || SCENARIOS.map(s => s.id);
-  const defaults = { sc: "ok", ...def.defaults };
+  def.scenarios = def.scenarios || sitsOf(def).map(s => s.id);
+  const base = def.scenarios[0];
+  const defaults = { sc: base, ...def.defaults };
+  const SL = sc => sitLabel(def, sc), builds = def.challenges || [];
   const readState = { ...defaults, ...(def.readState || {}) };
-  const groups = outputGroups(def, readState);
+  const groups = def.autoRead === false ? [] : outputGroups(def, readState);
   // lessons: hand-written ones, then an automatic "Reading the output" lesson
   const lessons = [...def.lessons];
   if (groups.length > 1) {
-    const gi = groups.findIndex(g => !g.sc.includes("ok")) >= 0 ? groups.findIndex(g => !g.sc.includes("ok")) : 0;
+    const gi = groups.findIndex(g => !g.sc.includes(base)) >= 0 ? groups.findIndex(g => !g.sc.includes(base)) : 0;
     lessons.push({ id: "read", level: "Beginner", title: "Reading the output", auto: true, preset: readState, mcqOut: groups[gi].out, mcq: autoMcq(def, readState, groups, gi) });
   }
-  const challenges = groups.length > 1 ? groups.map((g, i) => ({ id: "g" + i, title: `Incident ${i + 1}`, level: g.sc.includes("ok") ? "Beginner" : i % 2 ? "Intermediate" : "Advanced", g, mcq: autoMcq(def, readState, groups, i) })) : [];
+  const challenges = groups.length > 1 ? groups.map((g, i) => ({ id: "g" + i, title: `Incident ${i + 1}`, level: g.sc.includes(base) ? "Beginner" : i % 2 ? "Intermediate" : "Advanced", g, mcq: autoMcq(def, readState, groups, i) })) : [];
   const cmdText = st => def.build(st).map(t => t.t).join(" ");
 
   function lessonBody(L) {
     if (!L.auto) return h("div", {}, h("div", { class: "lesson-text", html: L.explain }),
       L.example ? h("div", { class: "example" }, h("span", { class: "small" }, "Example"), h("code", { class: "ex-cmd" }, L.example.cmd), h("div", { class: "ex-why" }, L.example.why)) : null);
-    return h("div", {}, h("div", { class: "lesson-text", html: `<p>The same command prints different things depending on what is happening on the network. Learn to recognise each one. Here is <code>${esc(cmdText(readState))}</code> in different situations:</p>` }),
+    return h("div", {}, h("div", { class: "lesson-text", html: `<p>The same command prints different things depending on what is happening ${def.situations ? "on the server" : "on the network"}. Learn to recognise each one. Here is <code>${esc(cmdText(readState))}</code> in different situations:</p>` }),
       h("div", { class: "outlist" }, groups.map(g => h("div", { class: "outitem" },
-        h("div", { class: "small" }, g.sc.map(scenLabel).join(" · ")),
-        h("pre", { class: "term small-term" }, g.out || "(no output)"),
+        h("div", { class: "small" }, g.sc.map(SL).join(" · ")),
+        h("pre", { class: "term small-term", html: termHtml(g.out || "(no output)") }),
         h("div", { class: "ex-why", html: g.meaning })))));
   }
 
@@ -230,7 +238,7 @@ function netCommand(def) {
       } else status.textContent = "To complete this lesson: " + (L.exercise ? `${taskOk ? "✓" : "○"} solve the exercise   ` : "") + `${quizOk ? "✓" : "○"} answer the question`;
     };
     const quiz = h("div", { class: "card" }, h("h3", {}, "Check your understanding"),
-      L.mcqOut != null ? h("pre", { class: "term small-term" }, L.mcqOut || "(no output)") : null, mcqBox(L.mcq, () => { quizOk = true; refresh(); }));
+      L.mcqOut != null ? h("pre", { class: "term small-term", html: termHtml(L.mcqOut || "(no output)") }) : null, mcqBox(L.mcq, () => { quizOk = true; refresh(); }));
     c.append(L.exercise ? h("div", { class: "grid2" }, h("div", { class: "card" }, h("h3", {}, "Your turn"), taskBoxNet(L.exercise, b.getState, () => { taskOk = true; refresh(); })), quiz) : quiz);
     c.append(status, h("div", { class: "lesson-nav" },
       idx > 0 ? h("a", { class: "btn", href: `#/${id}/learn/${idx}` }, `← ${lessons[idx - 1].title}`) : h("span"),
@@ -247,6 +255,20 @@ function netCommand(def) {
 
   function practice(c, sub) {
     const solved = Progress.get(id, "challenges");
+    const bi = sub && /^b\d+$/.test(sub) ? parseInt(sub.slice(1), 10) - 1 : -1;
+    if (builds[bi]) {
+      const B = builds[bi], bid = "b" + (bi + 1), next = builds[bi + 1];
+      c.append(h("a", { class: "back", href: `#/${id}/practice` }, "← All challenges"));
+      const card = h("div", { class: "card scenario" },
+        h("div", { class: "lesson-head" }, h("span", { class: "muted" }, `Challenge ${bi + 1} of ${builds.length}`), levelBadge(B.level || "Beginner"), solved[bid] ? h("span", { class: "solved" }, "✓ Solved") : null),
+        h("h2", { class: "lesson-title" }, B.title));
+      c.append(card);
+      const bw = h("div"); c.append(bw);
+      const b = NetBuilder(bw, def, { ...defaults, ...(B.preset || {}) }, { scenarios: def.scenarios });
+      card.append(taskBoxNet(B, b.getState, () => Progress.mark(id, "challenges", bid)));
+      c.append(h("div", { class: "lesson-nav" }, h("span"), next ? h("a", { class: "btn", href: `#/${id}/practice/b${bi + 2}` }, "Next challenge →") : h("a", { class: "btn", href: `#/${id}/practice` }, "Back to all challenges")));
+      return;
+    }
     const ch = challenges.find(x => x.id === sub);
     if (ch) {
       const i = challenges.indexOf(ch), next = challenges[i + 1];
@@ -254,22 +276,27 @@ function netCommand(def) {
       c.append(h("div", { class: "card scenario" },
         h("div", { class: "lesson-head" }, h("span", { class: "muted" }, `Incident ${i + 1} of ${challenges.length}`), levelBadge(ch.level), solved[ch.id] ? h("span", { class: "solved" }, "✓ Solved") : null),
         h("h2", { class: "lesson-title" }, "Read the output and decide what is going on"),
-        h("p", {}, "A FIX session has a problem. You run:"),
-        h("pre", { class: "term" }, h("span", { class: "prompt" }, `fix@${NET.host}:~$`), " " + cmdText(readState) + "\n" + (ch.g.out || "(no output)")),
+        h("p", {}, def.incidentIntro || "A FIX session has a problem. You run:"),
+        h("pre", { class: "term", html: `<span class="prompt">${esc(def.prompt ? def.prompt(readState) : `fix@${NET.host}:~$`)}</span> ${esc(cmdText(readState))}\n${termHtml(ch.g.out || "(no output)")}` }),
         h("div", { style: "margin-top:14px" }, mcqBox(ch.mcq, () => Progress.mark(id, "challenges", ch.id))),
-        h("p", { class: "muted", style: "margin-top:12px;font-size:13px" }, "This output appears when: " + ch.g.sc.map(scenLabel).join("; ") + ".")));
+        h("p", { class: "muted", style: "margin-top:12px;font-size:13px" }, "This output appears when: " + ch.g.sc.map(SL).join("; ") + ".")));
       c.lastChild.lastChild.style.display = "none";
       c.querySelector(".mcq").addEventListener("click", () => { if (c.querySelector(".mcq-opt.right")) c.lastChild.lastChild.style.display = ""; });
       c.append(h("div", { class: "lesson-nav" }, h("span"), next ? h("a", { class: "btn", href: `#/${id}/practice/${next.id}` }, "Next incident →") : h("a", { class: "btn", href: `#/${id}/practice` }, "Back to all incidents")));
       return;
     }
+    if (builds.length) c.append(h("div", { class: "card" }, h("h2", {}, "Build-it challenges"),
+      h("p", { class: "muted", style: "margin-top:0" }, `Build the command for each task. ${builds.filter((x, i) => solved["b" + (i + 1)]).length} / ${builds.length} solved.`),
+      h("div", { class: "challenges" }, builds.map((x, i) => h("a", { class: "chal", href: `#/${id}/practice/b${i + 1}` },
+        h("div", { class: "chal-top" }, levelBadge(x.level || "Beginner"), solved["b" + (i + 1)] ? h("span", { class: "solved" }, "✓ Solved") : null),
+        h("div", { class: "chal-title" }, x.title), h("div", { class: "chal-text", html: x.task }))))));
     if (challenges.length) c.append(h("div", { class: "card" }, h("h2", {}, "Incidents: what does the output tell you?"),
-      h("p", { class: "muted", style: "margin-top:0" }, `Each incident shows real-looking output from ${def.name}. Work out what it means. ${Object.keys(solved).length} / ${challenges.length} solved.`),
+      h("p", { class: "muted", style: "margin-top:0" }, `Each incident shows real-looking output from ${def.name}. Work out what it means. ${challenges.filter(x => solved[x.id]).length} / ${challenges.length} solved.`),
       h("div", { class: "challenges" }, challenges.map(x => h("a", { class: "chal", href: `#/${id}/practice/${x.id}` },
         h("div", { class: "chal-top" }, levelBadge(x.level), solved[x.id] ? h("span", { class: "solved" }, "✓ Solved") : null),
-        h("div", { class: "chal-title" }, x.title), h("pre", { class: "term mini-term" }, (x.g.out || "(no output)").split("\n").slice(0, 3).join("\n")))))));
+        h("div", { class: "chal-title" }, x.title), h("pre", { class: "term mini-term", html: termHtml((x.g.out || "(no output)").split("\n").slice(0, 3).join("\n")) }))))));
     c.append(h("div", { class: "card" }, h("h2", {}, "Quick quiz"), lessons.filter(l => !l.auto).map((l, i) => h("div", { class: "quiz-item" }, h("span", { class: "small" }, `${i + 1}. ${l.title}`), mcqBox(l.mcq)))));
-    c.append(h("div", { class: "card" }, h("h2", {}, "Practise the full troubleshooting flow"),
+    if (!def.situations) c.append(h("div", { class: "card" }, h("h2", {}, "Practise the full troubleshooting flow"),
       h("p", { class: "muted", style: "margin:0" }, "Use this command together with the others in the incident simulator: "), h("a", { href: "#/troubleshoot/lab" }, "Troubleshoot a FIX connection →")));
   }
 

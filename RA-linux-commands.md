@@ -1,6 +1,6 @@
 # Linux Commands for FIX Engineers
 
-> **Try it interactively:** [linux-academy.html](linux-academy.html) is an interactive Linux academy with lessons, a command builder, challenges and a quiz (`find` and all the networking commands). Download the repo and open the file in a browser.
+> **Try it interactively:** [linux-academy.html](linux-academy.html) is an interactive Linux academy with lessons, a command builder, challenges and a quiz covering every command in these notes and in RA-linux-networking.md. Download the repo and open the file in a browser.
 
 Examples use these values:
 
