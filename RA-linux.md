@@ -1,0 +1,794 @@
+# Networking Commands for a FIX Engineer – Practical Examples
+
+The examples below use fictional values:
+
+- Our FIX server IP: `10.10.1.10`
+- Counterparty IP: `10.10.1.20`
+- FIX port: `9876`
+- FIX process: `quickfixj`
+
+For each command, understand three things: **why you run it, what output you may get, and what that output tells you.**
+
+# 1. Connectivity testing
+
+## 1.1 `ping` – Check basic network reachability
+
+**Use case:** A counterparty reports that they cannot connect to our FIX server. You want to check whether the server responds to ICMP packets.
+
+```
+ping 10.10.1.20
+```
+
+**Possible output 1: Successful response**
+
+```
+PING 10.10.1.20 (10.10.1.20): 56 data bytes
+64 bytes from 10.10.1.20: icmp_seq=0 ttl=64 time=2.1 ms
+64 bytes from 10.10.1.20: icmp_seq=1 ttl=64 time=2.3 ms
+```
+
+Meaning:
+
+- Host is responding to ICMP.
+- Round-trip time is approximately 2 ms.
+- Basic network reachability is working.
+
+**Possible output 2: Request timeout**
+
+```
+Request timeout for icmp_seq 0
+Request timeout for icmp_seq 1
+```
+
+Meaning:
+
+- No ICMP response received.
+- The host may be unreachable, or ICMP may be blocked by a firewall.
+
+**Possible output 3: Network unreachable**
+
+```
+ping: connect: Network is unreachable
+```
+
+Meaning:
+
+- The local server does not have a usable route to the destination.
+
+**Important:** Successful ping does not guarantee that the FIX TCP port is reachable. Ping uses ICMP, not TCP.
+
+## 1.2 `nc` – Test TCP connectivity
+
+**Use case:** Check whether the counterparty's FIX port is accepting TCP connections.
+
+```
+nc -zv 10.10.1.20 9876
+```
+
+**Possible output 1: Connection successful**
+
+```
+Connection to 10.10.1.20 9876 port [tcp/*] succeeded!
+```
+
+Meaning: TCP connection to the destination port succeeded.
+
+**Possible output 2: Connection refused**
+
+```
+nc: connect to 10.10.1.20 port 9876 (tcp) failed: Connection refused
+```
+
+Meaning:
+
+- Destination is reachable.
+- Nothing is accepting connections on that port, or a firewall actively rejected the connection.
+
+**Possible output 3: Timeout**
+
+```
+nc: connect to 10.10.1.20 port 9876 (tcp) timed out
+```
+
+Meaning:
+
+- No connection response was received.
+- Possible firewall filtering, routing issue or unreachable destination.
+
+## 1.3 `telnet` – Test TCP connectivity
+
+**Use case:** Test whether a remote FIX port is reachable.
+
+```
+telnet 10.10.1.20 9876
+```
+
+**Possible output 1: Connected**
+
+```
+Trying 10.10.1.20...
+Connected to 10.10.1.20.
+Escape character is '^]'.
+```
+
+Meaning: TCP connection was established.
+
+**Possible output 2: Connection refused**
+
+```
+Trying 10.10.1.20...
+telnet: Unable to connect to remote host: Connection refused
+```
+
+Meaning: The connection was actively refused.
+
+**Possible output 3: Timeout**
+
+```
+Trying 10.10.1.20...
+```
+
+The command may remain waiting until it times out.
+
+Meaning: The TCP connection has not been established.
+
+Note: Telnet only tests TCP connectivity. It does not establish a FIX session or perform a TLS handshake.
+
+## 1.4 `traceroute` – Identify the network path
+
+**Use case:** Investigate where traffic may be getting blocked between our server and the counterparty.
+
+```
+traceroute 10.10.1.20
+```
+
+**Possible output:**
+
+```
+traceroute to 10.10.1.20
+1  10.10.1.1       1.2 ms
+2  192.168.1.1     5.4 ms
+3  10.10.1.20      8.1 ms
+```
+
+Meaning:
+
+- Hop 1: First router.
+- Hop 2: Next router.
+- Hop 3: Destination reached.
+
+Another possible output:
+
+```
+1  10.10.1.1       1.2 ms
+2  * * *
+3  * * *
+```
+
+Meaning: Intermediate routers are not responding to traceroute probes. This does not necessarily mean traffic is blocked; routers may simply filter these probes.
+
+# 2. Check IP and network configuration
+
+## 2.1 `ip addr` – Display IP addresses
+
+**Use case:** Verify which IP address is assigned to our FIX server.
+
+```
+ip addr show
+```
+
+**Possible output:**
+
+```
+2: eth0:
+    inet 10.10.1.10/24 brd 10.10.1.255 scope global eth0
+    link/ether 00:16:3e:12:34:56
+    state UP
+```
+
+Meaning:
+
+- `eth0`: Network interface.
+- `10.10.1.10`: Assigned IP address.
+- `/24`: Network prefix.
+- `UP`: Interface is operational.
+
+Another possible output:
+
+```
+3: eth1:
+    state DOWN
+```
+
+Meaning: The interface is down.
+
+## 2.2 `ip route` – Display routing table
+
+**Use case:** Check which gateway our server uses to reach the counterparty.
+
+```
+ip route
+```
+
+**Possible output:**
+
+```
+default via 10.10.1.1 dev eth0
+10.10.1.0/24 dev eth0 proto kernel scope link
+```
+
+Meaning:
+
+- `default via 10.10.1.1`: Default gateway.
+- `dev eth0`: Traffic goes through interface `eth0`.
+- `10.10.1.0/24`: Directly connected network.
+
+Check the route to a specific counterparty:
+
+```
+ip route get 10.10.1.20
+```
+
+Example:
+
+```
+10.10.1.20 via 10.10.1.1 dev eth0 src 10.10.1.10
+```
+
+Meaning: Traffic will use gateway `10.10.1.1` and source IP `10.10.1.10`.
+
+## 2.3 `ip link` – Check network interface status
+
+**Use case:** Check whether the server's network interface is operational.
+
+```
+ip link show
+```
+
+**Possible output:**
+
+```
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP>
+```
+
+Meaning: Interface is administratively up and has a working link.
+
+Another output:
+
+```
+2: eth0: <BROADCAST,MULTICAST,UP,NO-CARRIER>
+```
+
+Meaning: Interface is administratively up but has no carrier/link.
+
+## 2.4 `hostname -I` – Display server IPs
+
+**Use case:** Quickly identify the server's assigned IP addresses.
+
+```
+hostname -I
+```
+
+Example:
+
+```
+10.10.1.10 172.17.0.1
+```
+
+Meaning: The server has multiple IP addresses, possibly including a container bridge address.
+
+## 2.5 `ifconfig` – Legacy network configuration command
+
+```
+ifconfig
+```
+
+**Use case:** Check IP addresses and interface status on older Linux systems.
+
+Example:
+
+```
+eth0:
+    inet 10.10.1.10
+    netmask 255.255.255.0
+    UP BROADCAST RUNNING
+```
+
+It provides similar information to `ip addr` and `ip link`. Prefer the modern `ip` commands where available.
+
+# 3. Check listening ports and connections
+
+## 3.1 `ss` – Inspect listening ports and TCP connections
+
+**Use case:** Our FIX acceptor should listen on port `9876`. Verify that it is listening.
+
+```
+ss -ltnp
+```
+
+**Possible output 1: Port listening**
+
+```
+State   Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
+LISTEN  0      50     0.0.0.0:9876        0.0.0.0:*     users:(("java",pid=1234))
+```
+
+Meaning:
+
+- `LISTEN`: Server is accepting TCP connection requests.
+- `0.0.0.0:9876`: Listening on all IPv4 interfaces.
+- `java`: Process owning the socket.
+- `pid=1234`: Process ID.
+
+**Possible output 2: Listening only on localhost**
+
+```
+LISTEN  0  50  127.0.0.1:9876  0.0.0.0:*
+```
+
+Meaning: Only local connections can reach this listener through the loopback interface. External clients cannot connect directly to this socket.
+
+**Possible output 3: No output**
+
+```
+$
+```
+
+Meaning: No matching listening TCP socket was found.
+
+Useful commands:
+
+```
+ss -tulnp
+ss -tnp
+ss -ltnp
+ss -tn state established
+```
+
+- `-t`: TCP
+- `-u`: UDP
+- `-l`: Listening
+- `-n`: Numeric addresses and ports
+- `-p`: Process details
+
+## 3.2 `netstat` – Display network connections
+
+**Use case:** Check listening ports and established connections on older systems.
+
+```
+netstat -tulnp
+```
+
+Example:
+
+```
+Proto Local Address     State    PID/Program name
+tcp   0.0.0.0:9876      LISTEN   1234/java
+```
+
+Meaning: Java is listening on TCP port `9876`.
+
+Another example:
+
+```
+tcp   10.10.1.10:9876   10.10.1.20:50000 ESTABLISHED
+```
+
+Meaning: An established TCP connection exists between our FIX server and the counterparty.
+
+`netstat` is largely replaced by `ss` on modern Linux systems.
+
+## 3.3 `lsof` – Identify the process using a port
+
+**Use case:** Find which process owns the FIX port.
+
+```
+lsof -i :9876
+```
+
+Example:
+
+```
+COMMAND  PID USER  FD TYPE DEVICE NODE NAME
+java    1234 fix   50u IPv4 123456 TCP *:9876 (LISTEN)
+```
+
+Meaning:
+
+- Process: `java`
+- PID: `1234`
+- User: `fix`
+- Port: `9876`
+- State: Listening
+
+If there is no output, no matching socket was found (or permissions prevent visibility).
+
+## 3.4 `fuser` – Identify processes using a port
+
+**Use case:** Quickly find processes using a TCP port.
+
+```
+fuser -n tcp 9876
+```
+
+Example:
+
+```
+9876/tcp: 1234
+```
+
+Meaning: Process ID `1234` is using TCP port `9876`.
+
+# 4. Packet capture and network analysis
+
+## 4.1 `tcpdump` – Capture network packets
+
+**Use case:** The counterparty says it is connecting to our FIX server, but we are not seeing any connection.
+
+```
+tcpdump -i any tcp port 9876
+```
+
+**Possible output 1: Incoming connection**
+
+```
+IP 10.10.1.20.50000 > 10.10.1.10.9876: Flags [S]
+```
+
+Meaning: Counterparty is sending a TCP SYN packet to our FIX server.
+
+**Possible output 2: Server responds**
+
+```
+IP 10.10.1.10.9876 > 10.10.1.20.50000: Flags [S.]
+```
+
+Meaning: Our server responds with SYN-ACK.
+
+**Possible output 3: Connection established**
+
+```
+IP 10.10.1.20.50000 > 10.10.1.10.9876: Flags [.]
+```
+
+Meaning: The TCP three-way handshake has completed.
+
+**Possible output 4: No packets**
+
+```
+listening on any, link-type LINUX_SLL2
+```
+
+No matching packets appear.
+
+Meaning: No matching traffic was captured during the observation period. Check the interface, capture filter and network path.
+
+Save captured packets:
+
+```
+tcpdump -i any tcp port 9876 -w fix-traffic.pcap
+```
+
+Read the capture:
+
+```
+tcpdump -r fix-traffic.pcap
+```
+
+## 4.2 `tshark` – Analyse packets from the terminal
+
+**Use case:** Analyse FIX connectivity traffic without opening Wireshark's graphical interface.
+
+```
+tshark -i any -f "tcp port 9876"
+```
+
+Example output:
+
+```
+1  0.000000  10.10.1.20 → 10.10.1.10 TCP  SYN
+2  0.001200  10.10.1.10 → 10.10.1.20 TCP  SYN, ACK
+3  0.002100  10.10.1.20 → 10.10.1.10 TCP  ACK
+```
+
+Meaning: The TCP connection was successfully established.
+
+# 5. DNS and hostname resolution
+
+## 5.1 `nslookup` – Resolve hostname to IP
+
+**Use case:** A FIX session is configured with a counterparty hostname. Check which IP it resolves to.
+
+```
+nslookup fix.counterparty.com
+```
+
+**Possible output 1: Successful resolution**
+
+```
+Name:    fix.counterparty.com
+Address: 10.10.1.20
+```
+
+Meaning: Hostname resolved to the IP address.
+
+**Possible output 2: DNS failure**
+
+```
+** server can't find fix.counterparty.com: NXDOMAIN
+```
+
+Meaning: DNS does not have a record for that hostname.
+
+## 5.2 `dig` – Query DNS records
+
+**Use case:** Investigate DNS resolution in more detail.
+
+```
+dig fix.counterparty.com
+```
+
+Example:
+
+```
+;; ANSWER SECTION:
+fix.counterparty.com. 300 IN A 10.10.1.20
+```
+
+Meaning:
+
+- `A`: IPv4 DNS record.
+- `10.10.1.20`: Resolved IP.
+- `300`: TTL in seconds.
+
+Another useful command:
+
+```
+dig fix.counterparty.com +short
+```
+
+Output:
+
+```
+10.10.1.20
+```
+
+## 5.3 `host` – Simple hostname lookup
+
+```
+host fix.counterparty.com
+```
+
+Example:
+
+```
+fix.counterparty.com has address 10.10.1.20
+```
+
+Meaning: The hostname resolved successfully.
+
+# 6. Firewall and port checks
+
+## 6.1 `iptables` – Inspect firewall rules
+
+**Use case:** Check whether the Linux firewall allows inbound FIX traffic.
+
+```
+iptables -L -n -v
+```
+
+Example:
+
+```
+Chain INPUT (policy ACCEPT)
+ pkts bytes target prot opt in out source       destination
+  100  8000 ACCEPT tcp  --  *  *  10.10.1.20   0.0.0.0/0 tcp dpt:9876
+```
+
+Meaning: A rule allows TCP traffic from `10.10.1.20` to destination port `9876`.
+
+Another possible output:
+
+```
+Chain INPUT (policy DROP)
+```
+
+Meaning: Traffic not explicitly allowed by the applicable rules may be dropped.
+
+## 6.2 `firewall-cmd` – Inspect firewalld configuration
+
+**Use case:** Check active firewall configuration.
+
+```
+firewall-cmd --list-all
+```
+
+Example:
+
+```
+public (active)
+  interfaces: eth0
+  services: ssh
+  ports: 9876/tcp
+```
+
+Meaning: TCP port `9876` is allowed in this active zone.
+
+Another output:
+
+```
+ports:
+```
+
+Meaning: No additional ports are explicitly listed in that zone. A service or other firewall rule may still allow the port.
+
+## 6.3 `nft` – Inspect nftables rules
+
+**Use case:** Check firewall rules on systems using nftables.
+
+```
+nft list ruleset
+```
+
+Example:
+
+```
+tcp dport 9876 accept
+```
+
+Meaning: A rule accepts TCP traffic destined for port `9876`.
+
+# 7. TLS connectivity testing
+
+## 7.1 `openssl s_client` – Test TLS handshake
+
+**Use case:** Our FIX session uses TLS. Verify whether the TLS handshake succeeds.
+
+```
+openssl s_client -connect 10.10.1.20:9876
+```
+
+**Possible output 1: Successful TLS handshake**
+
+```
+CONNECTED(00000003)
+Protocol  : TLSv1.2
+Cipher    : ECDHE-RSA-AES256-GCM-SHA384
+Verify return code: 0 (ok)
+```
+
+Meaning:
+
+- TLS connection established.
+- TLS 1.2 negotiated.
+- Certificate verification succeeded.
+
+**Possible output 2: Certificate verification failure**
+
+```
+Verify return code: 20 (unable to get local issuer certificate)
+```
+
+Meaning: The certificate chain could not be verified using the available trust certificates.
+
+**Possible output 3: Connection refused**
+
+```
+connect:errno=111
+```
+
+Meaning: TCP connection was refused before TLS negotiation could complete.
+
+**Possible output 4: Hostname mismatch**
+
+This may appear when hostname verification is enabled:
+
+```
+hostname mismatch
+```
+
+Meaning: The certificate identity does not match the hostname being verified.
+
+For hostname verification:
+
+```
+openssl s_client \
+-connect 10.10.1.20:9876 \
+-servername fix.counterparty.com \
+-verify_hostname fix.counterparty.com
+```
+
+## 7.2 `openssl x509` – Inspect certificate details
+
+**Use case:** Check certificate expiry and subject details.
+
+```
+openssl x509 -in client.crt -noout -dates -subject
+```
+
+Example:
+
+```
+notBefore=Dec 01 00:00:00 2026 GMT
+notAfter=Dec 01 00:00:00 2027 GMT
+subject=CN=FIX-CLIENT
+```
+
+Meaning:
+
+- `notBefore`: Certificate validity start.
+- `notAfter`: Certificate expiry.
+- `subject`: Certificate identity.
+
+Check whether a certificate is expired:
+
+```
+openssl x509 -in client.crt -checkend 2592000 -noout
+```
+
+Possible output:
+
+```
+Certificate will not expire
+```
+
+Or:
+
+```
+Certificate will expire
+```
+
+The command checks whether the certificate expires within the next 30 days.
+
+# 8. Quick reference – FIX troubleshooting scenarios
+
+| Problem                          | Commands to run                   |
+| -------------------------------- | --------------------------------- |
+| Counterparty cannot connect      | `nc`, `ping`, `traceroute`        |
+| FIX acceptor port not listening  | `ss`, `lsof`, `fuser`             |
+| Packets not reaching server      | `tcpdump`                         |
+| Wrong server IP                  | `ip addr`, `hostname -I`          |
+| Routing issue                    | `ip route`, `traceroute`          |
+| DNS issue                        | `nslookup`, `dig`, `host`         |
+| Firewall blocking connection     | `iptables`, `firewall-cmd`, `nft` |
+| TLS handshake failure            | `openssl s_client`                |
+| Certificate expiry               | `openssl x509`                    |
+| Identify established connections | `ss -tnp`, `netstat`              |
+
+# 9. A practical troubleshooting exercise
+
+**Scenario:** A counterparty reports that it cannot establish a FIX connection to our acceptor at `10.10.1.10:9876`.
+
+Run the following commands:
+
+```
+# 1. Verify server IP
+ip addr
+
+# 2. Check whether FIX port is listening
+ss -ltnp | grep 9876
+
+# 3. Identify the process
+lsof -i :9876
+
+# 4. Check firewall configuration
+iptables -L -n -v
+
+# 5. Capture incoming packets
+tcpdump -i any tcp port 9876
+
+# 6. Check routing
+ip route get 10.10.1.20
+```
+
+**Interpretation:**
+
+| Observation                         | Likely investigation area                           |
+| ----------------------------------- | --------------------------------------------------- |
+| Port not listening                  | FIX acceptor process or configuration               |
+| Port listening, no incoming packets | Network path, NAT, firewall or counterparty         |
+| SYN received, no SYN-ACK            | Server firewall or TCP listener                     |
+| TCP handshake succeeds, TLS fails   | Certificates, trust chain or TLS configuration      |
+| TLS succeeds, FIX Logon fails       | FIX session configuration or Logon-level validation |
+
+> **Important:** These outputs are examples, not an exhaustive list. Actual output varies by Linux distribution, network configuration, firewall implementation and tool version. Also, a firewall may be running outside the Linux server, such as on a network firewall or VPN gateway.
