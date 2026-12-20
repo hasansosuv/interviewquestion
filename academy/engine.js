@@ -21,8 +21,9 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------------- tooltip ---------------- */
 const tipEl = h("div", { id: "tip" }); document.body.append(tipEl);
-function showTip(el, html, side = "below") {
+function showTip(el, html, side = "below", rich = false) {
   if (!html) return hideTip();
+  tipEl.classList.toggle("rich", rich);
   tipEl.innerHTML = html; tipEl.classList.add("show");
   const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
   let x, y;
@@ -39,6 +40,17 @@ function showTip(el, html, side = "below") {
   tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
 }
 function hideTip() { tipEl.classList.remove("show"); }
+
+/* ---------------- concept cards: hover a <span class="kw" data-kw="id"> inside any HTML text ----------------
+   Modules call defineTerms({ id: { title, body } }) and write kw("id", "visible text") in their HTML strings. */
+const TERMS = {};
+function defineTerms(o) { Object.assign(TERMS, o); }
+const kw = (id, text) => `<span class="kw" data-kw="${id}" tabindex="0">${text}</span>`;
+const kwCard = el => { const t = TERMS[el.dataset.kw]; return t ? `<div class="tip-h">${t.title}</div>${t.body}` : ""; };
+document.addEventListener("mouseover", e => { const k = e.target.closest && e.target.closest(".kw"); if (k && !k.contains(e.relatedTarget)) showTip(k, kwCard(k), "below", true); });
+document.addEventListener("mouseout", e => { const k = e.target.closest && e.target.closest(".kw"); if (k && !k.contains(e.relatedTarget)) hideTip(); });
+document.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("kw")) showTip(e.target, kwCard(e.target), "below", true); });
+document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("kw")) hideTip(); });
 function tipOn(el, html, side) {
   el.addEventListener("mouseenter", () => showTip(el, typeof html === "function" ? html() : html, side));
   el.addEventListener("mouseleave", hideTip);

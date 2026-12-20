@@ -257,11 +257,54 @@ def({
 });
 
 /* ------------------------------------------------ ip route */
+defineTerms({
+  "routing-table": { title: "Who creates the routing table?", body: `
+    <p>The <b>operating system</b> (Linux, Windows, macOS) maintains the routing table. It gets routes from several sources:</p>
+    <ul><li><b>DHCP:</b> your Wi-Fi router hands out a default gateway and network settings.</li>
+    <li><b>VPN software:</b> OpenVPN adds routes when the VPN connects.</li>
+    <li><b>Network administrator:</b> configures static routes by hand (on our FIX server, <code>proto static</code>).</li>
+    <li><b>Operating system:</b> adds a route for every directly connected network automatically (<code>proto kernel</code>).</li></ul>
+    <h4>Inspect it</h4><pre>ip route</pre>` },
+  "route-lookup": { title: "What does \u201Cwhere to send traffic\u201D mean?", body: `
+    <p>You type <code>www.facebook.com</code>. DNS first turns the name into an IP:</p>
+    <pre>www.facebook.com \u2192 157.240.x.x   (illustrative)</pre>
+    <p>Now the computer asks: <b>which network path do I use to reach this IP?</b> It checks the routing table.</p>
+    <p>The table has no entries for Facebook, Google or YouTube. It holds rules for <b>destination IP ranges</b>:</p>
+    <table><tr><th>Route</th><th>Matches</th><th>Sent</th></tr><tr><td>A</td><td>Office subnet</td><td>via VPN</td></tr><tr><td>B</td><td>Everything else</td><td>via Wi-Fi gateway</td></tr></table>
+    <p>The OS picks the <b>most specific</b> matching route (the longest prefix).</p>
+    <div class="note">\u201CWhere\u201D means <b>which next hop / interface</b> to use, not which website you visit.</div>` },
+  "gateway": { title: "What is a gateway?", body: `
+    <p>A gateway is a device that <b>forwards traffic from one network to another</b>: the exit point from your current network.</p>
+    <pre>Laptop 192.168.1.10 \u2500\u2500\u25B6 Router 192.168.1.1 \u2500\u2500\u25B6 Internet
+                          (gateway)</pre>
+    <p>To reach anything outside its own network, the laptop sends the packets to the router, and the router passes them on.</p>
+    <div class="note">On our FIX server: <code>default via 10.10.1.1 dev eth0</code>. <b>10.10.1.1</b> is the gateway that carries traffic to the counterparty.</div>` },
+  "default-route": { title: "Can we have multiple gateways?", body: `
+    <p><b>Yes.</b> A machine can have several gateways (next hops):</p>
+    <table><tr><th>Gateway</th><th>Purpose</th></tr><tr><td><code>192.168.1.1</code></td><td>Wi-Fi router</td></tr><tr><td><code>10.8.0.1</code></td><td>VPN gateway</td></tr></table>
+    <ul><li><b>Default gateway:</b> used when no more specific route matches (<code>default via \u2026</code>).</li>
+    <li><b>Specific route gateway:</b> used for one particular destination network (<code>10.0.0.0/16 via \u2026</code>).</li></ul>
+    <p>Many paths are fine, but normally there is <b>one preferred default route</b> per routing table. If it's missing, only local subnets can be reached.</p>` },
+  "subnet": { title: "What exactly is a subnet?", body: `
+    <p>An office might own one large network:</p><pre>10.0.0.0/16</pre>
+    <p>The administrator divides it into smaller networks called <b>subnets</b>:</p>
+    <table><tr><th>Subnet</th><th>Purpose</th></tr><tr><td><code>10.0.1.0/24</code></td><td>Application servers</td></tr><tr><td><code>10.0.2.0/24</code></td><td>Database servers</td></tr><tr><td><code>10.0.3.0/24</code></td><td>LXC servers</td></tr></table>
+    <p>Each subnet is one IP range. <b>A subnet is a smaller network inside a larger IP network</b>. The division is logical, not necessarily physical.</p>
+    <div class="note">Ours is <code>10.10.1.0/28</code>: 16 addresses (.0\u2013.15). The counterparty, 10.10.1.20, is outside it, so it's reached <b>via the gateway</b>.</div>` },
+  "vpn-route": { title: "Putting it together: the OpenVPN problem", body: `
+    <p>Suppose the LXC server is <code>10.0.3.50</code>, office Wi-Fi is <code>192.168.1.0/24</code> and the VPN interface is <code>tun0</code>:</p>
+    <pre>default via 192.168.1.1 dev wlan0
+10.0.0.0/16 dev tun0</pre>
+    <ol><li>Internet traffic goes through the Wi-Fi router.</li><li>Traffic for <code>10.0.0.0/16</code> goes through the VPN.</li></ol>
+    <p>For <code>10.0.3.50</code>, Linux picks the more specific <code>tun0</code> route.</p>
+    <div class="note">When office Wi-Fi and a mobile hotspot behave differently, compare their routing tables. The VPN can show <b>connected</b> while the route to the LXC network is <b>missing</b>. Check with <code>ip route get 10.0.3.50</code>.</div>` },
+});
+const ROUTE_KWS = `<div class="kw-row"><span class="kw-lbl">Key ideas (hover):</span>${kw("routing-table", "Routing table")}${kw("route-lookup", "Where traffic goes")}${kw("gateway", "Gateway")}${kw("default-route", "Multiple gateways")}${kw("subnet", "Subnet")}${kw("vpn-route", "VPN example")}</div>`;
 def({
   id: "ip-route", name: "ip route", title: "Display the routing table", level: "Beginner",
   summary: "Show how the server routes traffic, and ask which route it would use to reach the counterparty.",
   outcomes: ["Read the routing table", "Find the default gateway", "Use ip route get", "Spot a missing route"],
-  how: `<p>The routing table decides where each packet goes. <code>ip route</code> lists it; <code>ip route get &lt;IP&gt;</code> asks the kernel exactly which route, interface and source IP it would use for one destination.</p>`,
+  how: `<p>The ${kw("routing-table", "routing table")} decides ${kw("route-lookup", "where each packet goes")}. <code>ip route</code> lists it; <code>ip route get &lt;IP&gt;</code> asks the kernel exactly which route, ${kw("gateway", "gateway")}, interface and source IP it would use for one destination.</p>${ROUTE_KWS}`,
   syntax: [{ cat: "cmd", text: "ip route", desc: "Show the routing table." }, { cat: "test", text: "[get address]", desc: "Show the route used for one destination." }],
   controls: [{ k: "mode", q: "What do you want to see?", mono: false, choices: [{ value: "", label: "The whole routing table", desc: "<code>ip route</code>: every route.", ref: "ip route" }, { value: "get", label: "The route to one destination", desc: "<code>ip route get IP</code>: which gateway, interface and source IP would be used.", ref: "ip route get IP" }] },
     { k: "target", q: "Which destination?", when: st => st.mode === "get", choices: [{ value: cp, label: "10.10.1.20   counterparty", desc: "The counterparty's FIX server." }, { value: gw, label: "10.10.1.1   our gateway", desc: "Our gateway, on our own subnet." }, { value: "8.8.8.8", label: "8.8.8.8   internet", desc: "An internet address." }] }],
@@ -271,16 +314,16 @@ def({
   run: (st, sc) => {
     const ld = sc === "link-down" ? " linkdown" : "";
     if (st.mode === "get") {
-      if (sc === "no-route" && st.target !== gw) return { out: "RTNETLINK answers: Network is unreachable", meaning: "There is <b>no route</b> to that destination: our default route is missing. Traffic to it fails immediately." };
+      if (sc === "no-route" && st.target !== gw) return { out: "RTNETLINK answers: Network is unreachable", meaning: `There is <b>no route</b> to that destination: our ${kw("default-route", "default route")} is missing. Traffic to it fails immediately.` };
       return { out: st.target === gw ? `${gw} dev eth0 src ${me} uid 1001\n    cache` : `${st.target} via ${gw} dev eth0 src ${me} uid 1001\n    cache`,
-        meaning: (st.target === gw ? "The gateway is on our own subnet, reached directly through eth0." : `Traffic to ${st.target} goes <b>via the gateway ${gw}</b>, out of <b>eth0</b>, with source IP <b>${me}</b>.`) + (sc === "link-down" ? " (The route exists, but eth0's link is down, so packets won't get out.)" : "") };
+        meaning: (st.target === gw ? `The gateway is on our own ${kw("subnet", "subnet")}, reached directly through eth0.` : `Traffic to ${st.target} goes <b>via the ${kw("gateway", "gateway")} ${gw}</b>, out of <b>eth0</b>, with source IP <b>${me}</b>.`) + (sc === "link-down" ? " (The route exists, but eth0's link is down, so packets won't get out.)" : "") };
     }
     const def0 = sc === "no-route" ? "" : `default via ${gw} dev eth0 proto static${ld}\n`;
     return { out: `${def0}10.10.1.0/28 dev eth0 proto kernel scope link src ${me}${ld}\n172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown`,
-      meaning: sc === "no-route" ? "<b>There is no default route.</b> The server can only reach its own subnet (10.10.1.0/28) and docker0, so the counterparty is unreachable." : sc === "link-down" ? "The routes exist but are marked <b>linkdown</b>: eth0 has no link, so they can't be used." : `<b>default via ${gw}</b> is the default gateway for everything not on a local network. 10.10.1.0/28 is our directly connected subnet. docker0 is idle (linkdown is normal there).` };
+      meaning: sc === "no-route" ? `<b>There is no ${kw("default-route", "default route")}.</b> The server can only reach its own ${kw("subnet", "subnet")} (10.10.1.0/28) and docker0, so the counterparty is unreachable.` : sc === "link-down" ? "The routes exist but are marked <b>linkdown</b>: eth0 has no link, so they can't be used." : `<b>default via ${gw}</b> is the ${kw("default-route", "default gateway")} for everything not on a local network. 10.10.1.0/28 is our directly connected ${kw("subnet", "subnet")}. docker0 is idle (linkdown is normal there).` };
   },
   lessons: [{ id: "use", level: "Beginner", title: "Read the routing table",
-    explain: `<ul><li><code>default via 10.10.1.1 dev eth0</code>: the default gateway. Anything not local goes there.</li><li><code>10.10.1.0/28 dev eth0 … scope link</code>: our own subnet, reached directly.</li><li><code>ip route get 10.10.1.20</code>: the exact route, interface and source IP for the counterparty. <code>Network is unreachable</code> means no route exists.</li></ul>`,
+    explain: `<ul><li><code>default via 10.10.1.1 dev eth0</code>: the ${kw("default-route", "default")} ${kw("gateway", "gateway")}. Anything not local goes there.</li><li><code>10.10.1.0/28 dev eth0 … scope link</code>: our own ${kw("subnet", "subnet")}, reached directly.</li><li><code>ip route get 10.10.1.20</code>: the exact route, interface and source IP for the counterparty (the ${kw("route-lookup", "most specific match")} wins). <code>Network is unreachable</code> means no route exists.</li><li>Routes come from DHCP, VPNs, admins and the kernel: see ${kw("routing-table", "who creates the routing table")} and the ${kw("vpn-route", "VPN example")}.</li></ul>${ROUTE_KWS}`,
     example: { cmd: "ip route get 10.10.1.20", why: "Which way traffic to the counterparty would go." },
     exercise: { task: "Ask the kernel which route it would use to reach the <b>counterparty</b>.", hint: "Choose 'The route to one destination', then 10.10.1.20.", solution: { mode: "get", target: cp } },
     mcq: { q: "In <code>default via 10.10.1.1 dev eth0</code>, what is 10.10.1.1?", answer: 2, why: "The default route sends all non-local traffic to that gateway.",

@@ -105,6 +105,25 @@ button.link { background: none; border: none; color: var(--accent); cursor: poin
 #tip.show { opacity: 1; }
 #tip b { color: #fff; }
 #tip code { font-size: 12px; background: rgba(255,255,255,.12); padding: 0 3px; border-radius: 3px; }
+/* concept cards: reads like rendered markdown */
+.kw { color: var(--accent); border-bottom: 1px dotted var(--accent); cursor: help; }
+.kw:hover, .kw:focus { background: var(--accent-soft); outline: none; border-radius: 2px; }
+.kw-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+.kw-row .kw { border: 1px solid #c9d7ea; background: var(--accent-soft); border-radius: 12px; padding: 1px 10px; font-weight: 600; }
+.kw-row .kw-lbl { color: var(--muted); font-size: 12px; margin-right: 2px; }
+#tip.rich { max-width: 470px; background: #fff; color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--accent); padding: 12px 14px; font-size: 13px; line-height: 1.55; box-shadow: 0 12px 32px rgba(20,30,50,.20); }
+#tip.rich .tip-h { font-size: 14.5px; font-weight: 700; color: var(--accent); margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); }
+#tip.rich h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 3px; }
+#tip.rich p { margin: 0 0 7px; }
+#tip.rich ul, #tip.rich ol { margin: 3px 0 7px; padding-left: 20px; }
+#tip.rich li { margin: 1px 0; }
+#tip.rich b { color: var(--ink); }
+#tip.rich code { background: #eef1f5; color: #1d2430; }
+#tip.rich pre { background: var(--term-bg); color: var(--term-ink); font: 12px/1.5 var(--mono); padding: 7px 10px; border-radius: 5px; margin: 5px 0 8px; white-space: pre; }
+#tip.rich table { border-collapse: collapse; margin: 4px 0 8px; font-size: 12.5px; }
+#tip.rich th, #tip.rich td { border: 1px solid var(--rule); padding: 3px 9px; text-align: left; }
+#tip.rich th { background: #f3f5f8; }
+#tip.rich .note { background: var(--accent-soft); border-radius: 4px; padding: 6px 9px; margin-top: 6px; }
 
 /* ---------- builder ---------- */
 .row { border: 1px solid var(--rule); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #fbfcfd; }
