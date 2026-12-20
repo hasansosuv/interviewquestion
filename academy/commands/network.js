@@ -262,8 +262,8 @@ defineTerms({
     <p>The <b>operating system</b> (Linux, Windows, macOS) maintains the routing table. It gets routes from several sources:</p>
     <ul><li><b>DHCP:</b> your Wi-Fi router hands out a default gateway and network settings.</li>
     <li><b>VPN software:</b> OpenVPN adds routes when the VPN connects.</li>
-    <li><b>Network administrator:</b> configures static routes by hand (on our FIX server, <code>proto static</code>).</li>
-    <li><b>Operating system:</b> adds a route for every directly connected network automatically (<code>proto kernel</code>).</li></ul>
+    <li><b>Network administrator:</b> configures static routes by hand (on a real server these show as <code>proto static</code>).</li>
+    <li><b>Operating system:</b> adds a route for every directly connected network automatically (shown as <code>proto kernel</code>).</li></ul>
     <h4>Inspect it</h4><pre>ip route</pre>` },
   "route-lookup": { title: "What does \u201Cwhere to send traffic\u201D mean?", body: `
     <p>You type <code>www.facebook.com</code>. DNS first turns the name into an IP:</p>
@@ -310,20 +310,58 @@ def({
     { k: "target", q: "Which destination?", when: st => st.mode === "get", choices: [{ value: cp, label: "10.10.1.20   counterparty", desc: "The counterparty's FIX server." }, { value: gw, label: "10.10.1.1   our gateway", desc: "Our gateway, on our own subnet." }, { value: "8.8.8.8", label: "8.8.8.8   internet", desc: "An internet address." }] }],
   defaults: { mode: "", target: cp }, tsState: { mode: "get" },
   scenarios: ["ok", "no-route", "link-down"],
+  readExplain: (() => {
+    const T = s => `<pre class="term">${s}</pre>`, M = s => `<mark>${s}</mark>`;
+    const line = (n, cmd, items) => `<div class="line-card"><h4>Line ${n}</h4>${T(cmd)}<ul>${items.map(([k, v]) => `<li><code>${k}</code>: ${v}</li>`).join("")}</ul></div>`;
+    return `<p>The <code>ip route</code> command shows <b>how this server sends network traffic</b> to other machines. Each line is one rule. Let's read it in three common situations.</p>
+    <h3>1. Everything is working</h3>
+    ${T(`default via 10.10.1.1 dev eth0\n10.10.1.0/28 dev eth0 src 10.10.1.10\n172.17.0.0/16 dev docker0 linkdown`)}
+    ${line(1, "default via 10.10.1.1 dev eth0", [["default", `the ${kw("default-route", "default route")}, used when no more specific route matches`], ["via 10.10.1.1", `send the traffic to the ${kw("gateway", "gateway")} 10.10.1.1`], ["dev eth0", "go out through the eth0 network interface"]])}
+    ${line(2, "10.10.1.0/28 dev eth0 src 10.10.1.10", [["10.10.1.0/28", `a network this server is <b>directly connected</b> to (our ${kw("subnet", "subnet")}: addresses .0 to .15)`], ["dev eth0", "use eth0 to talk to machines in this network"], ["src 10.10.1.10", "use this server's own IP address as the sender"]])}
+    ${line(3, "172.17.0.0/16 dev docker0 linkdown", [["172.17.0.0/16", "Docker's internal network"], ["dev docker0", "the Docker network interface"], ["linkdown", "this interface is currently not active (normal when no containers run)"]])}
+    <div class="verdict ok"><b>What does this tell us?</b> Everything is working. The server has a default gateway, can talk to its local network, and has a Docker network configured. The counterparty (10.10.1.20) is outside 10.10.1.0/28, so its traffic uses Line 1 and goes via 10.10.1.1.</div>
+    <h3>2. No default route</h3>
+    ${T(`10.10.1.0/28 dev eth0 src 10.10.1.10\n172.17.0.0/16 dev docker0 linkdown`)}
+    <p><b>Notice something?</b> The first line from the previous example is missing:</p>${T(`default via 10.10.1.1 dev eth0`)}
+    <p>The server has <b>no default gateway</b>. It can still:</p>
+    <ul><li>talk to machines in its directly connected network (10.10.1.0/28);</li><li>talk to its Docker network, if active.</li></ul>
+    <div class="verdict bad"><b>What does this tell us?</b> It cannot reach any other network. To connect to the counterparty at 10.10.1.20 (outside our subnet), it doesn't know which gateway to use, so you get <code>Network is unreachable</code>.</div>
+    <h3>3. The network connection is down</h3>
+    ${T(`default via 10.10.1.1 dev eth0 ${M("linkdown")}\n10.10.1.0/28 dev eth0 src 10.10.1.10 ${M("linkdown")}\n172.17.0.0/16 dev docker0 ${M("linkdown")}`)}
+    <p><b>Notice</b> that every line now ends with <code>linkdown</code>, including the eth0 ones.</p>
+    <div class="verdict warn"><b>What does this tell us?</b> The routes are configured, but eth0 is inactive, so the server can't use them. Typical causes: the network cable is unplugged, the switch port is down, or the virtual NIC is disconnected. Confirm with <code>ip link</code> (look for <code>NO-CARRIER</code>).</div>
+    <h3>Quick revision</h3>
+    <table class="rev"><tr><th>What you see</th><th>What it means</th></tr>
+    <tr><td><code>default</code></td><td>The default route: used when nothing more specific matches</td></tr>
+    <tr><td><code>via</code></td><td>The gateway to send traffic through</td></tr>
+    <tr><td><code>dev</code></td><td>The network interface to use</td></tr>
+    <tr><td><code>src</code></td><td>The source IP address (this server's own)</td></tr>
+    <tr><td><code>linkdown</code></td><td>The network interface is inactive</td></tr>
+    <tr><td>No <code>default</code> line</td><td>No default route: other networks are unreachable</td></tr></table>
+    <p><b>Remember:</b></p>
+    <ul><li>Default route missing → no path to other networks.</li><li><code>linkdown</code> on eth0 → the network interface is inactive.</li><li>Default route present and no <code>linkdown</code> on eth0 → the routing is usable.</li></ul>
+    <p class="small">On a real server you'll often see extra words too, such as <code>proto kernel</code>, <code>proto static</code>, <code>scope link</code> or <code>metric 100</code>. They say where the route came from and how it is preferred. You can ignore them when troubleshooting. They're left out here to keep things simple.</p>`;
+  })(),
   build: st => [tok("ip route", "cmd", "Work with the routing table."), ...(st.mode === "get" ? [tok("get", "test", "Ask which route would be used."), tok(st.target, "path", "The destination to look up.")] : [])],
   run: (st, sc) => {
     const ld = sc === "link-down" ? " linkdown" : "";
     if (st.mode === "get") {
-      if (sc === "no-route" && st.target !== gw) return { out: "RTNETLINK answers: Network is unreachable", meaning: `There is <b>no route</b> to that destination: our ${kw("default-route", "default route")} is missing. Traffic to it fails immediately.` };
-      return { out: st.target === gw ? `${gw} dev eth0 src ${me} uid 1001\n    cache` : `${st.target} via ${gw} dev eth0 src ${me} uid 1001\n    cache`,
-        meaning: (st.target === gw ? `The gateway is on our own ${kw("subnet", "subnet")}, reached directly through eth0.` : `Traffic to ${st.target} goes <b>via the ${kw("gateway", "gateway")} ${gw}</b>, out of <b>eth0</b>, with source IP <b>${me}</b>.`) + (sc === "link-down" ? " (The route exists, but eth0's link is down, so packets won't get out.)" : "") };
+      if (sc === "no-route" && st.target !== gw) return { out: "RTNETLINK answers: Network is unreachable",
+        meaning: `<b>No route.</b> Linux has no ${kw("default-route", "default route")}, so it doesn't know which ${kw("gateway", "gateway")} to send ${st.target} to. The connection fails straight away.` };
+      const down = sc === "link-down" ? `<br><b>But eth0 is down</b>: the route exists, yet packets can't leave the server.` : "";
+      return { out: st.target === gw ? `${gw} dev eth0 src ${me}` : `${st.target} via ${gw} dev eth0 src ${me}`,
+        meaning: st.target === gw
+          ? `<b>${gw}</b> is in our own ${kw("subnet", "subnet")}, so it is reached <b>directly</b> (no <code>via</code>) through <b>eth0</b>, from our IP <b>${me}</b>.${down}`
+          : `To reach <b>${st.target}</b>: send it <b>via ${gw}</b> (the ${kw("gateway", "gateway")}), out of <b>eth0</b>, from our IP <b>${me}</b>.${down}` };
     }
-    const def0 = sc === "no-route" ? "" : `default via ${gw} dev eth0 proto static${ld}\n`;
-    return { out: `${def0}10.10.1.0/28 dev eth0 proto kernel scope link src ${me}${ld}\n172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown`,
-      meaning: sc === "no-route" ? `<b>There is no ${kw("default-route", "default route")}.</b> The server can only reach its own ${kw("subnet", "subnet")} (10.10.1.0/28) and docker0, so the counterparty is unreachable.` : sc === "link-down" ? "The routes exist but are marked <b>linkdown</b>: eth0 has no link, so they can't be used." : `<b>default via ${gw}</b> is the ${kw("default-route", "default gateway")} for everything not on a local network. 10.10.1.0/28 is our directly connected ${kw("subnet", "subnet")}. docker0 is idle (linkdown is normal there).` };
+    const def0 = sc === "no-route" ? "" : `default via ${gw} dev eth0${ld}\n`;
+    return { out: `${def0}10.10.1.0/28 dev eth0 src ${me}${ld}\n172.17.0.0/16 dev docker0 linkdown`,
+      meaning: sc === "no-route" ? `<b>The <code>default</code> line is missing.</b> The server can still reach its own ${kw("subnet", "subnet")} (10.10.1.0/28), but it has no ${kw("gateway", "gateway")} for anything else, so the counterparty (10.10.1.20) is unreachable.`
+        : sc === "link-down" ? `<b>Every eth0 line ends in <code>linkdown</code>.</b> The routes are configured, but the interface is down (for example the cable is unplugged), so nothing can be sent.`
+        : `<b>Everything is working.</b> Line 1: the ${kw("default-route", "default route")}; anything not local goes via the ${kw("gateway", "gateway")} 10.10.1.1. Line 2: our local ${kw("subnet", "subnet")}, reached directly from our IP ${me}. Line 3: Docker's network, not in use (<code>linkdown</code> is normal there).` };
   },
   lessons: [{ id: "use", level: "Beginner", title: "Read the routing table",
-    explain: `<ul><li><code>default via 10.10.1.1 dev eth0</code>: the ${kw("default-route", "default")} ${kw("gateway", "gateway")}. Anything not local goes there.</li><li><code>10.10.1.0/28 dev eth0 … scope link</code>: our own ${kw("subnet", "subnet")}, reached directly.</li><li><code>ip route get 10.10.1.20</code>: the exact route, interface and source IP for the counterparty (the ${kw("route-lookup", "most specific match")} wins). <code>Network is unreachable</code> means no route exists.</li><li>Routes come from DHCP, VPNs, admins and the kernel: see ${kw("routing-table", "who creates the routing table")} and the ${kw("vpn-route", "VPN example")}.</li></ul>${ROUTE_KWS}`,
+    explain: `<ul><li><code>default via 10.10.1.1 dev eth0</code>: the ${kw("default-route", "default")} ${kw("gateway", "gateway")}. Anything not local goes there.</li><li><code>10.10.1.0/28 dev eth0 src 10.10.1.10</code>: our own ${kw("subnet", "subnet")}, reached directly.</li><li><code>ip route get 10.10.1.20</code>: the exact route, interface and source IP for the counterparty (the ${kw("route-lookup", "most specific match")} wins). <code>Network is unreachable</code> means no route exists.</li><li>Routes come from DHCP, VPNs, admins and the kernel: see ${kw("routing-table", "who creates the routing table")} and the ${kw("vpn-route", "VPN example")}.</li></ul>${ROUTE_KWS}`,
     example: { cmd: "ip route get 10.10.1.20", why: "Which way traffic to the counterparty would go." },
     exercise: { task: "Ask the kernel which route it would use to reach the <b>counterparty</b>.", hint: "Choose 'The route to one destination', then 10.10.1.20.", solution: { mode: "get", target: cp } },
     mcq: { q: "In <code>default via 10.10.1.1 dev eth0</code>, what is 10.10.1.1?", answer: 2, why: "The default route sends all non-local traffic to that gateway.",

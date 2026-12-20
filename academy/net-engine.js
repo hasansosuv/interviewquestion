@@ -186,6 +186,7 @@ function netCommand(def) {
   const cmdText = st => def.build(st).map(t => t.t).join(" ");
 
   function lessonBody(L) {
+    if (L.auto && def.readExplain) return h("div", { class: "lesson-text", html: def.readExplain });
     if (!L.auto) return h("div", {}, h("div", { class: "lesson-text", html: L.explain }),
       L.example ? h("div", { class: "example" }, h("span", { class: "small" }, "Example"), h("code", { class: "ex-cmd" }, L.example.cmd), h("div", { class: "ex-why" }, L.example.why)) : null);
     return h("div", {}, h("div", { class: "lesson-text", html: `<p>The same command prints different things depending on what is happening ${def.situations ? "on the server" : "on the network"}. Learn to recognise each one. Here is <code>${esc(cmdText(readState))}</code> in different situations:</p>` }),
