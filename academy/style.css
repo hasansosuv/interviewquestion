@@ -508,3 +508,25 @@ button.btn, a.btn { border-color: var(--rule-strong); border-radius: 8px; }
 button.btn.primary, a.btn.primary, button.primary { border-radius: 8px; }
 .chal, .three > div, .outitem, .row, .toggle, .tsbtn, .mcq-opt { border-radius: 10px; }
 .concept-bar .btn.primary { padding: 7px 14px; }
+
+/* ---------- compact spacing: content fills the width, thin margins, narrow side panel ---------- */
+.page { max-width: none; margin: 0; padding: 14px 18px 60px; }
+.card { padding: 14px 16px; margin-bottom: 14px; border-radius: 12px; }
+.grid, .grid2 { gap: 14px; }
+.cmd-header h1 { font-size: 26px; }
+.lead { margin: 6px 0 12px; }
+.outcomes { margin-bottom: 14px; }
+.areas { margin-bottom: 14px; }
+.concept-layout { grid-template-columns: minmax(0, 1fr) 220px; gap: 14px; }
+.conn { top: 70px; padding: 12px; }
+.conn-group h4 { font-size: 11px; margin-bottom: 6px; }
+.conn-group + .conn-group { margin-top: 12px; padding-top: 10px; }
+.conn .chips { gap: 4px; }
+.conn .chip { font-size: 12px; padding: 1px 8px; gap: 4px; }
+.conn .chip code { font-size: 11.5px; }
+.conn .chip em { font-size: 9.5px; }
+.qa-list { padding: 4px 14px; }
+.qa-a { padding: 0 0 12px 20px; }
+.concept-bar { margin-bottom: 12px; }
+@media (max-width: 1050px) { .concept-layout { grid-template-columns: 1fr; } .conn { position: static; } }
+@media (max-width: 760px) { .page { padding: 10px 10px 40px; } .card { padding: 12px; } }
