@@ -3,7 +3,7 @@
 Interview and learning notes for FIX connectivity support.
 
 - **[Tech Academy](linux-academy.html)**: interactive platform covering Linux, Docker and Kubernetes. It has theory topics with flashcards, a command lab, practice incidents and use cases. Download the repo and open the file in a browser.
-- **Theory notes** (markdown copies of the academy's theory): [Linux](theory/linux.md)
+- **Theory notes** (markdown copies of the academy's theory): [Linux](theory/linux.md) · [Kubernetes](theory/kubernetes.md)
 - [RA interview FIX.md](RA%20interview%20FIX.md): FIX protocol interview questions
 - [RA-linux-commands.md](RA-linux-commands.md): Linux commands for FIX support
 - [RA-linux-networking.md](RA-linux-networking.md): networking commands for FIX support

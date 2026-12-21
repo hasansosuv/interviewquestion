@@ -62,3 +62,190 @@ concept({ id: "routing-basics", track: "linux", category: "Networking", title: "
       options: ["A device that forwards traffic to other networks", "The server's own IP address", "A firewall rule", "A DNS record"] },
   ],
 });
+
+/* systemd. The theory behind systemctl and journalctl. */
+concept({ id: "systemd", track: "linux", category: "Services & processes", title: "systemd",
+  summary: "The Linux system and service manager: PID 1, the first process at boot. Starts, stops, restarts and logs services such as RA Hub. Driven with [[systemctl]], logs read with [[journalctl]].",
+  links: ["systemctl", "journalctl", "ps", "kill", "mount"],
+  qa: [
+    { q: "What is systemd?", term: "systemd", a: `
+      <p><b>systemd</b> is the Linux <b>system and service manager</b>. It is the first process Linux starts during boot, and it manages system startup, background services and their whole lifecycle.</p>
+      <table><tr><th>Use case</th><td>Start the <b>RA Hub</b> service automatically when the Linux server boots, and restart it if it crashes.</td></tr></table>
+      <h4>Related commands</h4>
+      <ul><li>[[systemctl]]: manage systemd services (start, stop, status, enable).</li>
+      <li>[[journalctl]]: view the logs systemd collects.</li></ul>
+      <div class="note">systemd is not just a service starter. It manages the <b>lifecycle, dependencies, startup ordering, scheduling and monitoring</b> of Linux system resources.</div>` },
+    { q: "1. PID 1: why is systemd the first process?", term: "pid1", a: `
+      <p>When Linux boots, the kernel starts systemd as the <b>first userspace process</b>. It has <b>PID 1</b> and starts every other system process.</p>
+      <h4>Example</h4>
+      <pre>$ ps -p 1 -o pid,comm,args
+  PID COMMAND         COMMAND
+    1 systemd         /sbin/init splash</pre>
+      <p>Read it: PID <b>1</b> is <code>systemd</code>. (<code>/sbin/init</code> is a link to systemd on most distributions.) Every service, RA Hub included, is a child or descendant of PID 1. See [[ps]].</p>
+      <div class="note">If PID 1 dies, the kernel panics: the whole machine goes down. That's why it's the one process you never [[kill]].</div>` },
+    { q: "2. Units: what does systemd manage?", term: "unit", a: `
+      <p>A <b>unit</b> is a resource managed by systemd. The file extension tells you its type:</p>
+      <table><tr><th>Unit</th><th>Purpose</th><th>Example</th></tr>
+      <tr><td><code>.service</code></td><td>Manage services</td><td><code>ra-hub.service</code>, <code>nginx.service</code></td></tr>
+      <tr><td><code>.timer</code></td><td>Schedule tasks</td><td><code>logrotate.timer</code></td></tr>
+      <tr><td><code>.socket</code></td><td>Manage network or IPC sockets</td><td><code>sshd.socket</code></td></tr>
+      <tr><td><code>.mount</code></td><td>Manage mount points</td><td><code>data.mount</code> for <code>/data</code> (see [[mount]])</td></tr>
+      <tr><td><code>.target</code></td><td>Group units for a particular system state</td><td><code>multi-user.target</code></td></tr>
+      <tr><td><code>.path</code></td><td>Monitor filesystem paths</td><td>Watch a drop folder for new files</td></tr></table>
+      <h4>Example</h4>
+      <pre>$ systemctl list-units --type=service --state=running
+UNIT               LOAD   ACTIVE SUB     DESCRIPTION
+cron.service       loaded active running Regular background program processing
+ra-hub.service     loaded active running RA Hub FIX engine
+sshd.service       loaded active running OpenSSH server daemon</pre>
+      <div class="note">When you type <code>systemctl status ra-hub</code>, systemd assumes <code>.service</code>: it's short for <code>ra-hub.service</code>.</div>` },
+    { q: "3. Service lifecycle: start vs enable", term: "enable", a: `
+      <p>You control services with [[systemctl]]:</p>
+      <pre>systemctl start nginx      # start now
+systemctl stop nginx       # stop now
+systemctl restart nginx    # stop + start
+systemctl status nginx     # is it running? recent logs</pre>
+      <p>Start automatically at boot, or stop doing so:</p>
+      <pre>systemctl enable nginx
+systemctl disable nginx</pre>
+      <h4>Important distinction</h4>
+      <table><tr><th>Command</th><th>Now</th><th>After reboot</th></tr>
+      <tr><td><code>start</code></td><td>\u2705 running</td><td>\u274C not started</td></tr>
+      <tr><td><code>enable</code></td><td>\u274C unchanged</td><td>\u2705 started</td></tr>
+      <tr><td><code>enable --now</code></td><td>\u2705 running</td><td>\u2705 started</td></tr></table>
+      <h4>Example: the classic mistake</h4>
+      <pre>$ systemctl start ra-hub          # works today...
+$ sudo reboot
+$ systemctl status ra-hub
+\u25CB ra-hub.service - RA Hub FIX engine
+     Loaded: loaded (/etc/systemd/system/ra-hub.service; <mark>disabled</mark>)
+     Active: <mark>inactive (dead)</mark></pre>
+      <p>It was started but never <b>enabled</b>, so after the reboot nothing logs on to the counterparty. Fix: <code>systemctl enable --now ra-hub</code>.</p>` },
+    { q: "4. Service configuration files (.service)", term: "unit-file", a: `
+      <p>systemd uses <code>.service</code> files to define how an application should run. Example: <code>/etc/systemd/system/myapp.service</code></p>
+      <pre>[Unit]
+Description=My Node Application
+After=network.target
+
+[Service]
+Type=simple
+User=rapid
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/node server.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target</pre>
+      <p>This tells systemd:</p>
+      <table><tr><th>Line</th><th>Meaning</th></tr>
+      <tr><td><code>User=rapid</code></td><td>Which user runs the application</td></tr>
+      <tr><td><code>WorkingDirectory=/opt/myapp</code></td><td>Where the application is located</td></tr>
+      <tr><td><code>ExecStart=\u2026</code></td><td>Which command starts it</td></tr>
+      <tr><td><code>Restart=always</code></td><td>Restart it after a failure</td></tr>
+      <tr><td><code>After=network.target</code></td><td>Start only once networking is up</td></tr>
+      <tr><td><code>WantedBy=multi-user.target</code></td><td>What <code>enable</code> hooks it into: normal boot</td></tr></table>
+      <div class="note">After creating or editing a unit file, run <code>systemctl daemon-reload</code> so systemd re-reads it. Otherwise it keeps using the old version.</div>` },
+    { q: "5. Service logs: journald and journalctl", term: "journald", a: `
+      <p>systemd has its own logging system, <b>journald</b>. Everything a service prints to stdout or stderr is collected there, and you read it with [[journalctl]]:</p>
+      <pre>journalctl -u myapp                 # all logs for the unit
+journalctl -u myapp -f              # follow live (like tail -f)
+journalctl -u myapp -n 100          # last 100 lines
+journalctl -u myapp --since today   # today only</pre>
+      <h4>Example</h4>
+      <pre>$ journalctl -u ra-hub -n 3
+Dec 21 07:00:01 fix01 systemd[1]: Started ra-hub.service - RA Hub FIX engine.
+Dec 21 07:00:04 fix01 ra-hub[1234]: Session CLIENT1 connecting to 10.10.1.20:9876
+Dec 21 07:00:05 fix01 ra-hub[1234]: Logon (35=A) accepted</pre>
+      <p>Lines from <code>systemd[1]</code> are PID 1 reporting what <b>it</b> did; lines from <code>ra-hub[1234]</code> are the application's own output.</p>` },
+    { q: "6. Dependencies and startup order: After= vs Requires=", term: "after-requires", a: `
+      <p>Services can depend on other services:</p>
+      <pre>After=network.target
+Requires=postgresql.service</pre>
+      <table><tr><th>Directive</th><th>Controls</th><th>Meaning</th></tr>
+      <tr><td><code>After=</code></td><td><b>Ordering</b></td><td>"If both start, start me after it"</td></tr>
+      <tr><td><code>Requires=</code></td><td><b>Dependency</b></td><td>"Start it with me; if it fails or stops, stop me too"</td></tr></table>
+      <p>They are <b>not the same thing</b>. <code>Requires=</code> alone starts both <b>at the same time</b>. To wait for the database, you need both lines:</p>
+      <pre>Requires=postgresql.service
+After=postgresql.service</pre>
+      <div class="note">Example: RA Hub stores sequence numbers in PostgreSQL. With only <code>Requires=</code>, RA Hub may start before the database is ready and fail its first connect.</div>` },
+    { q: "7. systemd timers: scheduled tasks", term: "timer", a: `
+      <p>Timers let systemd run tasks at scheduled intervals, <b>similar to cron</b>. They're useful for scheduled backups, health checks and maintenance tasks.</p>
+      <pre>$ systemctl list-timers
+NEXT                        LEFT     LAST                        PASSED  UNIT                ACTIVATES
+Mon 2026-12-21 23:00:00 UTC 3h left  Sun 2026-12-20 23:00:00 UTC 21h ago fix-logs-archive.timer fix-logs-archive.service
+Tue 2026-12-22 00:00:00 UTC 4h left  Mon 2026-12-21 00:00:00 UTC 20h ago logrotate.timer     logrotate.service</pre>
+      <h4>Example: archive FIX logs every night at 23:00</h4>
+      <pre># /etc/systemd/system/fix-logs-archive.timer
+[Timer]
+OnCalendar=*-*-* 23:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target</pre>
+      <p>A timer <b>activates the service of the same name</b> (<code>fix-logs-archive.service</code>), which does the actual work. Enable the timer, not the service: <code>systemctl enable --now fix-logs-archive.timer</code>.</p>
+      <div class="note">Advantage over cron: every run is logged in the journal (<code>journalctl -u fix-logs-archive</code>), and <code>Persistent=true</code> catches up on a run missed while the server was off.</div>` },
+    { q: "Practical commands to remember", a: `
+      <table><tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>systemctl status nginx</code></td><td>Check service status</td></tr>
+      <tr><td><code>systemctl list-units --type=service</code></td><td>List loaded services</td></tr>
+      <tr><td><code>systemctl list-unit-files</code></td><td>List installed unit files (and enabled/disabled)</td></tr>
+      <tr><td><code>systemctl daemon-reload</code></td><td>Reload unit configurations</td></tr>
+      <tr><td><code>systemctl enable nginx</code></td><td>Enable startup at boot</td></tr>
+      <tr><td><code>systemctl restart nginx</code></td><td>Restart service</td></tr>
+      <tr><td><code>journalctl -u nginx -f</code></td><td>Follow service logs</td></tr>
+      <tr><td><code>systemctl list-timers</code></td><td>List scheduled timers</td></tr></table>` },
+    { q: "Worked example: run RA Hub as a systemd service", a: `
+      <p>Putting all seven ideas together on our FIX server.</p>
+      <h4>Step 1: write the unit file</h4>
+      <pre># /etc/systemd/system/ra-hub.service
+[Unit]
+Description=RA Hub FIX engine
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=rapid
+WorkingDirectory=/opt/ra-hub
+ExecStart=/usr/bin/java -Xmx2g -jar /opt/ra-hub/ra-hub.jar
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target</pre>
+      <h4>Step 2: load it, start it now and at every boot</h4>
+      <pre>sudo systemctl daemon-reload
+sudo systemctl enable --now ra-hub</pre>
+      <h4>Step 3: check it</h4>
+      <pre>$ systemctl status ra-hub
+\u25CF ra-hub.service - RA Hub FIX engine
+     Loaded: loaded (/etc/systemd/system/ra-hub.service; <mark>enabled</mark>)
+     Active: <mark>active (running)</mark> since Mon 2026-12-21 07:00:01 UTC; 2h ago
+   Main PID: 1234 (java)
+$ journalctl -u ra-hub -f</pre>
+      <h4>What happens when it crashes</h4>
+      <pre>$ sudo kill -9 1234
+$ journalctl -u ra-hub -n 3
+fix01 systemd[1]: ra-hub.service: Main process exited, code=killed, status=9/KILL
+fix01 systemd[1]: ra-hub.service: Scheduled restart job, restart counter is at 1.
+fix01 systemd[1]: Started ra-hub.service - RA Hub FIX engine.</pre>
+      <div class="note"><code>Restart=on-failure</code> brought it back after 10 seconds. A clean <code>systemctl stop ra-hub</code> is <b>not</b> a failure, so it stays stopped: that's how you take it down on purpose.</div>` },
+  ],
+  cards: [
+    { q: "What is the difference between <code>systemctl start</code> and <code>systemctl enable</code>?", a: "<p><b>start</b> runs it <b>now</b>. <b>enable</b> makes it start <b>at boot</b>. <code>enable --now</code> does both.</p>" },
+    { q: "You edited <code>/etc/systemd/system/ra-hub.service</code> but nothing changed. What did you forget?", a: "<pre>sudo systemctl daemon-reload\nsudo systemctl restart ra-hub</pre><p>systemd keeps using the old unit until it re-reads the files.</p>" },
+    { q: "How do you follow RA Hub's logs live?", a: "<pre>journalctl -u ra-hub -f</pre><p>See [[journalctl]].</p>" },
+    { q: "Why is <code>After=</code> alone not a dependency, and <code>Requires=</code> alone not an ordering?", a: "<p><code>After=</code> only orders units that are both starting anyway. <code>Requires=</code> pulls the other unit in but starts both in parallel. To wait for a dependency, use both.</p>" },
+  ],
+  quiz: [
+    { q: "RA Hub was running yesterday. After a reboot it's <code>inactive (dead)</code> and the unit shows <code>disabled</code>. Fix?", answer: 2, why: "It was started but never enabled. <code>enable --now</code> starts it now and at every future boot.",
+      options: ["systemctl restart ra-hub", "systemctl daemon-reload", "systemctl enable --now ra-hub", "kill -HUP 1"] },
+    { q: "Which process has PID 1 on a modern Linux server?", answer: 1, why: "The kernel starts systemd as the first userspace process.",
+      options: ["The kernel", "systemd", "sshd", "bash"] },
+    { q: "Which unit type would you use to run a cleanup script every night?", answer: 3, why: "A .timer activates a matching .service on a schedule, similar to cron.",
+      options: [".socket", ".target", ".path", ".timer"] },
+    { q: "Where does systemd store the stdout/stderr of a service?", answer: 0, why: "journald collects it; read it with journalctl -u &lt;unit&gt;.",
+      options: ["In the journal (journald)", "In /etc/systemd/system", "In the .service file", "Nowhere: it's discarded"] },
+  ],
+});
