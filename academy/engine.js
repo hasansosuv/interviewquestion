@@ -215,13 +215,19 @@ function mcqBox(q, onCorrect) {
 
 /* ---------------- sidebar ---------------- */
 let sidebarQuery = "";
+/* Tracks (Linux, Docker, Kubernetes): each has its own catalogue (catalog.js: TRACKS).
+   A command belongs to the track whose catalogue lists it; #/@<track> opens a track's overview. */
+let currentTrack = "linux";
+const trackById = id => TRACKS.find(t => t.id === id) || TRACKS[0];
+const trackOf = cmdId => (TRACKS.find(t => t.catalog.some(c => c.commands.some(([id]) => id === cmdId))) || TRACKS[0]).id;
 function renderSidebar(activeId) {
   const sb = document.getElementById("sidebar"); sb.innerHTML = "";
-  const search = h("input", { type: "search", class: "search", placeholder: "Search commands…", value: sidebarQuery });
+  const track = trackById(currentTrack);
+  const search = h("input", { type: "search", class: "search", placeholder: `Search ${track.label} commands…`, value: sidebarQuery });
   const list = h("div");
   const draw = () => {
     const q = sidebarQuery.trim().toLowerCase(); list.innerHTML = "";
-    CATALOG.forEach(cat => {
+    track.catalog.forEach(cat => {
       const items = cat.commands.filter(([id, desc, label = id]) => !q || label.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q));
       if (!items.length) return;
       list.append(h("div", { class: "cat" }, cat.category));
@@ -237,7 +243,22 @@ function renderSidebar(activeId) {
   };
   search.oninput = () => { sidebarQuery = search.value; draw(); };
   draw();
-  sb.append(h("div", { class: "brand-title" }, "Linux Academy"), h("div", { class: "brand-sub" }, "Interactive Linux for FIX engineers"), search, list);
+  const tabs = h("nav", { class: "tracks" }, TRACKS.map(t => h("a", { href: `#/@${t.id}`, class: t.id === track.id ? "active" : null }, t.label)));
+  sb.append(h("a", { class: "brand-title", href: `#/@${track.id}` }, "Tech Academy"), h("div", { class: "brand-sub" }, track.sub), tabs, search, list);
+}
+
+/* A track's overview page: its categories, with every command (live ones clickable, the rest "soon"). */
+function renderTrackHome(track) {
+  const main = document.getElementById("main"); main.innerHTML = "";
+  const all = track.catalog.flatMap(c => c.commands), live = all.filter(([id]) => MODULES[id]).length;
+  main.append(h("div", { class: "page" },
+    h("div", { class: "cmd-header" }, h("h1", {}, track.label, h("span", { class: "badge level" }, live ? `${live} of ${all.length} commands ready` : "Coming soon")),
+      h("p", { class: "lead", html: track.intro })),
+    h("div", { class: "track-grid" }, track.catalog.map(cat => h("div", { class: "card track-cat" }, h("h2", {}, cat.category),
+      h("div", { class: "track-cmds" }, cat.commands.map(([id, desc, label = id]) => MODULES[id]
+        ? h("a", { class: "track-cmd", href: `#/${id}/learn` }, h("code", {}, label), h("span", {}, desc))
+        : h("div", { class: "track-cmd soon" }, h("code", {}, label), h("span", {}, desc), h("em", {}, "soon")))))))));
+  window.scrollTo(0, 0);
 }
 
 /* ---------------- page layout + routing:  #/<command>/<area>/<sub> ---------------- */
@@ -246,12 +267,40 @@ const AREAS = [
   ["lab", "Command Lab", "Build commands interactively"],
   ["practice", "Practice", "Challenges and quiz"],
   ["reference", "Reference", "Quick lookup"],
+  ["usecases", "Use cases", "Real-world scenarios"],   // shown for modules that provide it
 ];
+/* Use-case sections: compact data -> HTML. x = { t: title, s: scenario, c: command(s), o: output, p: extra html, why, warn } */
+function ucHtml(x) {
+  if (x.html) return x.html;
+  const T = v => `<pre class="term">${esc(v)}</pre>`;
+  const cmds = [].concat(x.c || []);
+  return (x.s ? `<div class="uc-scn"><b>Scenario:</b> ${x.s}</div>` : "")
+    + (cmds.length ? T(cmds.join("\n")) : "")
+    + (x.o ? `<p class="small" style="margin:0">Output:</p>${T(x.o)}` : "")
+    + (x.p || "")
+    + (x.why ? `<div class="verdict ok"><b>Why useful?</b> ${x.why}</div>` : "")
+    + (x.warn ? `<div class="verdict warn"><b>Careful:</b> ${x.warn}</div>` : "");
+}
+/* Outcome chips link somewhere useful: mod.outcomeLinks[i] ("learn/2", "usecases/3", ...) if given,
+   otherwise the lesson whose title and text share the most words with the outcome. */
+function outcomeHref(mod, o, i) {
+  if (mod.outcomeLinks && mod.outcomeLinks[i]) return `#/${mod.id}/${mod.outcomeLinks[i]}`;
+  const words = o.toLowerCase().match(/[a-z0-9-]{3,}/g) || [];
+  let best = 0, bestScore = 0;
+  (mod.lessons || []).forEach((L, li) => {
+    const text = `${L.title || ""} ${L.title || ""} ${typeof L.explain === "string" ? L.explain : ""}`.toLowerCase();
+    const sc = words.filter(w => text.includes(w)).length;
+    if (sc > bestScore) { best = li; bestScore = sc; }
+  });
+  return `#/${mod.id}/learn/${best + 1}`;
+}
 function route() {
   hideTip();
   const parts = location.hash.replace(/^#\/?/, "").split("/");
+  if (parts[0].startsWith("@")) { currentTrack = trackById(parts[0].slice(1)).id; renderSidebar(null); return renderTrackHome(trackById(currentTrack)); }
   const mod = MODULES[parts[0]] || Object.values(MODULES)[0];
-  const area = AREAS.some(a => a[0] === parts[1]) ? parts[1] : "learn";
+  if (trackOf(mod.id) !== currentTrack) { currentTrack = trackOf(mod.id); sidebarQuery = ""; }
+  const area = AREAS.some(a => a[0] === parts[1]) && mod.areas[parts[1]] ? parts[1] : "learn";
   renderSidebar(mod.id);
   const main = document.getElementById("main"); main.innerHTML = "";
   const body = h("div");
@@ -259,8 +308,8 @@ function route() {
     h("div", { class: "cmd-header" },
       h("h1", {}, h("code", {}, mod.name || mod.id), mod.title, levelBadge(mod.level)),
       h("p", { class: "lead" }, mod.summary),
-      h("ul", { class: "outcomes" }, mod.outcomes.map(o => h("li", {}, o)))),
-    h("nav", { class: "areas" }, AREAS.map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, h("b", {}, label), h("span", {}, sub)))),
+      h("ul", { class: "outcomes" }, mod.outcomes.map((o, i) => h("li", {}, h("a", { href: outcomeHref(mod, o, i), title: "Go to where this is covered" }, o))))),
+    h("nav", { class: "areas" }, AREAS.filter(([id]) => mod.areas[id]).map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, h("b", {}, label), h("span", {}, sub)))),
     body));
   mod.areas[area](body, parts[2]);
   window.scrollTo(0, 0);

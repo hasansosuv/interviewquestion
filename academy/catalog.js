@@ -53,3 +53,55 @@ const CATALOG = [
   { category: "Shell utilities", commands: [
     ["xargs", "Build commands from input"], ["tee", "Write and show output"] ] },
 ];
+
+/* Docker and Kubernetes: planned commands (they show as "soon" until a module with the same id is registered). */
+const DOCKER_CATALOG = [
+  { category: "Images", commands: [
+    ["docker-images", "List local images", "docker images"], ["docker-pull", "Download an image", "docker pull"],
+    ["docker-build", "Build an image", "docker build"], ["docker-rmi", "Remove an image", "docker rmi"], ["docker-tag", "Name and version an image", "docker tag"] ] },
+  { category: "Running containers", commands: [
+    ["docker-run", "Start a new container", "docker run"], ["docker-ps", "List containers", "docker ps"],
+    ["docker-stop-start", "Stop, start, restart", "docker stop / start"], ["docker-rm", "Remove a container", "docker rm"] ] },
+  { category: "Inside a container", commands: [
+    ["docker-logs", "Container logs", "docker logs"], ["docker-exec", "Run a command inside", "docker exec"],
+    ["docker-cp", "Copy files in and out", "docker cp"] ] },
+  { category: "Inspecting", commands: [
+    ["docker-inspect", "Full configuration", "docker inspect"], ["docker-stats", "Live CPU and memory", "docker stats"],
+    ["docker-top", "Processes in a container", "docker top"], ["docker-events", "What happened, when", "docker events"] ] },
+  { category: "Networking and storage", commands: [
+    ["docker-network", "Container networks", "docker network"], ["docker-port", "Published ports", "docker port"],
+    ["docker-volume", "Persistent data", "docker volume"] ] },
+  { category: "Compose", commands: [
+    ["compose-up", "Start the whole stack", "docker compose up"], ["compose-ps", "Services in the stack", "docker compose ps"],
+    ["compose-logs", "Logs for all services", "docker compose logs"], ["compose-down", "Stop and remove the stack", "docker compose down"] ] },
+  { category: "Housekeeping", commands: [
+    ["docker-system-df", "Disk used by Docker", "docker system df"], ["docker-prune", "Clean up unused data", "docker system prune"] ] },
+];
+const KUBERNETES_CATALOG = [
+  { category: "Cluster and context", commands: [
+    ["kubectl-config", "Which cluster am I on?", "kubectl config"], ["kubectl-get-nodes", "Cluster nodes", "kubectl get nodes"],
+    ["kubectl-namespaces", "Namespaces", "kubectl get ns"], ["kubectl-cluster-info", "Cluster endpoints", "kubectl cluster-info"] ] },
+  { category: "Pods", commands: [
+    ["kubectl-get-pods", "List pods and status", "kubectl get pods"], ["kubectl-describe", "Details and events", "kubectl describe"],
+    ["kubectl-logs", "Pod logs", "kubectl logs"], ["kubectl-exec", "Shell into a pod", "kubectl exec"], ["kubectl-delete", "Delete a pod", "kubectl delete"] ] },
+  { category: "Workloads", commands: [
+    ["kubectl-deployments", "Deployments", "kubectl get deploy"], ["kubectl-rollout", "Status, restart, undo", "kubectl rollout"],
+    ["kubectl-scale", "Change replicas", "kubectl scale"], ["kubectl-statefulsets", "Stateful apps", "kubectl get sts"] ] },
+  { category: "Services and networking", commands: [
+    ["kubectl-services", "Services", "kubectl get svc"], ["kubectl-port-forward", "Reach a pod locally", "kubectl port-forward"],
+    ["kubectl-ingress", "External access", "kubectl get ingress"], ["kubectl-endpoints", "Which pods back a service", "kubectl get endpoints"] ] },
+  { category: "Configuration", commands: [
+    ["kubectl-configmaps", "Settings", "kubectl get configmap"], ["kubectl-secrets", "Credentials", "kubectl get secret"],
+    ["kubectl-apply", "Apply a manifest", "kubectl apply"] ] },
+  { category: "Troubleshooting", commands: [
+    ["kubectl-events", "Recent cluster events", "kubectl get events"], ["kubectl-top", "CPU and memory", "kubectl top"],
+    ["kubectl-debug", "Debug a running pod", "kubectl debug"] ] },
+];
+const TRACKS = [
+  { id: "linux", label: "Linux", sub: "Interactive Linux for FIX engineers", catalog: CATALOG,
+    intro: "Every command from the RA Linux notes, on a simulated FIX server: lessons, a command lab, practice incidents, a reference and real-world use cases." },
+  { id: "docker", label: "Docker", sub: "Containers for FIX engineers", catalog: DOCKER_CATALOG,
+    intro: "Run, inspect and troubleshoot containerised FIX engines: images, containers, logs, networking and Compose. These modules are coming soon. The plan is below." },
+  { id: "kubernetes", label: "Kubernetes", sub: "kubectl for FIX engineers", catalog: KUBERNETES_CATALOG,
+    intro: "Find and troubleshoot FIX workloads on a cluster with kubectl: pods, deployments, services, configuration and events. These modules are coming soon. The plan is below." },
+];

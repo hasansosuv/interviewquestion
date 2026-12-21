@@ -303,7 +303,69 @@ const ROUTE_KWS = `<div class="kw-row"><span class="kw-lbl">Key ideas (hover):</
 def({
   id: "ip-route", name: "ip route", title: "Display the routing table", level: "Beginner",
   summary: "Show how the server routes traffic, and ask which route it would use to reach the counterparty.",
-  outcomes: ["Read the routing table", "Find the default gateway", "Use ip route get", "Spot a missing route"],
+  outcomes: ["Read the routing table", "Find the default gateway", "Use ip route get", "Spot a missing route", "Troubleshoot a real server"],
+  outcomeLinks: ["learn/1", "learn/2", "usecases/2", "usecases/3", "usecases/6"],
+  useCases: (() => {
+    const T = s => `<pre class="term">${s}</pre>`;
+    const why = s => `<div class="verdict ok"><b>Why useful?</b> ${s}</div>`;
+    const sc = s => `<div class="uc-scn"><b>Scenario:</b> ${s}</div>`;
+    const go = (id, label) => `<a href="#/${id}/learn">${label}</a>`;
+    return {
+      intro: `<p>Think of a Linux server with <b>multiple network paths</b>: several interfaces, a VPN, more than one ${kw("gateway", "gateway")}. When you need to understand or control which path it uses, <code>ip route</code> is the tool. Here are practical situations.</p>`,
+      sections: [
+        { title: "Server cannot reach another server", html: `
+          ${sc("two servers, <b>Server A</b> <code>10.40.80.10</code> and <b>Server B</b> <code>10.50.80.20</code>. From A you try:")}
+          ${T("ping 10.50.80.20")}<p>It fails. First, check the routing table:</p>
+          ${T("ip route")}<p>You might see:</p>${T("default via 10.40.80.1 dev eth0\n10.40.80.0/24 dev eth0")}
+          <p>There is <b>no specific route</b> for <code>10.50.80.0/24</code>. Traffic to B can only use the ${kw("default-route", "default route")}. Check the actual routing decision:</p>
+          ${T("ip route get 10.50.80.20")}<p>Now you can see which gateway and interface Linux intends to use.</p>
+          ${why("You can find out whether Linux has a route towards the destination network, and which one it would pick.")}` },
+        { title: "Server has multiple network interfaces", html: `
+          ${sc("the server has two interfaces:")}
+          <table class="rev"><tr><th>Interface</th><th>IP</th><th>Purpose</th></tr><tr><td><code>eth0</code></td><td>192.168.1.10</td><td>Internet</td></tr><tr><td><code>eth1</code></td><td>10.40.80.10</td><td>Internal network</td></tr></table>
+          <p>Which interface does Linux use to reach a particular destination?</p>
+          ${T("ip route get 10.40.80.23")}<p>Possible output:</p>${T("10.40.80.23 dev eth1 src 10.40.80.10")}
+          <p>This tells you:</p><ul><li>Interface: <code>eth1</code></li><li>Source IP: <code>10.40.80.10</code></li><li>Destination: <code>10.40.80.23</code></li></ul>
+          <p>There is no <code>via</code>, so the destination is in eth1's own ${kw("subnet", "subnet")} and is reached directly.</p>
+          ${why("Troubleshooting servers with multiple NICs: internal networks versus external connectivity, and which source IP the other side will see (often what a counterparty whitelists).")}` },
+        { title: "VPN connectivity issues", html: `
+          ${sc("you connect to a VPN to reach a remote network, <code>10.100.0.0/16</code>. But this fails:")}
+          ${T("ping 10.100.10.20")}<p>Check:</p>${T("ip route")}
+          <p>You might discover that the route to <code>10.100.0.0/16</code> is <b>missing</b> (see the ${kw("vpn-route", "VPN example")}). You can add it:</p>
+          ${T("sudo ip route add 10.100.0.0/16 via 192.168.1.1")}
+          <p class="small"><code>192.168.1.1</code> is just an illustrative gateway. In a real VPN the correct next hop is often the VPN interface itself, e.g. <code>sudo ip route add 10.100.0.0/16 dev tun0</code>.</p>
+          ${why("Identifying missing routes and correcting the network path.")}` },
+        { title: "Wrong gateway configured", html: `
+          ${sc("the server can talk to machines in its local network but <b>cannot reach the internet</b>.")}
+          ${T("ip route")}<p>Output:</p>${T("default via 192.168.1.254 dev eth0")}
+          <p>But the actual gateway should be <code>192.168.1.1</code>. Correct it temporarily:</p>
+          ${T("sudo ip route replace default via 192.168.1.1")}
+          <div class="verdict warn"><b>Temporary:</b> this changes the default route only until the network configuration is reapplied or the server restarts. Make the permanent fix in the network config. On a production FIX server, changing routes is a change-controlled action.</div>` },
+        { title: "Most useful commands to remember", html: `
+          <table class="rev"><tr><th>Command</th><th>Practical purpose</th></tr>
+          <tr><td><code>ip route</code></td><td>See all routing rules</td></tr>
+          <tr><td><code>ip route get IP</code></td><td>See the route Linux will select</td></tr>
+          <tr><td><code>ip route show default</code></td><td>See the default gateway</td></tr>
+          <tr><td><code>ip route add</code></td><td>Add a route <span class="small">(sudo)</span></td></tr>
+          <tr><td><code>ip route del</code></td><td>Delete a route <span class="small">(sudo)</span></td></tr>
+          <tr><td><code>ip route replace</code></td><td>Replace an existing route <span class="small">(sudo)</span></td></tr></table>
+          <p class="small">The first three only read. The last three change routing and need root.</p>` },
+        { title: "How to troubleshoot a real server", html: `
+          ${sc("the <b>RA Hub</b> server cannot connect to a remote FIX counterparty at <code>203.0.113.10</code>, port <code>9876</code>. Work through this sequence, bottom layer up:")}
+          <ol class="steps">
+            <li><b>Check interface and IP</b>${T("ip addr")}</li>
+            <li><b>Check routing table</b>${T("ip route")}</li>
+            <li><b>Check the selected route</b>${T("ip route get 203.0.113.10")}</li>
+            <li><b>Check reachability</b>${T("ping 203.0.113.10")}</li>
+            <li><b>Discover intermediate hops</b>${T("traceroute 203.0.113.10")}</li>
+            <li><b>Check actual TCP connectivity</b>${T("nc -vz 203.0.113.10 9876")}</li>
+          </ol>
+          <p class="small">Learn each step: ${go("ip-addr", "ip addr")} · ip route · ${go("ping", "ping")} · ${go("traceroute", "traceroute")} · ${go("nc", "nc")} · or practise it all in the ${`<a href="#/troubleshoot/lab">troubleshooting simulator</a>`}.</p>
+          <div class="verdict warn"><b>One important distinction:</b> <code>ip route</code> tells you what Linux <b>intends</b> to do. It doesn't guarantee that the gateway forwards the packet or that the destination is reachable. That's what steps 4 to 6 check.</div>` },
+      ],
+      outro: `<p><b>The practical takeaway:</b> use <code>ip route</code> whenever you suspect a server is sending traffic through the <b>wrong network interface, gateway or network path</b>.</p>`,
+    };
+  })(),
   how: `<p>The ${kw("routing-table", "routing table")} decides ${kw("route-lookup", "where each packet goes")}. <code>ip route</code> lists it; <code>ip route get &lt;IP&gt;</code> asks the kernel exactly which route, ${kw("gateway", "gateway")}, interface and source IP it would use for one destination.</p>${ROUTE_KWS}`,
   syntax: [{ cat: "cmd", text: "ip route", desc: "Show the routing table." }, { cat: "test", text: "[get address]", desc: "Show the route used for one destination." }],
   controls: [{ k: "mode", q: "What do you want to see?", mono: false, choices: [{ value: "", label: "The whole routing table", desc: "<code>ip route</code>: every route.", ref: "ip route" }, { value: "get", label: "The route to one destination", desc: "<code>ip route get IP</code>: which gateway, interface and source IP would be used.", ref: "ip route get IP" }] },
