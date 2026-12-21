@@ -281,6 +281,21 @@ function ucHtml(x) {
     + (x.why ? `<div class="verdict ok"><b>Why useful?</b> ${x.why}</div>` : "")
     + (x.warn ? `<div class="verdict warn"><b>Careful:</b> ${x.warn}</div>` : "");
 }
+/* The Use cases tab. U = [sections] or { intro, sections, takeaway }. Content files call useCases(id, U). */
+function renderUseCases(c, sub, mod, U) {
+  if (Array.isArray(U)) U = { sections: U };
+  const secs = U.sections, title = s => s.title || s.t;
+  c.append(h("div", { class: "card" }, h("h2", {}, `When would you use ${mod.name || mod.id}?`),
+    U.intro ? h("div", { class: "lesson-text", html: U.intro }) : null,
+    h("div", { class: "uc-toc" }, secs.map((s, i) => h("a", { href: `#/${mod.id}/usecases/${i + 1}` }, h("b", {}, `${i + 1}.`), title(s))))));
+  const cards = secs.map((s, i) => h("div", { class: "card", id: `uc-${i + 1}` }, h("h2", {}, `${i + 1}. ${title(s)}`), h("div", { class: "lesson-text", html: ucHtml(s) })));
+  c.append(...cards);
+  const end = U.takeaway || U.outro;
+  if (end) c.append(h("div", { class: "card" }, h("div", { class: "lesson-text", html: U.takeaway ? `<p><b>The practical takeaway:</b> ${U.takeaway}</p>` : end })));
+  const n = parseInt(sub, 10);
+  if (n >= 1 && n <= cards.length) setTimeout(() => { cards[n - 1].scrollIntoView({ block: "start" }); cards[n - 1].classList.add("uc-target"); setTimeout(() => cards[n - 1].classList.remove("uc-target"), 1500); }, 0);
+}
+function useCases(id, U) { const mod = MODULES[id]; if (mod) mod.areas.usecases = (c, sub) => renderUseCases(c, sub, mod, U); }
 /* Outcome chips link somewhere useful: mod.outcomeLinks[i] ("learn/2", "usecases/3", ...) if given,
    otherwise the lesson whose title and text share the most words with the outcome. */
 function outcomeHref(mod, o, i) {

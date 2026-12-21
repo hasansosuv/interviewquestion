@@ -314,20 +314,8 @@ function netCommand(def) {
       h("table", { class: "ref" }, h("tr", {}, h("th", {}, "Command"), h("th", {}, "Use it to")), def.refExamples.map(([a, b]) => h("tr", {}, h("td", {}, a), h("td", { html: b }))))));
   }
 
-  // optional "Real-world use" tab: def.useCases = { intro, sections: [{ title, html }], outro }
-  function usecases(c, sub) {
-    const U = Array.isArray(def.useCases) ? { sections: def.useCases } : def.useCases, secs = U.sections;
-    c.append(h("div", { class: "card" }, h("h2", {}, `When would you use ${def.name}?`), h("div", { class: "lesson-text", html: U.intro || "" }),
-      h("div", { class: "uc-toc" }, secs.map((s, i) => h("a", { href: `#/${id}/usecases/${i + 1}` }, h("b", {}, `${i + 1}.`), s.title || s.t)))));
-    const cards = secs.map((s, i) => h("div", { class: "card", id: `uc-${i + 1}` }, h("h2", {}, `${i + 1}. ${s.title || s.t}`), h("div", { class: "lesson-text", html: ucHtml(s) })));
-    c.append(...cards);
-    if (U.outro) c.append(h("div", { class: "card" }, h("div", { class: "lesson-text", html: U.outro })));
-    const n = parseInt(sub, 10);
-    if (n >= 1 && n <= cards.length) setTimeout(() => { cards[n - 1].scrollIntoView({ block: "start" }); cards[n - 1].classList.add("uc-target"); setTimeout(() => cards[n - 1].classList.remove("uc-target"), 1500); }, 0);
-  }
-
   const areas = { learn, lab, practice, reference };
-  if (def.useCases) areas.usecases = usecases;
+  if (def.useCases) areas.usecases = (c, sub) => renderUseCases(c, sub, { id, name: def.name }, def.useCases);
   registerCommand({ id, name: def.name, title: def.title, level: def.level || "Beginner", summary: def.summary, outcomes: def.outcomes, outcomeLinks: def.outcomeLinks, lessons, areas });
 }
 
