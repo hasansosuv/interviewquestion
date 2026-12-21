@@ -343,6 +343,30 @@ function route() {
   mod.areas[area](body, parts[2]);
   window.scrollTo(0, 0);
 }
+/* Collapsible sections, everywhere: every <details> in #main gets a "Collapse" button at its bottom (so you don't scroll
+   back up after reading), and a page with 2+ of them gets an "Expand all / Collapse all" bar before the first one.
+   Runs on every render through a MutationObserver, so new pages and topics get it automatically. */
+function enhanceCollapsibles(root) {
+  const all = [...root.querySelectorAll("details")];
+  all.forEach(d => {
+    if (d.dataset.enh) return;
+    d.dataset.enh = "1";
+    const sum = d.querySelector(":scope > summary");
+    if (!sum) return;
+    d.append(h("button", { type: "button", class: "collapse-end", title: "Collapse this section",
+      onclick: () => { d.open = false; if (sum.getBoundingClientRect().top < 0) sum.scrollIntoView({ block: "start" }); } }, "\u25B4 Collapse"));
+  });
+  if (all.length >= 2 && !root.querySelector(".collapse-bar")) {
+    const setAll = v => root.querySelectorAll("details").forEach(x => { x.open = v; });
+    all[0].before(h("div", { class: "collapse-bar" },
+      h("button", { type: "button", onclick: () => setAll(true) }, "\u25BE Expand all"),
+      h("button", { type: "button", onclick: () => setAll(false) }, "\u25B4 Collapse all")));
+  }
+}
+(() => {
+  const main = document.getElementById("main");
+  if (main) new MutationObserver(() => enhanceCollapsibles(main)).observe(main, { childList: true, subtree: true });
+})();
 function startAcademy() {
   window.addEventListener("hashchange", route);
   route();

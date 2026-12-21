@@ -392,3 +392,9 @@ button.grade.g2 b { color: var(--ok-ink); } button.grade.g3 b { color: var(--acc
 .qa-a h4, .flash-a h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 12px 0 4px; }
 .qa-a .note, .flash-a .note { background: var(--accent-soft); border-radius: 6px; padding: 8px 12px; margin-top: 8px; }
 .qa-a td, .flash-a td { vertical-align: top; }
+/* Collapsible sections: bottom "Collapse" button + "Expand all / Collapse all" bar (engine.js enhanceCollapsibles) */
+.collapse-bar { display: flex; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.collapse-bar button, button.collapse-end { font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.collapse-bar button:hover, button.collapse-end:hover { border-color: var(--accent); }
+button.collapse-end { display: block; margin: 4px 0 12px; }
+details.qa > button.collapse-end { margin: -6px 0 14px 22px; }
