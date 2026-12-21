@@ -244,6 +244,8 @@ const ICONS = {
   usecases: '<path d="M12 2l10 5-10 5L2 7z"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
   logo: '<path d="M12 4L2 9l10 5 10-5-10-5z"/><path d="M6 11v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5"/><path d="M22 9v5"/>',
 };
 const icon = name => h("span", { class: "ico", html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>` });
@@ -269,6 +271,18 @@ function sbItem({ href, name, desc, pill, status = "none", active, mono = true, 
   const kids = [h("span", { class: "sb-dot " + status }), h("span", { class: "sb-name" + (mono ? " mono" : "") }, name), h("span", { class: "sb-desc" }, desc), pill ? h("span", { class: "pill" }, pill) : h("span")];
   return href ? h("a", { class: "sb-item" + (active ? " active" : ""), href }, kids) : tipOn(h("div", { class: "sb-item soon" }, kids), tip, "right");
 }
+/* Theme: light or dark. Default follows the OS setting; the top-bar button switches and remembers it. */
+const THEME_KEY = "academy.theme";
+const currentTheme = () => document.documentElement.dataset.theme;
+function setTheme(t, save) { document.documentElement.dataset.theme = t; if (save) localStorage.setItem(THEME_KEY, t); }
+setTheme(localStorage.getItem(THEME_KEY) || (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+function themeButton() {
+  const b = h("button", { class: "icon-btn", type: "button" });
+  const paint = () => { const dark = currentTheme() === "dark"; b.title = dark ? "Switch to light theme" : "Switch to dark theme"; b.replaceChildren(icon(dark ? "sun" : "moon")); };
+  b.onclick = () => { setTheme(currentTheme() === "dark" ? "light" : "dark", true); paint(); };
+  paint();
+  return b;
+}
 function toggleSidebar(hide) {
   document.body.classList.toggle("sb-hidden", hide);
   localStorage.setItem("academy.sbHidden", hide ? "1" : "0");
@@ -284,7 +298,8 @@ function renderTopbar(track) {
     typeof openPalette === "function" ? h("button", { class: "tb-search", onclick: () => openPalette(), title: "Search topics, questions and commands in every track" },
       icon("search"), h("span", {}, "Search topics, questions, commands…"), h("kbd", {}, navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K")) : null,
     PAGES.review ? h("a", { class: "tb-btn" + (due ? " due" : ""), href: `#/review/${track.id}`, title: `${due} flashcards due in ${track.label}` },
-      icon("review"), "Review", due ? h("span", { class: "chip-n" }, String(due)) : null) : null);
+      icon("review"), "Review", due ? h("span", { class: "chip-n" }, String(due)) : null) : null,
+    themeButton());
 }
 function renderRail(track) {
   const r = document.getElementById("rail"); if (!r) return; r.innerHTML = "";
