@@ -374,7 +374,7 @@ function FindBuilder(el, init, opts = {}) {
     outCard.append(h("div", { class: "disclaimer" }, "Simulated on a sample FIX server. No real files are read or changed."));
     // filesystem table
     fsBody.innerHTML = "";
-    fsBody.append(h("div", { class: "legend", html: `<span style="background:var(--ok-bg)"></span>matched<span style="background:#fff;border:1px solid #dde2e9"></span>searched, not matched &nbsp;·&nbsp; <i style="color:#a3abb6">grey text</i> = not searched (outside the starting folder or depth limits)` }),
+    fsBody.append(h("div", { class: "legend", html: `<span style="background:var(--ok-bg)"></span>matched<span style="background:var(--panel);border:1px solid var(--rule-strong)"></span>searched, not matched &nbsp;·&nbsp; <i style="color:var(--dim)">grey text</i> = not searched (outside the starting folder or depth limits)` }),
       h("div", { class: "fs-wrap" }, h("table", { class: "fs", html:
         `<tr><th>Path</th><th>Type</th><th>Size</th><th>Last changed</th><th>Owner</th><th>Permissions</th></tr>` +
         b.results.map(({ e, state }) => `<tr class="${state === "hit" ? "hit" : state === "out" ? "skip" : ""}"><td class="path">${esc(e.path)}${e.target ? " → " + esc(e.target) : ""}</td><td>${{ f: "file", d: "folder", l: "link", s: "socket" }[e.type]}</td><td>${e.type === "d" ? "–" : human(e.size)}</td><td>${ago(e.age)}</td><td>${e.owner}</td><td>${e.perm}</td></tr>`).join("") })));

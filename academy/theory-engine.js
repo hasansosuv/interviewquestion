@@ -14,7 +14,7 @@ const CONCEPT_ORDER = [];
 function concept(c) {
   c.qa = c.qa || []; c.links = c.links || []; c.cards = c.cards || []; c.quiz = c.quiz || [];
   CONCEPTS[c.id] = c; CONCEPT_ORDER.push(c.id); IDX = null;
-  TERMS["c:" + c.id] = { title: c.title, body: `<p>${c.summary}</p>`, href: `#/c/${c.id}` };
+  TERMS["c:" + c.id] = { title: c.title, get body() { return `<p>${expandLinks(c.summary)}</p>`; }, href: `#/c/${c.id}` };
   c.qa.forEach((x, i) => { if (x.term) TERMS[x.term] = { title: x.q, get body() { return expandLinks(x.a); }, href: `#/c/${c.id}/${i + 1}` }; });
 }
 const conceptsOf = track => CONCEPT_ORDER.map(id => CONCEPTS[id]).filter(c => !track || c.track === track);
@@ -172,22 +172,17 @@ PAGES.review = parts => {
   if (!queue.length) finish(); else show();
 };
 
-/* ---------- sidebar: review + search buttons, and the track's theory topics above its commands ---------- */
-HOOKS.sidebarTop = track => {
-  const due = cardStats(conceptsOf(track.id).flatMap(cardsOf)).due;
-  return h("div", { class: "sb-actions" },
-    h("button", { class: "sb-btn", onclick: openPalette, title: "Search concepts, questions and commands in every track" }, "Search all", h("kbd", {}, navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K")),
-    h("a", { class: "sb-btn" + (due ? " due" : ""), href: `#/review/${track.id}` }, "Review", h("span", { class: "chip-n", title: `${due} cards due` }, String(due))));
-};
+/* ---------- app chrome: Review due count (top bar), topic counts (rail), theory groups in the sidebar tree ---------- */
+HOOKS.reviewDue = trackId => cardStats(conceptsOf(trackId).flatMap(cardsOf)).due;
+HOOKS.trackCount = trackId => conceptsOf(trackId).length;
 HOOKS.sidebarBefore = (list, track, q, activeId) => {
   const cs = conceptsOf(track.id).filter(c => !q || `${c.title} ${c.category} ${plainText(c.summary)} ${c.qa.map(x => x.q).join(" ")}`.toLowerCase().includes(q));
   [...new Set(cs.map(c => c.category))].forEach(cat => {
-    list.append(h("div", { class: "cat" }, h("span", { class: "cat-kind" }, "Theory"), cat));
-    cs.filter(c => c.category === cat).forEach(c => {
-      const s = cardStats(cardsOf(c));
-      list.append(h("a", { class: "cmd-item concept" + (activeId === "c:" + c.id ? " active" : ""), href: `#/c/${c.id}` },
-        h("span", { class: "cmd-name" }, c.title), h("span", { class: "cmd-desc" }, `${c.qa.length} Q&A`), h("span", { class: "pill" }, `${s.mastered}/${s.total}`)));
-    });
+    const items = cs.filter(c => c.category === cat), st = items.map(c => cardStats(cardsOf(c)));
+    const status = s => s.total && s.mastered >= s.total ? "done" : s.mastered ? "part" : "none";
+    list.append(sbGroup(`${track.id}:theory:${cat}`, cat, `${st.filter(s => status(s) === "done").length}/${items.length}`,
+      items.map((c, i) => sbItem({ href: `#/c/${c.id}`, name: c.title, mono: false, desc: `${c.qa.length} Q&A`, pill: `${st[i].mastered}/${st[i].total}`, status: status(st[i]), active: activeId === "c:" + c.id })),
+      { kind: "theory", active: items.some(c => activeId === "c:" + c.id), force: !!q }));
   });
 };
 /* command pages: "Theory behind this command" (every concept that links to it) */

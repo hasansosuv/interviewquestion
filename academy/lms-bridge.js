@@ -31,7 +31,7 @@
   const style = document.createElement("style");
   style.textContent =
     "html, body { height: auto; }" +
-    (lockedModule ? "#sidebar { display: none; } body { display: block; }" : "") +
+    (lockedModule ? "#topbar, #rail, #sidebar { display: none; } body { display: block; }" : "") +
     ".lms-hidden { display: none !important; }";
   document.head.append(style);
   const hideResets = root => root.querySelectorAll("button.link").forEach(b => {

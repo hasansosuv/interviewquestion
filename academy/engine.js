@@ -201,7 +201,7 @@ const Progress = {
 
 /* ---------------- extension hooks (filled by theory-engine.js) ----------------
    PAGES[first path segment](parts) renders a non-command page, e.g. #/c/<concept>, #/review.
-   HOOKS.sidebarTop(track) / sidebarBefore(list, track, q, activeId) / commandHeader(mod) / trackHome(track) return elements. */
+   HOOKS.reviewDue(trackId) / trackCount(trackId) / sidebarBefore(list, track, q, activeId) / commandHeader(mod) / trackHome(track) return elements. */
 const PAGES = {};
 const HOOKS = {};
 const hook = (name, ...a) => (HOOKS[name] ? HOOKS[name](...a) : null);
@@ -223,39 +223,115 @@ function mcqBox(q, onCorrect) {
   return box;
 }
 
-/* ---------------- sidebar ---------------- */
+/* ---------------- app chrome: top bar, track rail (Linux | Docker | Kubernetes), track sidebar ----------------
+   Tracks: each has its own catalogue (catalog.js: TRACKS). A command belongs to the track whose catalogue
+   lists it; #/@<track> opens a track's overview. The sidebar is a two-level tree: collapsible groups
+   (theory categories, command categories) holding items; open/closed state is remembered. */
 let sidebarQuery = "";
-/* Tracks (Linux, Docker, Kubernetes): each has its own catalogue (catalog.js: TRACKS).
-   A command belongs to the track whose catalogue lists it; #/@<track> opens a track's overview. */
 let currentTrack = "linux";
 const trackById = id => TRACKS.find(t => t.id === id) || TRACKS[0];
 const trackOf = cmdId => (TRACKS.find(t => t.catalog.some(c => c.commands.some(([id]) => id === cmdId))) || TRACKS[0]).id;
+const catOf = cmdId => { for (const t of TRACKS) for (const c of t.catalog) if (c.commands.some(([id]) => id === cmdId)) return c.category; return ""; };
+const TRACK_ICON = { linux: "\u{1F427}", docker: "\u{1F433}", kubernetes: "\u2638\uFE0F" };
+const ICONS = {
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  review: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  learn: '<path d="M2 5h7a3 3 0 013 3v12a2 2 0 00-2-2H2z"/><path d="M22 5h-7a3 3 0 00-3 3v12a2 2 0 012-2h8z"/>',
+  lab: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+  practice: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
+  reference: '<path d="M4 4h6a2 2 0 012 2v14a2 2 0 00-2-2H4zM20 4h-6a2 2 0 00-2 2v14a2 2 0 012-2h6z"/>',
+  usecases: '<path d="M12 2l10 5-10 5L2 7z"/><path d="M2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  logo: '<path d="M12 4L2 9l10 5 10-5-10-5z"/><path d="M6 11v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5"/><path d="M22 9v5"/>',
+};
+const icon = name => h("span", { class: "ico", html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>` });
+/* lesson progress of a command: soon (no module) | none | part | done */
+function cmdStatus(id) {
+  const mod = MODULES[id]; if (!mod) return "soon";
+  const n = mod.lessons.length, d = Object.keys(Progress.get(id, "lessons")).length;
+  return !n || !d ? "none" : d >= n ? "done" : "part";
+}
+const SB_KEY = "academy.sbGroups";
+const sbState = () => { try { return JSON.parse(localStorage.getItem(SB_KEY)) || {}; } catch (e) { return {}; } };
+/* A collapsible sidebar group. opts: { kind: "theory", active: contains the current page, force: open (filtering) } */
+function sbGroup(key, title, meta, items, opts = {}) {
+  const g = h("details", { class: "sb-group" + (opts.kind ? " " + opts.kind : ""), open: opts.force || opts.active || sbState()[key] || null },
+    h("summary", {}, icon("chevron"), opts.kind === "theory" ? h("span", { class: "sb-kind" }, "Theory") : null,
+      h("span", { class: "sb-title" }, title), meta != null ? h("span", { class: "sb-meta" }, meta) : null),
+    h("div", { class: "sb-items" }, items));
+  g.addEventListener("toggle", () => { if (opts.force) return; const s = sbState(); s[key] = g.open; localStorage.setItem(SB_KEY, JSON.stringify(s)); });
+  return g;
+}
+/* A sidebar row: status circle, name, short description, progress pill. No href = "soon" (not built yet). */
+function sbItem({ href, name, desc, pill, status = "none", active, mono = true, tip }) {
+  const kids = [h("span", { class: "sb-dot " + status }), h("span", { class: "sb-name" + (mono ? " mono" : "") }, name), h("span", { class: "sb-desc" }, desc), pill ? h("span", { class: "pill" }, pill) : h("span")];
+  return href ? h("a", { class: "sb-item" + (active ? " active" : ""), href }, kids) : tipOn(h("div", { class: "sb-item soon" }, kids), tip, "right");
+}
+function toggleSidebar(hide) {
+  document.body.classList.toggle("sb-hidden", hide);
+  localStorage.setItem("academy.sbHidden", hide ? "1" : "0");
+}
+function renderTopbar(track) {
+  const tb = document.getElementById("topbar"); if (!tb) return; tb.innerHTML = "";
+  const due = hook("reviewDue", track.id) || 0;
+  tb.append(
+    h("button", { class: "icon-btn show-sb", title: "Show the topic panel", onclick: () => toggleSidebar(false) }, icon("panel")),
+    h("a", { class: "brand", href: `#/@${track.id}` }, h("span", { class: "brand-logo" }, icon("logo")),
+      h("span", { class: "brand-txt" }, h("b", {}, "Tech Academy"), h("small", {}, "Linux · Docker · Kubernetes for FIX engineers"))),
+    h("span", { class: "tb-spacer" }),
+    typeof openPalette === "function" ? h("button", { class: "tb-search", onclick: () => openPalette(), title: "Search topics, questions and commands in every track" },
+      icon("search"), h("span", {}, "Search topics, questions, commands…"), h("kbd", {}, navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K")) : null,
+    PAGES.review ? h("a", { class: "tb-btn" + (due ? " due" : ""), href: `#/review/${track.id}`, title: `${due} flashcards due in ${track.label}` },
+      icon("review"), "Review", due ? h("span", { class: "chip-n" }, String(due)) : null) : null);
+}
+function renderRail(track) {
+  const r = document.getElementById("rail"); if (!r) return; r.innerHTML = "";
+  const onHome = location.hash.startsWith("#/@");
+  r.append(
+    h("a", { class: "rail-item" + (onHome ? " active" : ""), href: `#/@${track.id}` }, icon("home"), h("span", { class: "rail-lbl" }, "Overview")),
+    h("div", { class: "rail-h" }, "Topics"),
+    ...TRACKS.map(t => {
+      const n = t.catalog.flatMap(c => c.commands).filter(([id]) => MODULES[id]).length + (hook("trackCount", t.id) || 0);
+      return h("a", { class: "rail-item" + (t.id === track.id && !onHome ? " active" : t.id === track.id ? " current" : ""), href: `#/@${t.id}`, title: t.sub },
+        h("span", { class: "rail-ico" }, TRACK_ICON[t.id] || "•"), h("span", { class: "rail-lbl" }, t.label), h("span", { class: "rail-n" }, String(n)));
+    }));
+}
 function renderSidebar(activeId) {
-  const sb = document.getElementById("sidebar"); sb.innerHTML = "";
   const track = trackById(currentTrack);
+  renderTopbar(track); renderRail(track);
+  const sb = document.getElementById("sidebar"), keep = sb.dataset.track === track.id ? sb.scrollTop : 0;
+  sb.innerHTML = ""; sb.dataset.track = track.id;
   const search = h("input", { type: "search", class: "search", placeholder: `Filter ${track.label}…`, value: sidebarQuery });
-  const list = h("div");
+  const list = h("div", { class: "sb-tree" });
   const draw = () => {
     const q = sidebarQuery.trim().toLowerCase(); list.innerHTML = "";
     hook("sidebarBefore", list, track, q, activeId);
     track.catalog.forEach(cat => {
       const items = cat.commands.filter(([id, desc, label = id]) => !q || label.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q));
       if (!items.length) return;
-      list.append(h("div", { class: "cat" }, cat.category));
-      items.forEach(([id, desc, label = id]) => {
-        const mod = MODULES[id];
-        if (!mod) { list.append(tipOn(h("div", { class: "cmd-item soon" }, h("span", { class: "cmd-name" }, label), h("span", { class: "cmd-desc" }, desc), h("span", { class: "soon-tag" }, "soon")), `<b>${esc(label)}</b>: ${esc(desc)}. Coming soon.`, "right")); return; }
-        const done = Object.keys(Progress.get(id, "lessons")).length;
-        list.append(h("a", { class: "cmd-item" + (id === activeId ? " active" : ""), href: `#/${id}/learn` },
-          h("span", { class: "cmd-name" }, label), h("span", { class: "cmd-desc" }, desc), mod.lessons.length ? h("span", { class: "pill" }, `${done}/${mod.lessons.length}`) : h("span")));
-      });
+      const live = items.filter(([id]) => MODULES[id]), done = live.filter(([id]) => cmdStatus(id) === "done").length;
+      list.append(sbGroup(`${track.id}:${cat.category}`, cat.category, live.length ? `${done}/${live.length}` : "soon",
+        items.map(([id, desc, label = id]) => {
+          const mod = MODULES[id];
+          if (!mod) return sbItem({ name: label, desc, status: "soon", pill: "soon", tip: `<b>${esc(label)}</b>: ${esc(desc)}. Coming soon.` });
+          const d = Object.keys(Progress.get(id, "lessons")).length;
+          return sbItem({ href: `#/${id}/learn`, name: label, desc, status: cmdStatus(id), active: id === activeId, pill: mod.lessons.length ? `${d}/${mod.lessons.length}` : null });
+        }), { active: items.some(([id]) => id === activeId), force: !!q }));
     });
     if (!list.children.length) list.append(h("div", { class: "empty" }, "Nothing matches."));
   };
   search.oninput = () => { sidebarQuery = search.value; draw(); };
   draw();
-  const tabs = h("nav", { class: "tracks" }, TRACKS.map(t => h("a", { href: `#/@${t.id}`, class: t.id === track.id ? "active" : null }, t.label)));
-  sb.append(h("a", { class: "brand-title", href: `#/@${track.id}` }, "Tech Academy"), h("div", { class: "brand-sub" }, track.sub), tabs, hook("sidebarTop", track), search, list);
+  sb.append(
+    h("div", { class: "sb-head" }, h("span", { class: "sb-track-ico" }, TRACK_ICON[track.id] || ""),
+      h("div", { class: "sb-head-txt" }, h("a", { class: "sb-track", href: `#/@${track.id}` }, track.label), h("div", { class: "sb-sub" }, track.sub)),
+      h("button", { class: "icon-btn", title: "Hide this panel", onclick: () => toggleSidebar(true) }, icon("panel"))),
+    search, list);
+  sb.scrollTop = keep;
+  const act = sb.querySelector(".sb-item.active");
+  if (act) { const a = act.getBoundingClientRect(), s = sb.getBoundingClientRect(); if (a.top < s.top || a.bottom > s.bottom) act.scrollIntoView({ block: "center" }); }
 }
 
 /* A track's overview page: its categories, with every command (live ones clickable, the rest "soon"). */
@@ -334,11 +410,12 @@ function route() {
   const body = h("div");
   main.append(h("div", { class: "page" },
     h("div", { class: "cmd-header" },
+      h("div", { class: "crumbs" }, h("a", { href: `#/@${currentTrack}` }, trackById(currentTrack).label), catOf(mod.id) ? ` › ${catOf(mod.id)}` : "", " › ", mod.name || mod.id),
       h("h1", {}, h("code", {}, mod.name || mod.id), mod.title, levelBadge(mod.level)),
       h("p", { class: "lead" }, mod.summary),
       h("ul", { class: "outcomes" }, mod.outcomes.map((o, i) => h("li", {}, h("a", { href: outcomeHref(mod, o, i), title: "Go to where this is covered" }, o)))),
       hook("commandHeader", mod)),
-    h("nav", { class: "areas" }, AREAS.filter(([id]) => mod.areas[id]).map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, h("b", {}, label), h("span", {}, sub)))),
+    h("nav", { class: "areas" }, AREAS.filter(([id]) => mod.areas[id]).map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, icon(id), h("span", { class: "area-txt" }, h("b", {}, label), h("span", {}, sub))))),
     body));
   mod.areas[area](body, parts[2]);
   window.scrollTo(0, 0);
@@ -368,6 +445,7 @@ function enhanceCollapsibles(root) {
   if (main) new MutationObserver(() => enhanceCollapsibles(main)).observe(main, { childList: true, subtree: true });
 })();
 function startAcademy() {
+  document.body.classList.toggle("sb-hidden", localStorage.getItem("academy.sbHidden") === "1");
   window.addEventListener("hashchange", route);
   route();
 }
