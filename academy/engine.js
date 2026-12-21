@@ -46,7 +46,9 @@ function hideTip() { tipEl.classList.remove("show"); }
 const TERMS = {};
 function defineTerms(o) { Object.assign(TERMS, o); }
 const kw = (id, text) => `<span class="kw" data-kw="${id}" tabindex="0">${text}</span>`;
-const kwCard = el => { const t = TERMS[el.dataset.kw]; return t ? `<div class="tip-h">${t.title}</div>${t.body}` : ""; };
+const kwCard = el => { const t = TERMS[el.dataset.kw]; return t ? `<div class="tip-h">${t.title}</div>${t.body}${t.href && !el.matches("a") ? '<div class="tip-foot">Click to open the full topic →</div>' : ""}` : ""; };
+// a term with an href (e.g. a concept's question) opens it on click
+document.addEventListener("click", e => { const k = e.target.closest && e.target.closest("span.kw"); const t = k && TERMS[k.dataset.kw]; if (t && t.href) { hideTip(); location.hash = t.href; } });
 document.addEventListener("mouseover", e => { const k = e.target.closest && e.target.closest(".kw"); if (k && !k.contains(e.relatedTarget)) showTip(k, kwCard(k), "below", true); });
 document.addEventListener("mouseout", e => { const k = e.target.closest && e.target.closest(".kw"); if (k && !k.contains(e.relatedTarget)) hideTip(); });
 document.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("kw")) showTip(e.target, kwCard(e.target), "below", true); });
@@ -194,7 +196,15 @@ const Progress = {
   get(cmd, kind) { return ((this.load()[cmd] || {})[kind]) || {}; },
   mark(cmd, kind, id) { const d = this.load(); d[cmd] = d[cmd] || {}; d[cmd][kind] = d[cmd][kind] || {}; d[cmd][kind][id] = true; this.save(d); },
   reset(cmd) { const d = this.load(); delete d[cmd]; this.save(d); },
+  set(cmd, kind, id, v) { const d = this.load(); d[cmd] = d[cmd] || {}; d[cmd][kind] = d[cmd][kind] || {}; d[cmd][kind][id] = v; this.save(d); },
 };
+
+/* ---------------- extension hooks (filled by theory-engine.js) ----------------
+   PAGES[first path segment](parts) renders a non-command page, e.g. #/c/<concept>, #/review.
+   HOOKS.sidebarTop(track) / sidebarBefore(list, track, q, activeId) / commandHeader(mod) / trackHome(track) return elements. */
+const PAGES = {};
+const HOOKS = {};
+const hook = (name, ...a) => (HOOKS[name] ? HOOKS[name](...a) : null);
 
 /* ---------------- multiple-choice question ---------------- */
 function mcqBox(q, onCorrect) {
@@ -223,10 +233,11 @@ const trackOf = cmdId => (TRACKS.find(t => t.catalog.some(c => c.commands.some((
 function renderSidebar(activeId) {
   const sb = document.getElementById("sidebar"); sb.innerHTML = "";
   const track = trackById(currentTrack);
-  const search = h("input", { type: "search", class: "search", placeholder: `Search ${track.label} commands…`, value: sidebarQuery });
+  const search = h("input", { type: "search", class: "search", placeholder: `Filter ${track.label}…`, value: sidebarQuery });
   const list = h("div");
   const draw = () => {
     const q = sidebarQuery.trim().toLowerCase(); list.innerHTML = "";
+    hook("sidebarBefore", list, track, q, activeId);
     track.catalog.forEach(cat => {
       const items = cat.commands.filter(([id, desc, label = id]) => !q || label.toLowerCase().includes(q) || desc.toLowerCase().includes(q) || cat.category.toLowerCase().includes(q));
       if (!items.length) return;
@@ -239,12 +250,12 @@ function renderSidebar(activeId) {
           h("span", { class: "cmd-name" }, label), h("span", { class: "cmd-desc" }, desc), mod.lessons.length ? h("span", { class: "pill" }, `${done}/${mod.lessons.length}`) : h("span")));
       });
     });
-    if (!list.children.length) list.append(h("div", { class: "empty" }, "No commands match."));
+    if (!list.children.length) list.append(h("div", { class: "empty" }, "Nothing matches."));
   };
   search.oninput = () => { sidebarQuery = search.value; draw(); };
   draw();
   const tabs = h("nav", { class: "tracks" }, TRACKS.map(t => h("a", { href: `#/@${t.id}`, class: t.id === track.id ? "active" : null }, t.label)));
-  sb.append(h("a", { class: "brand-title", href: `#/@${track.id}` }, "Tech Academy"), h("div", { class: "brand-sub" }, track.sub), tabs, search, list);
+  sb.append(h("a", { class: "brand-title", href: `#/@${track.id}` }, "Tech Academy"), h("div", { class: "brand-sub" }, track.sub), tabs, hook("sidebarTop", track), search, list);
 }
 
 /* A track's overview page: its categories, with every command (live ones clickable, the rest "soon"). */
@@ -254,6 +265,7 @@ function renderTrackHome(track) {
   main.append(h("div", { class: "page" },
     h("div", { class: "cmd-header" }, h("h1", {}, track.label, h("span", { class: "badge level" }, live ? `${live} of ${all.length} commands ready` : "Coming soon")),
       h("p", { class: "lead", html: track.intro })),
+    hook("trackHome", track),
     h("div", { class: "track-grid" }, track.catalog.map(cat => h("div", { class: "card track-cat" }, h("h2", {}, cat.category),
       h("div", { class: "track-cmds" }, cat.commands.map(([id, desc, label = id]) => MODULES[id]
         ? h("a", { class: "track-cmd", href: `#/${id}/learn` }, h("code", {}, label), h("span", {}, desc))
@@ -312,6 +324,7 @@ function outcomeHref(mod, o, i) {
 function route() {
   hideTip();
   const parts = location.hash.replace(/^#\/?/, "").split("/");
+  if (PAGES[parts[0]]) { document.getElementById("main").innerHTML = ""; PAGES[parts[0]](parts); window.scrollTo(0, 0); return; }   // the page renders the sidebar itself
   if (parts[0].startsWith("@")) { currentTrack = trackById(parts[0].slice(1)).id; renderSidebar(null); return renderTrackHome(trackById(currentTrack)); }
   const mod = MODULES[parts[0]] || Object.values(MODULES)[0];
   if (trackOf(mod.id) !== currentTrack) { currentTrack = trackOf(mod.id); sidebarQuery = ""; }
@@ -323,7 +336,8 @@ function route() {
     h("div", { class: "cmd-header" },
       h("h1", {}, h("code", {}, mod.name || mod.id), mod.title, levelBadge(mod.level)),
       h("p", { class: "lead" }, mod.summary),
-      h("ul", { class: "outcomes" }, mod.outcomes.map((o, i) => h("li", {}, h("a", { href: outcomeHref(mod, o, i), title: "Go to where this is covered" }, o))))),
+      h("ul", { class: "outcomes" }, mod.outcomes.map((o, i) => h("li", {}, h("a", { href: outcomeHref(mod, o, i), title: "Go to where this is covered" }, o)))),
+      hook("commandHeader", mod)),
     h("nav", { class: "areas" }, AREAS.filter(([id]) => mod.areas[id]).map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, h("b", {}, label), h("span", {}, sub)))),
     body));
   mod.areas[area](body, parts[2]);
