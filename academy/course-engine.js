@@ -380,7 +380,7 @@ function crumbs(mod, last) {
     " › ", h("a", { href: `#/m/${mod.id}` }, `${mod.code}: ${mod.title}`), last ? ` › ${last}` : "");
 }
 /* A lesson has three tabs: Theory (the blocks), Key takeaways (L.takeaway) and Knowledge check (L.check). #/m/<mod>/<n>[/takeaways|/check] */
-const LESSON_TABS = [["", "Theory"], ["takeaways", "Key takeaways"], ["check", "Knowledge check"]];
+const LESSON_TABS = [["", "Theory", "learn"], ["takeaways", "Key takeaways", "bolt"], ["check", "Knowledge check", "target"]];
 function renderLesson(mod, n, tab = "") {
   const L = mod.lessons[n - 1];
   if (!L) { location.hash = `#/m/${mod.id}`; return; }
@@ -426,8 +426,8 @@ function renderLesson(mod, n, tab = "") {
         h("div", { class: "fx-lesson-pn" },
           h("a", { class: "btn", href: prev ? lessonHref(mod, n - 1) : `#/m/${mod.id}`, title: prev ? prev.title : (groupOfMod(mod) || mod).title }, "‹ Prev"),
           h("a", { class: "btn primary", href: next ? lessonHref(mod, n + 1) : `#/m/${mod.id}/practice`, title: next ? next.title : "Practice" }, "Next ›")))),
-    h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label]) =>
-      h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
+    h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label, ic]) =>
+      h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, icon(ic), label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
     main));
 }
 function renderPractice(mod) {
