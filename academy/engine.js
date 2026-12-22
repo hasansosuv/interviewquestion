@@ -297,6 +297,7 @@ function renderTopbar(track) {
     h("span", { class: "tb-spacer" }),
     typeof openPalette === "function" ? h("button", { class: "tb-search", onclick: () => openPalette(), title: "Search topics, questions and commands in every track" },
       icon("search"), h("span", {}, "Search topics, questions, commands…"), h("kbd", {}, navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K")) : null,
+    hook("topbarTools", track) || null,
     PAGES.review ? h("a", { class: "tb-btn" + (due ? " due" : ""), href: `#/review/${track.id}`, title: `${due} flashcards due in ${track.label}` },
       icon("review"), "Review", due ? h("span", { class: "chip-n" }, String(due)) : null) : null,
     themeButton());

@@ -895,7 +895,7 @@ Institution  ⇄  Broker
 
 <p>The next module moves from communicating interest and prices to the actual order lifecycle: New Order Single, Order Cancel Request, Order Cancel/Replace Request, Execution Report, Order Cancel Reject, and order state. The central question: <b>how does an intention to trade become an order, and how does the FIX workflow communicate its progress and outcome?</b></p>
 
-> **Tip:** Then read a real quote in the practice exercise, or look up any tag in the Tag explorer.
+> **Tip:** Then read a real quote in the practice exercise, or look up any tag or MsgType with FIX lookup in the top bar (press <code>/</code>).
 
 <details><summary>Knowledge check (6)</summary>
 

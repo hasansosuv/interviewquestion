@@ -6,7 +6,8 @@
    Blocks: p, h, note, more, message, anatomy, field, flow.  Check / exercise types: mcq, match, sections, pick, mistakes, classify, identify.
    Text inside content may use [[tag:35]], [[tag:35|label]], [[lesson:3]], [[lesson:3|label]], [[locked:Topic]] and the
    theory links [[grep]] / [[systemd]] (theory-engine.js expandLinks).
-   Routes:  #/m/<module>   #/m/<module>/<n>   #/m/<module>/tags[/<tag>]   #/m/<module>/practice */
+   Routes:  #/m/<module>   #/m/<module>/<n>   #/m/<module>/practice   (#/m/<module>/tags/<tag>: opens the explaining lesson + FIX lookup)
+   FIX lookup (top bar, or press /): search every tag by number or name, and every MsgType (35) value. */
 const COURSE_MODULES = {}, TAG_DICTS = {};
 /* tags: { <num>: {...} }. modId = the module that introduces (and explains) these tags; t.lesson is a lesson of that module. */
 function tagDict(id, tags, modId) { Object.values(tags).forEach(t => { t.mod = t.mod || modId; }); TAG_DICTS[id] = Object.assign(TAG_DICTS[id] || {}, tags); }
@@ -90,7 +91,8 @@ function tagCard(mod, num, value) {
 }
 function openTag(modId, num, value) {
   const mod = COURSE_MODULES[modId]; if (!mod) return;
-  if (!FX || FX.mod !== mod || !document.body.contains(FX.panel)) { location.hash = `#/m/${modId}/tags/${num}`; return; }
+  if (LOOKUP) { LOOKUP.showTag(num); return; }
+  if (!FX || FX.mod !== mod || !document.body.contains(FX.panel)) { openLookup(mod.track, { tag: num }); return; }
   FX.setHidden(false);
   FX.head.replaceChildren(h("button", { class: "btn xs-btn", onclick: () => FX.context() }, "← Back"), h("b", {}, "Tag details"),
     h("button", { class: "icon-btn", title: "Hide panel", onclick: () => FX.setHidden(true) }, "×"));
@@ -330,26 +332,6 @@ function renderLesson(mod, n) {
       h("p", { class: "lead", html: fxText(mod, L.summary) })),
     layoutWithPanel(mod, main, () => lessonContext(mod, L), "In context")));
 }
-function renderTags(mod, sel) {
-  const dict = dictOf(mod), input = h("input", { type: "search", class: "search fx-tag-search", placeholder: "Search by tag number or field name, e.g. 35 or Sender…" });
-  const table = h("table", { class: "ref fx-tag-table" });
-  const draw = () => {
-    const q = input.value.trim().toLowerCase();
-    const rows = tagsUpTo(mod).filter(([n, t]) => !q || n.startsWith(q) || t.name.toLowerCase().includes(q) || t.short.toLowerCase().includes(q));
-    table.replaceChildren(h("tr", {}, ["Tag", "Field", "Section", "Requirement", "Lesson"].map(x => h("th", {}, x))),
-      ...rows.map(([n, t]) => h("tr", { class: "fx-tag-row", onclick: () => openTag(mod.id, n) }, h("td", {}, h("code", {}, n)), h("td", {}, h("b", {}, t.name), h("div", { class: "xs muted" }, t.short)),
-        h("td", {}, t.section), h("td", {}, h("span", { class: "fx-req-pill " + reqClass(t.req) }, t.req)),
-        h("td", {}, t.lesson ? h("a", { href: lessonHref(COURSE_MODULES[t.mod] || mod, t.lesson), onclick: e => e.stopPropagation() }, `${(COURSE_MODULES[t.mod] || mod).code.replace("Module ", "M")} · L${t.lesson}`) : h("span", { class: "fx-locked" }, "Later")))));
-    if (!rows.length) table.append(h("tr", {}, h("td", { colspan: 5, class: "muted" }, "No tag matches.")));
-  };
-  input.oninput = draw; draw();
-  const main = h("div", {}, h("div", { class: "card" }, input, h("p", { class: "xs muted" }, `The ${tagsUpTo(mod).length} tags introduced up to ${mod.code}, not the full FIX dictionary. Click a row for its definition.`), table));
-  document.getElementById("main").append(h("div", { class: "page" },
-    h("div", { class: "cmd-header" }, crumbs(mod, "Tag explorer"), h("h1", {}, "FIX tag explorer"), h("p", { class: "lead" }, "Look up any tag from this module by number or name.")),
-    layoutWithPanel(mod, main, () => h("p", { class: "muted xs" }, "Click a tag in the table to see its definition, why it exists and where it is explained."), "Tag details")));
-  if (sel && dict[sel]) openTag(mod.id, sel);
-  setTimeout(() => input.focus(), 0);
-}
 function renderPractice(mod) {
   const P = mod.practice, m = mod.messages[P.msg], dict = dictOf(mod), solved = new Set();
   const ask = h("div", { class: "fx-ask" }, h("p", { class: "muted" }, "Click a field in the message to start."));
@@ -394,7 +376,7 @@ function renderModuleHome(mod) {
       h("p", { class: "lead", html: fxText(mod, mod.summary) }),
       h("div", { class: "concept-bar" }, h("a", { class: "btn primary", href: lessonHref(mod, nextL.n) }, done ? (done === total ? "Revisit Lesson 1" : `Continue: Lesson ${nextL.n}`) : "Start Lesson 1"),
         h("span", { class: "muted xs" }, `${done} / ${total} lessons complete`),
-        h("a", { class: "btn", href: `#/m/${mod.id}/tags` }, "Tag explorer"), h("a", { class: "btn", href: `#/m/${mod.id}/practice` }, "Practice"))),
+        h("a", { class: "btn", href: `#/m/${mod.id}/practice` }, "Practice"))),
     h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * done / total}%` })),
     h("div", { class: "grid" },
       h("div", { class: "card" }, h("h2", {}, "Lessons"), h("div", { class: "fx-lessons" }, mod.lessons.map(lessonCard))),
@@ -402,16 +384,121 @@ function renderModuleHome(mod) {
         h("div", { class: "card" }, h("h2", {}, "By the end you can"), h("ul", { class: "fx-objectives" }, mod.objectives.map(o => h("li", { html: fxText(mod, o) }))))))));
 }
 PAGES.m = parts => {
-  const mod = COURSE_MODULES[parts[1]];
+  let mod = COURSE_MODULES[parts[1]];
   if (!mod) { location.hash = "#/@" + currentTrack; return; }
+  let sub = parts[2] || "", lookupTag = null;
+  if (sub === "tags") {   // tag links (search, old bookmarks): show the lesson that explains the tag, with the FIX lookup open on it
+    lookupTag = parts[3] || "";
+    const t = dictOf(mod)[lookupTag], home = t && COURSE_MODULES[t.mod];
+    if (home && t.lesson) { mod = home; sub = String(t.lesson); } else sub = "";
+    history.replaceState(null, "", sub ? lessonHref(mod, sub) : `#/m/${mod.id}`);
+  }
   currentTrack = mod.track; FX = null;
-  const sub = parts[2] || "";
   renderSidebar(`m:${mod.id}/${sub}`);
   if (/^\d+$/.test(sub)) renderLesson(mod, +sub);
-  else if (sub === "tags") renderTags(mod, parts[3]);
   else if (sub === "practice") renderPractice(mod);
   else renderModuleHome(mod);
+  if (lookupTag !== null) openLookup(mod.track, lookupTag ? { tag: lookupTag } : {});
 };
+
+/* ---------- FIX lookup: one search for every tag (number or name) and every MsgType, from the top bar ---------- */
+let LOOKUP = null;
+/* All tags of a track's modules: { num: { n, t, home } } */
+function trackTags(trackId) {
+  const out = {};
+  modulesOf(trackId).forEach(m => Object.entries(dictOf(m)).forEach(([n, t]) => { if (!out[n]) out[n] = { n, t, home: COURSE_MODULES[t.mod] || m }; }));
+  return out;
+}
+/* Where a MsgType value is taught: lessons titled "(35=v)", lessons that mention 35=v, and course messages of that type. */
+function msgTypeWhere(trackId, v) {
+  const re = new RegExp(`35=${v.replace(/[^\w]/g, "\\$&")}(?![0-9A-Za-z])`), titled = [], mentioned = [], examples = [];
+  modulesOf(trackId).forEach(m => m.lessons.forEach(L => {
+    if (L.title.includes(`(35=${v})`)) titled.push({ m, L });
+    else if (re.test(JSON.stringify(L.blocks))) mentioned.push({ m, L });
+    L.blocks.forEach(b => { const msg = b.t === "message" && m.messages[b.msg];
+      if (msg && msg.fields.some(([t, x]) => t === 35 && x === v) && !examples.some(e => e.msgId === b.msg && e.m === m)) examples.push({ m, L, msgId: b.msg }); });
+  }));
+  return { titled, mentioned, examples };
+}
+const lessonRef = (m, L) => h("a", { class: "clink", href: lessonHref(m, L.n) }, `${m.code}, Lesson ${L.n}: ${L.title} →`);
+function msgTypeCard(trackId, v, name) {
+  const w = msgTypeWhere(trackId, v), ex = w.examples[0];
+  const row = (label, ...kids) => h("div", { class: "fx-sec-row" }, h("h4", {}, label), ...kids);
+  return h("div", { class: "fx-tagcard" },
+    h("div", { class: "fx-tag-top" }, h("span", { class: "fx-tagnum" }, v),
+      h("div", {}, h("div", { class: "fx-tagname" }, name), h("div", { class: "xs muted" }, `MsgType · sent as `, h("code", {}, `35=${v}`)))),
+    w.titled.length ? row("Explained in", ...w.titled.map(x => h("div", {}, lessonRef(x.m, x.L)))) : null,
+    w.mentioned.length ? row(w.titled.length ? "Also mentioned in" : "Mentioned in", ...w.mentioned.slice(0, 4).map(x => h("div", {}, lessonRef(x.m, x.L)))) : null,
+    ex ? row("Example from the course", msgView(ex.m, ex.msgId), h("div", { class: "xs" }, "From ", lessonRef(ex.m, ex.L))) : null,
+    !w.titled.length && !w.mentioned.length && !ex ? h("p", { class: "muted xs" }, "Not covered in a lesson yet.") : null,
+    row("Field", h("span", { class: "kw fx-tagref", tabindex: "0", "data-mod": (trackTags(trackId)[35] || {}).home?.id || "", "data-tag": "35" }, "MsgType (35)"), " is always the third field of the header."));
+}
+function openLookup(trackId, opts = {}) {
+  if (LOOKUP) LOOKUP.close();
+  const tags = trackTags(trackId), types = Object.entries(((tags[35] || {}).t || {}).values || {});
+  const items = [
+    ...types.map(([v, name]) => ({ kind: "MsgType", v, name, label: `35=${v}`, sub: "Message type" })),
+    ...Object.values(tags).sort((a, b) => a.n - b.n).map(x => ({ kind: "Tag", n: x.n, name: x.t.name, label: x.n, sub: x.t.short, home: x.home })),
+  ];
+  const input = h("input", { type: "search", placeholder: "Tag number or name (35, 49, Sender…) or MsgType (D, 35=8, logon…)", autocomplete: "off", "aria-label": "Search FIX tags and message types" });
+  const list = h("div", { class: "pal-list fxl-list" }), detail = h("div", { class: "fxl-detail" });
+  let filter = "all", hits = [], sel = 0, shown = null;
+  const tabs = h("div", { class: "fxl-tabs" }, [["all", "All"], ["Tag", "Tags"], ["MsgType", "Message types"]].map(([k, l]) =>
+    h("button", { type: "button", class: "chip" + (k === filter ? " on" : ""), onclick: e => { filter = k; tabs.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === e.currentTarget)); sel = 0; draw(); input.focus(); } }, l)),
+    h("span", { class: "xs muted fxl-count" }));
+  const words = s => s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const score = (it, q) => {
+    if (!q) return it.kind === "MsgType" ? 1 : 2;
+    const ql = q.toLowerCase(), name = it.name.toLowerCase(), m = /^35\s*=\s*(\S*)$/i.exec(q);
+    if (m) return it.kind !== "MsgType" ? Infinity : it.v === m[1] ? 0 : it.v.toLowerCase() === m[1].toLowerCase() ? 0.5 : !m[1] ? 1 : Infinity;
+    if (it.kind === "Tag") { if (it.n === q) return 0; if (/^\d+$/.test(q)) return it.n.startsWith(q) ? 1 : Infinity; }
+    else if (it.v === q) return 0; else if (it.v.toLowerCase() === ql && ql.length < 3) return 0.6;
+    if (name.startsWith(ql)) return 2;
+    if (words(it.name).some(w => w.startsWith(ql))) return 2.5;
+    if (name.replace(/[^a-z0-9]/g, "").includes(ql.replace(/[^a-z0-9]/g, ""))) return 3;
+    return it.sub && it.sub.toLowerCase().includes(ql) ? 4 : Infinity;
+  };
+  const show = it => {
+    if (!it) { detail.replaceChildren(h("p", { class: "muted" }, "No tag or message type matches.")); shown = null; return; }
+    if (it === shown) return; shown = it;
+    detail.replaceChildren(it.kind === "Tag" ? tagCard(it.home, it.n) : msgTypeCard(trackId, it.v, it.name)); detail.scrollTop = 0;
+  };
+  const draw = () => {
+    const q = input.value.trim();
+    hits = items.filter(it => filter === "all" || it.kind === filter).map(it => [score(it, q), it]).filter(([x]) => x < Infinity).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    sel = Math.min(sel, Math.max(hits.length - 1, 0));
+    tabs.querySelector(".fxl-count").textContent = `${hits.length} result${hits.length === 1 ? "" : "s"}`;
+    list.replaceChildren(...(hits.length ? hits.map((it, i) => h("button", { type: "button", class: "pal-item fxl-item" + (i === sel ? " sel" : ""), onclick: () => { sel = i; draw(); } },
+      h("span", { class: "pal-kind k-" + it.kind.toLowerCase() }, it.kind === "Tag" ? "Tag" : "MsgType"),
+      h("span", { class: "pal-label" }, h("code", {}, it.label), " ", it.name), h("span", { class: "pal-sub" }, it.sub))) : [h("div", { class: "pal-empty" }, "No matches.")]));
+    const s = list.querySelector(".sel"); if (s) s.scrollIntoView({ block: "nearest" });
+    show(hits[sel]);
+  };
+  const keys = e => {
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, hits.length - 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); draw(); }
+  };
+  const close = () => { overlay.remove(); document.removeEventListener("keydown", keys, true); window.removeEventListener("hashchange", close); if (LOOKUP === api) LOOKUP = null; };
+  const overlay = h("div", { id: "fxlookup", onclick: e => { if (e.target === overlay) close(); } },
+    h("div", { class: "pal-box fxl-box", role: "dialog", "aria-label": "FIX lookup" },
+      h("div", { class: "fxl-top" }, icon("search"), input, h("button", { type: "button", class: "icon-btn", title: "Close (Esc)", onclick: () => close() }, "×")),
+      tabs, h("div", { class: "fxl-body" }, list, detail),
+      h("div", { class: "pal-foot" }, "↑↓ to move · Esc to close · click any field or tag to look it up · press / anywhere in FIX to open")));
+  const api = { close, showTag: n => { const x = tags[n]; if (x) { shown = null; detail.replaceChildren(h("button", { class: "btn xs-btn", onclick: () => { shown = null; show(hits[sel]); } }, "← Back"), tagCard(x.home, n)); detail.scrollTop = 0; } } };
+  LOOKUP = api;
+  input.oninput = () => { sel = 0; draw(); };
+  document.addEventListener("keydown", keys, true); window.addEventListener("hashchange", close);
+  document.body.append(overlay);
+  if (opts.tag && tags[opts.tag]) input.value = String(opts.tag);
+  draw(); input.focus();
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || LOOKUP || document.getElementById("palette")) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) || e.target.isContentEditable) return;
+  if (typeof currentTrack === "undefined" || !modulesOf(currentTrack).length) return;
+  e.preventDefault(); openLookup(currentTrack);
+});
 
 /* ---------- app chrome: sidebar tree, track overview, rail counts, search ---------- */
 (() => {
@@ -424,7 +511,6 @@ PAGES.m = parts => {
         sbItem({ href: `#/m/${mod.id}`, name: "Overview", mono: false, desc: mod.spec, status: modDone(mod) === mod.lessons.length ? "done" : modDone(mod) ? "part" : "none", active: a("") }),
         ...mod.lessons.map(L => ({ L, el: sbItem({ href: lessonHref(mod, L.n), name: `${L.n}. ${L.title}`, mono: false, desc: "", status: lessonStatus(mod, L), active: a(L.n), pill: L.check ? `${L.check.length}Q` : null }) }))
           .filter(x => !q || `${x.L.title} ${x.L.summary}`.toLowerCase().includes(q)).map(x => x.el),
-        sbItem({ href: `#/m/${mod.id}/tags`, name: "Tag explorer", mono: false, desc: `${tagsUpTo(mod).length} tags`, status: "none", active: a("tags") }),
         sbItem({ href: `#/m/${mod.id}/practice`, name: "Practice: read a message", mono: false, desc: "", status: Object.keys(Progress.get(mod.id, "practice")).length ? "done" : "none", active: a("practice") }),
       ];
       list.append(sbGroup(`${track.id}:mod:${mod.id}`, mod.title, `${modDone(mod)}/${mod.lessons.length}`, items,
@@ -433,6 +519,9 @@ PAGES.m = parts => {
     const up = [...new Set(modulesOf(track.id).flatMap(m => m.upcoming || []))];
     if (up.length && !q) list.append(sbGroup(`${track.id}:upcoming`, "Upcoming modules", "soon", up.map(u => sbItem({ name: u, mono: false, desc: "", status: "soon", tip: `<b>${esc(u)}</b>: a later module.` })), {}));
   };
+  HOOKS.topbarTools = track => modulesOf(track.id).length
+    ? h("button", { class: "tb-search tb-fix", onclick: () => openLookup(track.id), title: "Search FIX tags by number or name, and message types (35=…)" },
+        icon("search"), h("span", {}, "FIX lookup: tags, MsgTypes"), h("kbd", {}, "/")) : null;
   HOOKS.trackHome = track => {
     const mods = modulesOf(track.id);
     const theory = prevHome && (!mods.length || (typeof conceptsOf === "function" && conceptsOf(track.id).length)) ? prevHome(track) : null;

@@ -120,7 +120,7 @@ courseModule({
   },
   practice: { msg: "practice",
     intro: "A second order arrives. Click each field and say what it tells the receiver. Every field you interpret correctly turns green.",
-    done: "Next: revisit any lesson, or look tags up in the Tag explorer." },
+    done: "Next: revisit any lesson, or look any tag up with FIX lookup in the top bar (press /)." },
   lessons: [
     /* ---------------- Lesson 1 ---------------- */
     { id: "messages", title: "Understanding FIX Messages",
@@ -182,7 +182,7 @@ courseModule({
       check: [
         { type: "mcq", q: "What separates the fields of a FIX message?", options: ["The pipe character |", "SOH, ASCII 0x01", "A comma", "A new line"], answer: 1, why: "SOH (0x01) is the delimiter; <code>|</code> and <code>^A</code> are only how logs display it." },
         { type: "mcq", q: "An optional field has no value to send. What should the sender do?", options: ["Send the tag with an empty value", "Send the value 0", "Leave the field out of the message"], answer: 2, why: "Every field must have a value; an empty field is invalid, so optional fields without a value are omitted." },
-        { type: "match", q: "Match each tag number with its field name.", pairs: [["35", "MsgType"], ["49", "SenderCompID"], ["56", "TargetCompID"], ["55", "Symbol"], ["54", "Side"], ["38", "OrderQty"]], why: "Use the [[lesson:3|tag table]] or the Tag explorer whenever you need a reminder." },
+        { type: "match", q: "Match each tag number with its field name.", pairs: [["35", "MsgType"], ["49", "SenderCompID"], ["56", "TargetCompID"], ["55", "Symbol"], ["54", "Side"], ["38", "OrderQty"]], why: "Use the [[lesson:3|tag table]] or FIX lookup in the top bar (press /) whenever you need a reminder." },
       ] },
 
     /* ---------------- Lesson 4 ---------------- */
