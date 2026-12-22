@@ -160,16 +160,16 @@ courseModule({
   },
   anatomy: { Header: "", Body: "", Trailer: "" },
   practice: { msg: "practice",
-    intro: "A quote arrives from your broker. Click each field and say what it tells you. Header fields are from [[lesson:fix-m1/4|Module 1]].",
+    intro: "A quote arrives from your broker. Click each field and say what it tells you. Header fields are from [[lesson:fix-m1/2|Module 1]].",
     done: "You can now read a quote: who sent it, which request it answers, and the two-sided price and size." },
   lessons: [
     /* ---------------- 1 ---------------- */
     { id: "business-layer", title: "Application Messages: The Business Layer",
       summary: "FIX has a session layer and an application layer. Application messages carry business information: requests, announcements, quotes, market data, orders.",
       takeaway: "<ul><li>Application messages carry business information; administrative messages only run the session.</li></ul>",
-      related: ["[[lesson:fix-m1/7|Module 1: administrative vs application messages]]", "[[lesson:fix-m1/2|Module 1: header, body, trailer]]"], later: [M2_NEXT],
+      related: ["[[lesson:fix-m1/5|Module 1: administrative vs application messages]]", "[[lesson:fix-m1/2|Module 1: header, body, trailer]]"], later: [M2_NEXT],
       blocks: [
-        { t: "p", html: "<p>Session-level messages keep the connection running ([[lesson:fix-m1/8|Module 1]]). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>" },
+        { t: "p", html: "<p>Session-level messages keep the connection running ([[lesson:fix-m1/6|Module 1]]). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>" },
         { t: "h", text: "The messages in this module" },
         { t: "p", html: "<table><tr><th>Business purpose</th><th>Message</th><th>MsgType</th><th>Lesson</th></tr><tr><td>Announce a completed transaction</td><td>Advertisement</td><td><code>7</code></td><td>[[lesson:2|2]]</td></tr><tr><td>Communicate trading interest</td><td>Indication of Interest (IOI)</td><td><code>6</code></td><td>[[lesson:3|3]]</td></tr><tr><td>Send general information</td><td>News</td><td><code>B</code></td><td>[[lesson:4|4]]</td></tr><tr><td>Request a price</td><td>Quote Request</td><td><code>R</code></td><td>[[lesson:5|5]]</td></tr><tr><td>Provide a price</td><td>Quote</td><td><code>S</code></td><td>[[lesson:6|6]]</td></tr><tr><td>Subscribe to market data</td><td>Market Data Request</td><td><code>V</code></td><td>[[lesson:8|8]]</td></tr><tr><td>Send a full market data view</td><td>Snapshot / Full Refresh</td><td><code>W</code></td><td>[[lesson:9|9]]</td></tr><tr><td>Send individual market data changes</td><td>Incremental Refresh</td><td><code>X</code></td><td>[[lesson:10|10]]</td></tr><tr><td>Reject a market data request</td><td>Market Data Request Reject</td><td><code>Y</code></td><td>[[lesson:12|12]]</td></tr></table>" },
         { t: "note", kind: "warn", html: "None of these is an order or an execution: those come in " + M2_NEXT + "." },
@@ -386,7 +386,7 @@ courseModule({
     { id: "md-reject", title: "Market Data Request Reject (35=Y)",
       summary: "Sent when a provider cannot honor a Market Data Request for business or technical reasons.",
       takeaway: "<ul><li>A Market Data Request Reject (<code>35=Y</code>) says the provider cannot honor the request.</li></ul>",
-      prereq: [8], related: [13, "[[lesson:fix-m1/6|Module 1: what happens when required fields are missing]]"],
+      prereq: [8], related: [13, "[[lesson:fix-m1/4|Module 1: what happens when required fields are missing]]"],
       blocks: [
         { t: "p", html: "<p>Sent when a provider can't honor a [[lesson:8|Market Data Request]]. Common limits:</p><ul><li>request size,</li><li>whether only top-of-book or the entire book is supported,</li><li>whether Full or Incremental updates are supported.</li></ul>" },
         m2Who("Market data provider", "subscriber"),

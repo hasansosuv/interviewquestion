@@ -107,10 +107,10 @@ document.addEventListener("keydown", e => {
 });
 
 /* ---------- FIX message rendering ---------- */
-const DELIMS = { soh: ["SOH", "Marker for the SOH character"], pipe: ["|", "Pipe, as many log viewers print it"], caret: ["^A", "^A, as cat -v and less show it"] };
-let fxDelim = localStorage.getItem("academy.fxDelim") || "soh";
+/* SOH (0x01) is drawn as ^A, its terminal representation. It is a label, not a control. */
+const fxDelim = "caret";
 const sectionOf = (mod, tag) => (dictOf(mod)[tag] || {}).section || "Body";
-const delimEl = () => h("span", { class: "fx-delim " + fxDelim, title: "SOH (ASCII 0x01): the field delimiter" }, DELIMS[fxDelim][0]);
+const delimEl = () => h("span", { class: "fx-delim " + fxDelim, title: "SOH (ASCII 0x01), shown as ^A" }, "^A");
 /* One field as a button: hover = short tooltip, click = handler (default: open the tag in FIX lookup). */
 function fieldBtn(mod, tag, value, onClick, extraCls) {
   const t = dictOf(mod)[tag];
@@ -119,15 +119,6 @@ function fieldBtn(mod, tag, value, onClick, extraCls) {
   tipOn(b, t ? `<b>${tag} · ${esc(t.name)}</b><br>${esc(t.short)}` : `<b>Tag ${tag}</b>`, "below");
   b.onclick = () => (onClick ? onClick(b) : openTag(mod.id, tag, value));
   return b;
-}
-function delimBar() {
-  return h("div", { class: "fx-delim-ctl" }, h("span", { class: "xs muted" }, "Delimiter shown as"),
-    Object.entries(DELIMS).map(([k, [label, tip]]) => h("button", { type: "button", class: "fx-seg" + (k === fxDelim ? " on" : ""), "data-k": k, title: tip,
-      onclick: () => {
-        fxDelim = k; localStorage.setItem("academy.fxDelim", k);
-        document.querySelectorAll(".fx-delim").forEach(d => { d.className = "fx-delim " + k; d.textContent = DELIMS[k][0]; });
-        document.querySelectorAll(".fx-seg").forEach(b => b.classList.toggle("on", b.dataset.k === k));
-      } }, label)));
 }
 /* The message explorer: Header | Body | Trailer groups, every field clickable. opts: { focus: "Header" | "Body" | "Trailer" } */
 let fxLessonTitle = "";
@@ -204,7 +195,12 @@ const NOTE_LABEL = { mapping: "FIX mapping", spec: "FIX 4.2 specification", simp
 const MORE_LABEL = { example: "Example", note: "Technical note", mistakes: "Common mistakes", related: "Related", detail: "More detail" };
 const BLOCKS = {
   p: (mod, b) => fxHtml(mod, "div", "lesson-text fx-p", b.html),
-  h: (mod, b) => h("h3", { class: "fx-h" }, b.text),
+  h: (mod, b) => h("h3", { class: "fx-h", id: b.id || null }, b.text),
+  /* Section diagram: [[name, hint, id of the heading to scroll to], ...] */
+  structure: (mod, b) => h("div", { class: "fx-struct" }, b.items.map(([name, hint, id], i) => [i ? h("span", { class: "fx-struct-arrow" }, "→") : null,
+    h("button", { type: "button", class: "fx-struct-box " + name.toLowerCase(), title: `Go to ${name}`,
+      onclick: () => { const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } },
+      h("b", {}, name), h("span", {}, hint))])),
   note: (mod, b) => h("div", { class: "fx-note " + (b.kind || "tip") }, h("span", { class: "fx-note-lbl" }, NOTE_LABEL[b.kind] || "Note"), fxHtml(mod, "div", "lesson-text", b.html)),
   more: (mod, b) => h("details", { class: "fx-more" }, h("summary", {}, h("span", { class: "fx-more-kind" }, MORE_LABEL[b.kind] || "More"), b.title), fxHtml(mod, "div", "lesson-text fx-more-body", b.html)),
   message: (mod, b) => msgView(mod, b.msg, b),
@@ -388,7 +384,6 @@ function renderLesson(mod, n, tab = "") {
       h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null)),
     h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label]) =>
       h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
-    main.querySelector(".fx-delim") ? delimBar() : null,
     main));
 }
 function renderPractice(mod) {
@@ -421,7 +416,7 @@ function renderPractice(mod) {
       m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null, prog, h("div", { class: "bar" }, bar)),
     h("div", { class: "card" }, h("h2", {}, "Interpret the selected field"), ask));
   document.getElementById("main").append(h("div", { class: "page fx-page" },
-    h("div", { class: "cmd-header" }, crumbs(mod, "Practice"), h("h1", {}, "Practice: read a FIX message"), h("p", { class: "lead", html: fxText(mod, P.intro) }), delimBar()),
+    h("div", { class: "cmd-header" }, crumbs(mod, "Practice"), h("h1", {}, "Practice: read a FIX message"), h("p", { class: "lead", html: fxText(mod, P.intro) })),
     main));
   upd();
 }
@@ -521,7 +516,7 @@ function openLookup(trackId, opts = {}) {
   let filter = "all", hits = [], sel = 0, shown = null;
   const tabs = h("div", { class: "fxl-tabs" }, [["all", "All"], ["Tag", "Tags"], ["MsgType", "Message types"]].map(([k, l]) =>
     h("button", { type: "button", class: "chip" + (k === filter ? " on" : ""), onclick: e => { filter = k; tabs.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === e.currentTarget)); sel = 0; draw(); input.focus(); } }, l)),
-    h("span", { class: "xs muted fxl-count" }), h("span", { class: "spacer" }), delimBar());
+    h("span", { class: "xs muted fxl-count" }));
   const words = s => s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const score = (it, q) => {
     if (!q) return it.kind === "MsgType" ? 1 : 2;
