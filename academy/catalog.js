@@ -97,6 +97,7 @@ const KUBERNETES_CATALOG = [
     ["kubectl-events", "Recent cluster events", "kubectl get events"], ["kubectl-top", "CPU and memory", "kubectl top"],
     ["kubectl-debug", "Debug a running pod", "kubectl debug"] ] },
 ];
+const FIX_CATALOG = [];   // FIX is taught as interactive modules (academy/course-engine.js + academy/courses/fix/*), not commands
 const TRACKS = [
   { id: "linux", label: "Linux", sub: "Interactive Linux for FIX engineers", catalog: CATALOG,
     intro: "Every command from the RA Linux notes, on a simulated FIX server: lessons, a command lab, practice incidents, a reference and real-world use cases." },
@@ -104,4 +105,6 @@ const TRACKS = [
     intro: "Run, inspect and troubleshoot containerised FIX engines: images, containers, logs, networking and Compose. These modules are coming soon. The plan is below." },
   { id: "kubernetes", label: "Kubernetes", sub: "kubectl for FIX engineers", catalog: KUBERNETES_CATALOG,
     intro: "Find and troubleshoot FIX workloads on a cluster with kubectl: pods, deployments, services, configuration and events. These modules are coming soon. The plan is below." },
+  { id: "fix", label: "FIX Protocol", short: "FIX", sub: "FIX 4.2 for connectivity engineers", catalog: FIX_CATALOG,
+    intro: "Interactive FIX modules: explore real messages field by field, click any tag for its definition, and check yourself after every lesson. Module 1 covers message structure and tags; later modules build on it." },
 ];

@@ -212,7 +212,7 @@ function searchItems() {
     const m = MODULES[id];
     items.push({ kind: m ? "Command" : "Soon", label, sub: `${t.label} · ${desc}`, href: m ? `#/${id}/learn` : `#/@${t.id}`, title: label.toLowerCase(), text: `${label} ${desc} ${cat.category} ${m ? `${m.title} ${m.summary}` : ""}`.toLowerCase() });
   })));
-  return items;
+  return HOOKS.searchItems ? items.concat(HOOKS.searchItems()) : items;
 }
 function openPalette() {
   if (document.getElementById("palette")) return;

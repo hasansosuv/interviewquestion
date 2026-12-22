@@ -232,7 +232,7 @@ let currentTrack = "linux";
 const trackById = id => TRACKS.find(t => t.id === id) || TRACKS[0];
 const trackOf = cmdId => (TRACKS.find(t => t.catalog.some(c => c.commands.some(([id]) => id === cmdId))) || TRACKS[0]).id;
 const catOf = cmdId => { for (const t of TRACKS) for (const c of t.catalog) if (c.commands.some(([id]) => id === cmdId)) return c.category; return ""; };
-const TRACK_ICON = { linux: "\u{1F427}", docker: "\u{1F433}", kubernetes: "\u2638\uFE0F" };
+const TRACK_ICON = { linux: "\u{1F427}", docker: "\u{1F433}", kubernetes: "\u2638\uFE0F", fix: "\u{1F4E8}" };
 const ICONS = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
@@ -260,7 +260,7 @@ const sbState = () => { try { return JSON.parse(localStorage.getItem(SB_KEY)) ||
 /* A collapsible sidebar group. opts: { kind: "theory", active: contains the current page, force: open (filtering) } */
 function sbGroup(key, title, meta, items, opts = {}) {
   const g = h("details", { class: "sb-group" + (opts.kind ? " " + opts.kind : ""), open: opts.force || opts.active || sbState()[key] || null },
-    h("summary", {}, icon("chevron"), opts.kind === "theory" ? h("span", { class: "sb-kind" }, "Theory") : null,
+    h("summary", {}, icon("chevron"), opts.badge || opts.kind === "theory" ? h("span", { class: "sb-kind" }, opts.badge || "Theory") : null,
       h("span", { class: "sb-title" }, title), meta != null ? h("span", { class: "sb-meta" }, meta) : null),
     h("div", { class: "sb-items" }, items));
   g.addEventListener("toggle", () => { if (opts.force) return; const s = sbState(); s[key] = g.open; localStorage.setItem(SB_KEY, JSON.stringify(s)); });
@@ -310,7 +310,7 @@ function renderRail(track) {
     ...TRACKS.map(t => {
       const n = t.catalog.flatMap(c => c.commands).filter(([id]) => MODULES[id]).length + (hook("trackCount", t.id) || 0);
       return h("a", { class: "rail-item" + (t.id === track.id && !onHome ? " active" : t.id === track.id ? " current" : ""), href: `#/@${t.id}`, title: t.sub },
-        h("span", { class: "rail-ico" }, TRACK_ICON[t.id] || "•"), h("span", { class: "rail-lbl" }, t.label), h("span", { class: "rail-n" }, String(n)));
+        h("span", { class: "rail-ico" }, TRACK_ICON[t.id] || "•"), h("span", { class: "rail-lbl" }, t.short || t.label), h("span", { class: "rail-n" }, String(n)));
     }));
 }
 function renderSidebar(activeId) {
@@ -354,7 +354,7 @@ function renderTrackHome(track) {
   const main = document.getElementById("main"); main.innerHTML = "";
   const all = track.catalog.flatMap(c => c.commands), live = all.filter(([id]) => MODULES[id]).length;
   main.append(h("div", { class: "page" },
-    h("div", { class: "cmd-header" }, h("h1", {}, track.label, h("span", { class: "badge level" }, live ? `${live} of ${all.length} commands ready` : "Coming soon")),
+    h("div", { class: "cmd-header" }, h("h1", {}, track.label, all.length ? h("span", { class: "badge level" }, live ? `${live} of ${all.length} commands ready` : "Coming soon") : null),
       h("p", { class: "lead", html: track.intro })),
     hook("trackHome", track),
     h("div", { class: "track-grid" }, track.catalog.map(cat => h("div", { class: "card track-cat" }, h("h2", {}, cat.category),
