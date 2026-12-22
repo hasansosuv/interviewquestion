@@ -130,11 +130,11 @@ const M2 = {   // [tag, value] lists; 9 and 10 are the real values for these exa
 const m2Tags = rows => { const ex = rows.some(r => r.length > 3);
   return `<table><tr><th>Tag</th><th>Field</th><th>Required</th>${ex ? "<th>In the example</th>" : ""}</tr>${rows.map(([t, n, p, e]) => `<tr><td>[[tag:${t}|${t}]]</td><td>${n}</td><td>${p}</td>${ex ? `<td>${e || ""}</td>` : ""}</tr>`).join("")}</table>`; };
 const m2Who = (from, to, extra) => ({ t: "note", kind: "tip", html: `<b>Who exchanges it:</b> ${from} → ${to}.${extra ? " " + extra : ""}` });
-const M2_NEXT = "[[locked:Module 3: Order management]]";
+const M2_NEXT = "[[lesson:fix-m1/6|Common Order Management Messages]]";
 
 courseModule({
-  id: "fix-m2", track: "fix", code: "Module 2", title: "Application Messages", spec: "FIX 4.2", dict: "fix42",
-  summary: "The business messages for trading interest, prices and market data.",
+  id: "fix-m2", track: "fix", code: "Module 2", optional: true, title: "Additional Message Types", spec: "FIX 4.2", dict: "fix42",
+  summary: "Optional: specialised business messages for trading interest, quotes and market data. Not part of the core path.",
   objectives: [
     "Identify common application message types.", "Explain who sends each message and why.", "Follow the basic message flow between trading participants.",
     "Read simple application-level FIX messages.", "Distinguish a trading interest, a quote, an order and market data.",
@@ -142,7 +142,7 @@ courseModule({
   map: [["Advertisement (7)", "completed trade, announced", 2], ["IOI (6)", "trading interest, not an order", 3], ["Quote Request (R)", "Quote (S), linked by QuoteReqID", 6],
     ["Market Data Request (V)", "Snapshot / Full Refresh (W)", 9], ["Snapshot (W)", "Incremental Refresh (X): New, Change, Delete", 10],
     ["Full Refresh", "vs Incremental Refresh", 11], ["Market Data Request (V)", "Request Reject (Y)", 12], ["V → W → X … or Y", "the whole market data workflow", 13]],
-  upcoming: ["Module 3: Order management", "Session management", "Message recovery", "Repeating groups", "QuickFIX/J", "FIX routing"],
+  upcoming: ["Session management", "Message recovery", "Repeating groups", "QuickFIX/J", "FIX routing"],
   messages: {
     adv: { label: "Advertisement (35=7) · New", fields: M2.adv },
     advCancel: { label: "Advertisement (35=7) · Cancel", fields: M2.advCancel },
@@ -277,7 +277,7 @@ courseModule({
         { t: "p", html: m2Tags([[117, "QuoteID", "Yes", "QUOTE001"], [55, "Symbol", "Yes", "AAPL"], [131, "QuoteReqID", "When answering a request", "QR001"], [132, "BidPx", "No", "189.95"], [133, "OfferPx", "No", "190.05"], [134, "BidSize", "No", "5000"], [135, "OfferSize", "No", "5000"]]) },
         { t: "h", text: "Workflow" },
         { t: "flow", left: "Institution", right: "Broker", rows: [["→", "35=R", "Quote Request · QuoteReqID QR001"], ["←", "35=S", "Quote · QuoteReqID QR001 · QuoteID QUOTE001"]] },
-        { t: "p", html: "<p>Neither message is an order: if the price suits, the institution sends a New Order Single (Module 3).</p>" },
+        { t: "p", html: "<p>Neither message is an order: if the price suits, the institution sends a New Order Single ([[lesson:fix-m1/6]]).</p>" },
       ],
       check: [
         { type: "mcq", q: "Which field connects a Quote to its original Quote Request?", options: ["QuoteID", "Symbol", "QuoteReqID", "MDReqID"], answer: 2, why: "QuoteReqID (131) is echoed in the Quote; QuoteID (117) identifies the quote itself." },
@@ -413,7 +413,7 @@ courseModule({
         { t: "p", html: "<p>If the provider cannot support the request, it sends instead:</p>" },
         { t: "flow", left: "Subscriber", right: "Market data provider", rows: [["→", "35=V", "Market Data Request"], ["←", "35=Y", "Market Data Request Reject"]] },
         { t: "h", text: "Quote workflow" },
-        { t: "flow", left: "Institution", right: "Broker", rows: [["→", "35=R", "Quote Request"], ["←", "35=S", "Quote"], ["→", "35=D", "New Order Single, in a later workflow (Module 3)"]] },
+        { t: "flow", left: "Institution", right: "Broker", rows: [["→", "35=R", "Quote Request"], ["←", "35=S", "Quote"], ["→", "35=D", "New Order Single, in an order workflow"]] },
         { t: "h", text: "Interest, announcement, price or order?" },
         { t: "p", html: "<table><tr><th>Message</th><th>Says</th><th>Commitment?</th></tr><tr><td>IOI (<code>6</code>)</td><td>\"I am interested in trading this.\"</td><td>No</td></tr><tr><td>Advertisement (<code>7</code>)</td><td>\"This trade has happened.\"</td><td>No: it reports the past</td></tr><tr><td>Quote (<code>S</code>)</td><td>\"These are my prices and sizes.\"</td><td>A price, not a trade</td></tr><tr><td>Market data (<code>W</code>/<code>X</code>)</td><td>\"This is the market.\"</td><td>No</td></tr><tr><td>New Order Single (<code>D</code>)</td><td>\"Buy or sell this for me.\"</td><td>Yes: an instruction to trade</td></tr></table>" },
         { t: "more", kind: "note", title: "On the server: follow a workflow in the logs", html: "<p>Follow one conversation through a FIX log with [[grep]] on its ID: <code>grep \"131=QR001\" fix.log</code> shows the Quote Request and the Quote that answers it; <code>grep \"262=MDREQ001\" fix.log</code> shows the whole market data conversation.</p>" },
@@ -429,8 +429,6 @@ courseModule({
       takeaway: "<table><tr><th>Message</th><th>Purpose</th></tr><tr><td>[[lesson:2|Advertisement]] (<code>7</code>)</td><td>Announces a completed transaction.</td></tr><tr><td>[[lesson:3|IOI]] (<code>6</code>)</td><td>Communicates trading interest.</td></tr><tr><td>[[lesson:4|News]] (<code>B</code>)</td><td>Distributes general information.</td></tr><tr><td>[[lesson:5|Quote Request]] (<code>R</code>)</td><td>Requests a price.</td></tr><tr><td>[[lesson:6|Quote]] (<code>S</code>)</td><td>Provides a price.</td></tr><tr><td>[[lesson:8|Market Data Request]] (<code>V</code>)</td><td>Requests market information.</td></tr><tr><td>[[lesson:9|Snapshot / Full Refresh]] (<code>W</code>)</td><td>Sends a complete market data view.</td></tr><tr><td>[[lesson:10|Incremental Refresh]] (<code>X</code>)</td><td>Sends individual market data changes.</td></tr><tr><td>[[lesson:12|Market Data Request Reject]] (<code>Y</code>)</td><td>Rejects an unsupported request.</td></tr></table>",
       prereq: [13], later: [M2_NEXT],
       blocks: [
-        { t: "h", text: "What comes next: Module 3, Order Management Messages" },
-        { t: "p", html: "<p>The next module moves from communicating interest and prices to the actual order lifecycle: New Order Single, Order Cancel Request, Order Cancel/Replace Request, Execution Report, Order Cancel Reject, and order state. The central question: <b>how does an intention to trade become an order, and how does the FIX workflow communicate its progress and outcome?</b></p>" },
         { t: "note", kind: "tip", html: "Then read a real quote in the <a class='clink' href='#/m/fix-m2/practice'>practice exercise</a>, or look up any tag or MsgType with FIX lookup in the top bar (press <code>/</code>)." },
       ],
       check: [

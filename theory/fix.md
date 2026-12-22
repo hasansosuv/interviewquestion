@@ -5,7 +5,7 @@ Markdown copy of the FIX Protocol track in the [Tech Academy](../linux-academy.h
 In messages, `^A` marks the SOH delimiter (ASCII `0x01`). BodyLength (9) and CheckSum (10) are the real calculated values for each example.
 
 - [Module 1: FIX Message Structure and Tags](#module-1-fix-message-structure-and-tags)
-- [Module 2: Application Messages](#module-2-application-messages)
+- [Module 2: Additional Message Types](#module-2-additional-message-types)
 - [Tag reference](#tag-reference)
 
 ---
@@ -34,6 +34,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 3. [Required and Optional Fields](#module-1-lesson-3-required-and-optional-fields)
 4. [Introduction to Message Types](#module-1-lesson-4-introduction-to-message-types)
 5. [Administrative FIX Messages](#module-1-lesson-5-administrative-fix-messages)
+6. [Common Order Management Messages](#module-1-lesson-6-common-order-management-messages)
 
 ### Module 1 lesson 1: What is FIX Protocol?
 
@@ -168,7 +169,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 #### Two broad categories
 
-<div><a href="#/m/fix-m1/5"><b>Administrative messages</b><span>Run the FIX session.</span><span><code>A</code> Logon · <code>0</code> Heartbeat · <code>1</code> Test Request · <code>2</code> Resend Request · <code>3</code> Reject · <code>4</code> Sequence Reset · <code>5</code> Logout</span><span>Lesson 5 →</span></a><a href="#/m/fix-m2/1"><b>Application messages</b><span>Carry business information.</span><span><code>D</code> New Order Single · <code>8</code> Execution Report · and many more</span><span>Module 2 →</span></a></div>
+<div><a href="#/m/fix-m1/5"><b>Administrative messages</b><span>Run the FIX session.</span><span><code>A</code> Logon · <code>0</code> Heartbeat · <code>1</code> Test Request · <code>2</code> Resend Request · <code>3</code> Reject · <code>4</code> Sequence Reset · <code>5</code> Logout</span><span>Lesson 5 →</span></a><a href="#/m/fix-m1/6"><b>Application messages</b><span>Carry business information.</span><span><code>D</code> New Order Single · <code>8</code> Execution Report · <code>F</code> Order Cancel Request · <code>G</code> Order Cancel/Replace Request · <code>9</code> Order Cancel Reject</span><span>Lesson 6 →</span></a></div>
 
 <details><summary>Technical note: On the server: find messages by type</summary>
 
@@ -342,6 +343,172 @@ The counterparty normally responds with a Logout before the connection is closed
 
 </details>
 
+### Module 1 lesson 6: Common Order Management Messages
+
+*The five messages that submit orders, report on them, and request and answer changes: D, 8, F, G and 9.*
+
+<p>These messages are used to submit orders, receive order updates, and request changes to existing orders. The five messages below form the foundation of FIX order management.</p>
+
+<table><tr><th>Tag 35</th><th>Message</th><th>Purpose</th><th>Direction</th></tr><tr><td><code>D</code></td><td>New Order Single</td><td>Submit a new order</td><td>Client → Broker</td></tr><tr><td><code>8</code></td><td>Execution Report</td><td>Report order status or execution</td><td>Broker → Client</td></tr><tr><td><code>F</code></td><td>Order Cancel Request</td><td>Request cancellation</td><td>Client → Broker</td></tr><tr><td><code>G</code></td><td>Order Cancel/Replace Request</td><td>Request modification</td><td>Client → Broker</td></tr><tr><td><code>9</code></td><td>Order Cancel Reject</td><td>Reject a cancel or replace request</td><td>Broker → Client</td></tr></table>
+
+<details><summary>1. New Order Single (35=D)</summary>
+
+**Definition:** Used by a client to submit a new order to a broker or trading venue.
+
+**Practical situation:** A client wants to buy 100 shares of Apple at a limit price of $200.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 11 | ClOrdID | Client-assigned order identifier |
+| 21 | HandlInst | Instructions for handling the order |
+| 55 | Symbol | Instrument being traded |
+| 54 | Side | Buy or Sell |
+| 60 | TransactTime | Time the order was created |
+| 38 | OrderQty | Order quantity |
+| 40 | OrdType | Type of order |
+| 44 | Price | Limit price, when applicable |
+
+```text
+35=D | 11=ORD-1001 | 21=1 | 55=AAPL | 54=1 | 60=20261223-09:30:00 | 38=100 | 40=2 | 44=200.00
+```
+<ul><li>Client order ID: ORD-1001</li><li>Instrument: AAPL</li><li>Side: Buy</li><li>Quantity: 100</li><li>Order type: Limit</li><li>Limit price: $200</li></ul>
+
+The client has submitted a request. This does not mean the order has been accepted or executed.
+
+</details>
+
+<details><summary>2. Execution Report (35=8)</summary>
+
+**Definition:** Sent by a broker or trading venue to report an order's status or execution. An Execution Report can be sent multiple times throughout an order's lifecycle. Examples include:<ul><li>Order acknowledged.</li><li>Order partially filled.</li><li>Order completely filled.</li><li>Order cancelled.</li><li>Order rejected.</li></ul>
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 37 | OrderID | Broker-assigned order identifier |
+| 17 | ExecID | Execution report identifier |
+| 11 | ClOrdID | Client order identifier |
+| 150 | ExecType | Type of execution event |
+| 39 | OrdStatus | Current order status |
+| 55 | Symbol | Instrument |
+| 54 | Side | Buy or Sell |
+| 38 | OrderQty | Original order quantity |
+| 14 | CumQty | Total quantity executed |
+| 151 | LeavesQty | Remaining quantity |
+| 6 | AvgPx | Average execution price |
+
+**Order acknowledged:**
+
+```text
+35=8 | 37=BRK-9001 | 17=EXEC-001 | 20=0 | 150=0 | 39=0 | 11=ORD-1001 | 55=AAPL | 54=1 | 38=100 | 14=0 | 151=100 | 6=0
+```
+The broker has acknowledged the order. No shares have been executed yet.<ul><li>Order quantity: 100</li><li>Cumulative executed quantity: 0</li><li>Remaining quantity: 100</li><li>Order status: New</li></ul>
+
+<b>Important distinction:</b> ExecType describes the event being reported; OrdStatus describes the current order status.
+
+</details>
+
+<details><summary>3. Order Cancel Request (35=F)</summary>
+
+**Definition:** Sent by a client to request cancellation of an existing order. It identifies the original order and the cancellation request.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 41 | OrigClOrdID | Client order ID of the original order |
+| 11 | ClOrdID | New identifier for the cancellation request |
+| 21 | HandlInst | Handling instructions |
+| 55 | Symbol | Instrument |
+| 54 | Side | Buy or Sell |
+| 60 | TransactTime | Time of cancellation request |
+| 38 | OrderQty | Order quantity |
+
+```text
+35=F | 41=ORD-1001 | 11=CXL-1001 | 21=1 | 55=AAPL | 54=1 | 60=20261223-09:35:00 | 38=100
+```
+The client is requesting cancellation of its original order <code>ORD-1001</code>.
+
+The cancellation request is not itself confirmation that the order has been cancelled. The broker reports the result through an Execution Report or Order Cancel Reject.
+
+</details>
+
+<details><summary>4. Order Cancel/Replace Request (35=G)</summary>
+
+**Definition:** Sent by a client to request a change to an existing order. It can be used to modify details such as order quantity, price or other permitted order parameters.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 41 | OrigClOrdID | Identifier of the existing order |
+| 11 | ClOrdID | New identifier for the modification request |
+| 21 | HandlInst | Handling instructions |
+| 55 | Symbol | Instrument |
+| 54 | Side | Buy or Sell |
+| 60 | TransactTime | Time of request |
+| 38 | OrderQty | Requested order quantity |
+| 40 | OrdType | Requested order type |
+| 44 | Price | Requested limit price, when applicable |
+
+```text
+35=G | 41=ORD-1001 | 11=REP-1001 | 21=1 | 55=AAPL | 54=1 | 60=20261223-09:40:00 | 38=150 | 40=2 | 44=198.00
+```
+The client requests that its existing order be changed:<ul><li>Original order quantity: 100</li><li>Requested new quantity: 150</li><li>Requested limit price: $198</li></ul>
+
+The request must be accepted before the modification takes effect.
+
+</details>
+
+<details><summary>5. Order Cancel Reject (35=9)</summary>
+
+**Definition:** Sent by a broker or trading venue when an Order Cancel Request or Order Cancel/Replace Request cannot be accepted.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 37 | OrderID | Broker-assigned order identifier |
+| 11 | ClOrdID | Identifier of the request |
+| 41 | OrigClOrdID | Original client order identifier |
+| 39 | OrdStatus | Current order status |
+| 434 | CxlRejResponseTo | Identifies the rejected request type |
+| 102 | CxlRejReason | Reason for rejection |
+| 58 | Text | Additional explanation |
+
+```text
+35=9 | 37=BRK-9001 | 11=CXL-1001 | 41=ORD-1001 | 39=2 | 434=1 | 102=0 | 58=Order already filled
+```
+The broker rejected the cancellation request because the order had already been filled.
+
+The original order remains filled. A cancel request does not reverse an execution.
+
+</details>
+
+<sub>Examples show illustrative message-specific fields, not complete wire-format messages; <code>|</code> stands for the SOH delimiter. Standard FIX header and trailer fields are added by the FIX engine. Field requirements and conditional rules must be checked against the applicable FIX 4.2 message definition.</sub>
+
+#### Order workflow
+
+```text
+Client  ⇄  Broker
+Submit:
+  ──▶ 35=D         New Order Single
+  ◀── 35=8         Execution Report: acknowledged, then fills
+Cancel:
+  ──▶ 35=F         Order Cancel Request
+  ◀── 35=8 / 35=9  Execution Report (cancelled) or Order Cancel Reject
+Modify:
+  ──▶ 35=G         Order Cancel/Replace Request
+  ◀── 35=8 / 35=9  Execution Report (replaced) or Order Cancel Reject
+```
+
+#### Key takeaways
+
+<ol><li><code>35=D</code> submits a new order.</li><li><code>35=8</code> reports order status and execution events.</li><li><code>35=F</code> requests cancellation of an existing order.</li><li><code>35=G</code> requests modification of an existing order.</li><li><code>35=9</code> reports rejection of a cancellation or modification request.</li><li><code>ClOrdID</code> identifies a client request; <code>OrigClOrdID</code> references the previous client order request.</li><li>Submitting a request does not guarantee that the requested action has been accepted.</li></ol>
+
+<details><summary>Knowledge check (6)</summary>
+
+- A client wants to submit a new order to buy 100 shares of AAPL. Which message should it send?<br>**Answer:** <code>35=D</code>. New Order Single (<code>35=D</code>).
+- What is the difference between ExecType (150) and OrdStatus (39)?<br>**Answer:** ExecType describes the reported event; OrdStatus describes the current order status.. 150 is the event in this report; 39 is where the order stands now.
+- Which tag references the original client order in an Order Cancel Request?<br>**Answer:** 41. OrigClOrdID (41); 11 is the new ID of the cancel request itself.
+- A client wants to increase an existing order's quantity and change its price. Which message should it use?<br>**Answer:** Order Cancel/Replace Request. Order Cancel/Replace Request (<code>35=G</code>).
+- A broker receives a cancellation request, but the original order has already been filled. Which message can it send to report that the cancellation request was rejected?<br>**Answer:** <code>35=9</code>. Order Cancel Reject (<code>35=9</code>).
+- Does sending an Order Cancel Request mean that the order is cancelled?<br>**Answer:** No, the broker must report the result.. The broker answers with an Execution Report (cancelled) or an Order Cancel Reject.
+
+</details>
+
 ### Module 1 practice: read a message
 
 A second order arrives. Click each field and say what it tells the receiver. Every field you interpret correctly turns green.
@@ -370,9 +537,9 @@ A second order arrives. Click each field and say what it tells the receiver. Eve
 
 ---
 
-## Module 2: Application Messages
+## Module 2: Additional Message Types
 
-The business messages for trading interest, prices and market data.
+Optional: specialised business messages for trading interest, quotes and market data. Not part of the core path.
 
 **By the end you can:**
 
@@ -409,7 +576,7 @@ The business messages for trading interest, prices and market data.
 
 <table><tr><th>Business purpose</th><th>Message</th><th>MsgType</th><th>Lesson</th></tr><tr><td>Announce a completed transaction</td><td>Advertisement</td><td><code>7</code></td><td><a href="#module-2-lesson-2-advertisement-357">2</a></td></tr><tr><td>Communicate trading interest</td><td>Indication of Interest (IOI)</td><td><code>6</code></td><td><a href="#module-2-lesson-3-indication-of-interest-356">3</a></td></tr><tr><td>Send general information</td><td>News</td><td><code>B</code></td><td><a href="#module-2-lesson-4-news-35b">4</a></td></tr><tr><td>Request a price</td><td>Quote Request</td><td><code>R</code></td><td><a href="#module-2-lesson-5-quote-request-35r">5</a></td></tr><tr><td>Provide a price</td><td>Quote</td><td><code>S</code></td><td><a href="#module-2-lesson-6-quote-35s">6</a></td></tr><tr><td>Subscribe to market data</td><td>Market Data Request</td><td><code>V</code></td><td><a href="#module-2-lesson-8-market-data-request-35v">8</a></td></tr><tr><td>Send a full market data view</td><td>Snapshot / Full Refresh</td><td><code>W</code></td><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">9</a></td></tr><tr><td>Send individual market data changes</td><td>Incremental Refresh</td><td><code>X</code></td><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">10</a></td></tr><tr><td>Reject a market data request</td><td>Market Data Request Reject</td><td><code>Y</code></td><td><a href="#module-2-lesson-12-market-data-request-reject-35y">12</a></td></tr></table>
 
-> **Careful:** None of these is an order or an execution: those come in Module 3: Order management (later module).
+> **Careful:** None of these is an order or an execution: those come in <a href="#module-1-lesson-6-common-order-management-messages">Common Order Management Messages</a>.
 
 <details><summary>More detail: Who exchanges application messages?</summary>
 
@@ -614,7 +781,7 @@ Institution  ⇄  Broker
   ◀── 35=S         Quote · QuoteReqID QR001 · QuoteID QUOTE001
 ```
 
-<p>Neither message is an order: if the price suits, the institution sends a New Order Single (Module 3).</p>
+<p>Neither message is an order: if the price suits, the institution sends a New Order Single (<a href="#module-1-lesson-6-common-order-management-messages">Module 1, Lesson 6: Common Order Management Messages</a>).</p>
 
 #### Key takeaways
 
@@ -863,7 +1030,7 @@ Subscriber  ⇄  Market data provider
 Institution  ⇄  Broker
   ──▶ 35=R         Quote Request
   ◀── 35=S         Quote
-  ──▶ 35=D         New Order Single, in a later workflow (Module 3)
+  ──▶ 35=D         New Order Single, in an order workflow
 ```
 
 #### Interest, announcement, price or order?
@@ -890,10 +1057,6 @@ Institution  ⇄  Broker
 ### Module 2 lesson 14: Module Review and Knowledge Check
 
 *The module's six-question knowledge check, a one-line summary of every message, and what comes next.*
-
-#### What comes next: Module 3, Order Management Messages
-
-<p>The next module moves from communicating interest and prices to the actual order lifecycle: New Order Single, Order Cancel Request, Order Cancel/Replace Request, Execution Report, Order Cancel Reject, and order state. The central question: <b>how does an intention to trade become an order, and how does the FIX workflow communicate its progress and outcome?</b></p>
 
 > **Tip:** Then read a real quote in the practice exercise, or look up any tag or MsgType with FIX lookup in the top bar (press <code>/</code>).
 
@@ -969,12 +1132,13 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 28 | IOITransType | Body | Required (in an IOI) | New, Cancel or Replace for an IOI. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 3 |
 | 33 | LinesOfText | Body | Required (in a News message) | The number of Text (58) lines that follow. | Module 2, lesson 4 |
 | 34 | MsgSeqNum | Header | Required | The message's sequence number in the session. | Module 1, lesson 2 |
-| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 4 |
+| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `9` Order Cancel Reject, `A` Logon, `D` New Order Single, `F` Order Cancel Request, `G` Order Cancel/Replace Request, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 4 |
 | 36 | NewSeqNo | Body | Required (in a Sequence Reset) | The sequence number the receiver should expect next. | Module 1, lesson 5 |
 | 37 | OrderID | Body | Required (in an Execution Report) | The broker's ID for the order. | Module 1, lesson 1 |
 | 38 | OrderQty | Body | Conditionally required (in a New Order Single, either OrderQty or CashOrderQty (152) must be present) | The quantity ordered. | Module 1, lesson 2 |
 | 39 | OrdStatus | Body | Required (in an Execution Report) | The order's current status. Values: `0` New, `1` Partially filled, `2` Filled, `4` Canceled, `5` Replaced, `8` Rejected | Module 1, lesson 1 |
 | 40 | OrdType | Body | Required (in a New Order Single) | The order type: market, limit, stop… Values: `1` Market, `2` Limit, `3` Stop, `4` Stop limit | Module 1, lesson 1 |
+| 41 | OrigClOrdID | Body | Required (in a cancel or cancel/replace request) | ClOrdID of the order being cancelled or replaced. | Module 1, lesson 6 |
 | 42 | OrigTime | Body | Optional (in a News message) | When the news item was originally created (UTC). | Module 2, lesson 4 |
 | 43 | PossDupFlag | Header | Conditionally required (when a message is retransmitted) | Y = this message may be a duplicate (it is being resent). Values: `Y` Possible duplicate, `N` Original transmission | Module 1, lesson 5 |
 | 44 | Price | Body | Conditionally required (in a New Order Single, required for limit orders (OrdType 40=2)) | The price per unit (for a limit order). | Module 1, lesson 3 |
@@ -991,6 +1155,7 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 89 | Signature | Trailer | Optional | An electronic signature of the message. | Module 1, lesson 2 |
 | 93 | SignatureLength | Trailer | Optional (required when a Signature (89) is included) | The length of the signature, when one is included. | Module 1, lesson 2 |
 | 98 | EncryptMethod | Body | Required (in a Logon) | Logon body field: the encryption method (0 = none). Values: `0` None | Module 1, lesson 5 |
+| 102 | CxlRejReason | Body | Optional (in an Order Cancel Reject) | Why the cancel or replace request was rejected. Values: `0` Too late to cancel, `1` Unknown order, `2` Broker option, `3` Order already in Pending Cancel or Pending Replace status | Module 1, lesson 6 |
 | 108 | HeartBtInt | Body | Required (in a Logon) | Logon body field: the heartbeat interval in seconds. | Module 1, lesson 5 |
 | 112 | TestReqID | Body | Required (in a Test Request; in a Heartbeat only when it answers a Test Request) | Matches a Heartbeat to the Test Request that triggered it. | Module 1, lesson 5 |
 | 117 | QuoteID | Body | Required (in a Quote) | Unique identifier of a quote. | Module 2, lesson 6 |
@@ -1021,3 +1186,4 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 371 | RefTagID | Body | Optional (in a Reject, when a particular field is at fault) | Tag number of the field that caused the Reject. | Module 1, lesson 5 |
 | 372 | RefMsgType | Body | Optional (in a Reject) | MsgType of the rejected message. | Module 1, lesson 5 |
 | 373 | SessionRejectReason | Body | Optional (in a Reject) | Code for why a message was rejected at session level. Values: `0` Invalid tag number, `1` Required tag missing, `2` Tag not defined for this message type, `3` Undefined tag, `4` Tag specified without a value, `5` Value is incorrect (out of range) for this tag, `6` Incorrect data format for value, `7` Decryption problem, `8` Signature problem, `9` CompID problem, `10` SendingTime accuracy problem, `11` Invalid MsgType | Module 1, lesson 5 |
+| 434 | CxlRejResponseTo | Body | Required (in an Order Cancel Reject) | Which request type is being rejected. Values: `1` Order Cancel Request, `2` Order Cancel/Replace Request | Module 1, lesson 6 |

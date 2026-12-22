@@ -28,6 +28,7 @@ const groupsOf = trackId => Object.values(COURSE_GROUPS).filter(c => c.track ===
 const groupMods = c => (c.modules || []).map(id => COURSE_MODULES[id]).filter(Boolean);
 const groupOfMod = mod => Object.values(COURSE_GROUPS).find(c => (c.modules || []).includes(mod.id));
 const courseHref = c => `#/course/${c.id}`;
+const coreMods = c => groupMods(c).filter(m => !m.optional);
 
 function courseModule(def) {
   COURSE_MODULES[def.id] = def;
@@ -177,6 +178,7 @@ function adminDetail(mod, it) {
   return h("div", { class: "fx-ad" },
     h("div", { class: "fx-ad-col" },
       sec("Definition", fxHtml(mod, "div", "lesson-text", it.def + (it.more ? " " + it.more : ""))),
+      it.situation ? sec("Practical situation", fxHtml(mod, "div", "lesson-text", it.situation)) : null,
       sec(it.tags.length > 1 ? "Important tags" : "Important tag", h("table", { class: "fx-ad-tags" }, h("tr", {}, ["Tag", "Field", "Purpose"].map(x => h("th", {}, x))),
         it.tags.map(([n, purpose]) => h("tr", {}, h("td", { html: fxText(mod, `[[tag:${n}|${n}]]`) }), h("td", {}, (dict[n] || {}).name || ""), h("td", {}, purpose)))))),
     h("div", { class: "fx-ad-col" },
@@ -197,12 +199,12 @@ function mtAccordion(mod, b) {
   b.items.forEach(it => {
     rows[it.v] = h("tr", { class: "fx-acc-row", tabindex: "0", "aria-expanded": "false", onclick: () => toggle(it.v),
       onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(it.v); } } },
-      h("td", {}, h("code", {}, it.v)), h("td", {}, h("b", {}, it.name)), h("td", {}, it.purpose), h("td", { class: "fx-acc-chev", "aria-hidden": "true" }, "›"));
-    details[it.v] = h("tr", { class: "fx-acc-detail", hidden: true }, h("td", { colspan: "4" }, adminDetail(mod, it)));
+      h("td", {}, h("code", {}, it.v)), h("td", {}, h("b", {}, it.name)), h("td", {}, it.purpose), b.direction ? h("td", { class: "fx-acc-dir" }, it.dir) : null, h("td", { class: "fx-acc-chev", "aria-hidden": "true" }, "›"));
+    details[it.v] = h("tr", { class: "fx-acc-detail", hidden: true }, h("td", { colspan: b.direction ? "5" : "4" }, adminDetail(mod, it)));
     body.push(rows[it.v], details[it.v]);
   });
   const wrap = h("div", { class: "fx-mt fx-acc", "data-mts": b.items.map(i => i.v).join(" ") },
-    h("table", { class: "fx-acc-table" }, h("tr", {}, ["MsgType (35)", "Message", "Purpose", ""].map(x => h("th", {}, x))), body),
+    h("table", { class: "fx-acc-table" }, h("tr", {}, ["MsgType (35)", "Message", "Purpose", b.direction ? "Direction" : null, ""].filter(x => x !== null).map(x => h("th", {}, x))), body),
     b.foot ? fxHtml(mod, "div", "fx-acc-foot", b.foot) : null);
   wrap.fxSelect = (v, scroll) => toggle(v, true);
   return wrap;
@@ -270,7 +272,7 @@ const BLOCKS = {
   msgsections: (mod, b) => sectionExplorer(mod, b),
   field: (mod, b) => fieldParts(mod, b),
   flow: (mod, b) => h("div", { class: "fx-flow" }, h("div", { class: "fx-flow-ends" }, h("b", {}, b.left), h("b", {}, b.right)),
-    b.rows.map(([dir, msg, txt]) => h("div", { class: "fx-flow-row " + (dir === "→" ? "out" : "in") }, h("code", {}, msg), h("span", { class: "fx-flow-arrow" }, dir === "→" ? "──────▶" : "◀──────"), h("span", { class: "xs muted" }, txt)))),
+    b.rows.map(r => typeof r === "string" ? h("div", { class: "fx-flow-sep" }, r) : (([dir, msg, txt]) => h("div", { class: "fx-flow-row " + (dir === "→" ? "out" : "in") }, h("code", {}, msg), h("span", { class: "fx-flow-arrow" }, dir === "→" ? "──────▶" : "◀──────"), h("span", { class: "xs muted" }, txt)))(r))),
   msgtypes: (mod, b) => msgTypeExplorer(mod, b),
   mtaccordion: (mod, b) => mtAccordion(mod, b),
   exercise: (mod, b) => h("div", { class: "fx-exercise" }, h("div", { class: "fx-ex-lbl" }, "Try it"), renderCheck(mod, b.ex, () => {})),
@@ -497,14 +499,14 @@ function renderLesson(mod, n, tab = "") {
     prev ? h("a", { class: "btn", href: lessonHref(mod, n - 1) }, `← ${prev.title}`) : h("a", { class: "btn", href: `#/m/${mod.id}` }, `← ${(groupOfMod(mod) || mod).title}`),
     (() => { const later = LESSON_TABS.slice(LESSON_TABS.findIndex(([k]) => k === tab) + 1).find(([k]) => has[k]);
       return later ? h("a", { class: "btn primary", href: lessonHref(mod, n) + "/" + later[0] }, `${later[1]} →`) : null; })() ||
-    (next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →"))));
+    (next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : mod.practice ? h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →") : null)));
   document.getElementById("main").append(h("div", { class: "page fx-page" },
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
       h("div", { class: "fx-lesson-top" },
         h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
         h("div", { class: "fx-lesson-pn" },
           h("a", { class: "btn", href: prev ? lessonHref(mod, n - 1) : `#/m/${mod.id}`, title: prev ? prev.title : (groupOfMod(mod) || mod).title }, "‹ Prev"),
-          h("a", { class: "btn primary", href: next ? lessonHref(mod, n + 1) : `#/m/${mod.id}/practice`, title: next ? next.title : "Practice" }, "Next ›")))),
+          next || mod.practice ? h("a", { class: "btn primary", href: next ? lessonHref(mod, n + 1) : `#/m/${mod.id}/practice`, title: next ? next.title : "Practice" }, "Next ›") : null))),
     h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label, ic]) =>
       h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, icon(ic), label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
     main));
@@ -545,7 +547,7 @@ function renderPractice(mod) {
 }
 /* A course page: its modules, each with its lessons and practice. The modules have no separate overview page. */
 function renderCourse(c, focusModId) {
-  const mods = groupMods(c), all = mods.flatMap(m => m.lessons.map(L => [m, L]));
+  const mods = groupMods(c), all = coreMods(c).flatMap(m => m.lessons.map(L => [m, L]));
   const doneN = all.filter(([m, L]) => lessonDone(m, L)).length, next = all.find(([m, L]) => !lessonDone(m, L)) || all[0];
   const row = (href, n, title, done, pill) => h("a", { class: "fx-crow" + (done ? " done" : ""), href },
     h("span", { class: "fx-crow-n" }, done ? "✓" : n), h("span", { class: "fx-crow-t" }, title), pill ? h("span", { class: "pill" }, pill) : null);
@@ -556,10 +558,11 @@ function renderCourse(c, focusModId) {
       next ? h("div", { class: "fx-course-go" }, h("a", { class: "btn primary", href: lessonHref(next[0], next[1].n) },
         doneN === 0 ? "Start" : doneN === all.length ? "Revisit" : `Continue: ${next[0].code}, Lesson ${next[1].n}`),
         h("span", { class: "muted xs" }, `${doneN} / ${all.length} lessons`), h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${all.length ? 100 * doneN / all.length : 0}%` }))) : null),
-    mods.map(m => h("section", { class: "fx-cmod", id: `mod-${m.id}` },
-      h("div", { class: "fx-cmod-head" }, h("span", { class: "fx-cmod-code" }, m.code), h("h2", {}, m.title), h("span", { class: "muted xs" }, `${modDone(m)} / ${m.lessons.length}`)),
+    mods.map(m => [m.optional && !mods[mods.indexOf(m) - 1]?.optional ? h("div", { class: "fx-copt" }, h("b", {}, "Optional"), h("span", { class: "muted xs" }, "Extra reading outside the core path. Not counted in course progress.")) : null,
+      h("section", { class: "fx-cmod" + (m.optional ? " opt" : ""), id: `mod-${m.id}` },
+      h("div", { class: "fx-cmod-head" }, m.optional ? null : h("span", { class: "fx-cmod-code" }, m.code), h("h2", {}, m.title), h("span", { class: "muted xs" }, `${modDone(m)} / ${m.lessons.length}`)),
       h("div", { class: "fx-clist" }, m.lessons.map(L => row(lessonHref(m, L.n), L.n, L.title, lessonDone(m, L), L.check ? `${L.check.length}Q` : null)),
-        m.practice ? row(`#/m/${m.id}/practice`, "★", "Practice: read a message", Object.keys(Progress.get(m.id, "practice")).length, null) : null)))));
+        m.practice ? row(`#/m/${m.id}/practice`, "★", "Practice: read a message", Object.keys(Progress.get(m.id, "practice")).length, null) : null))])));
   const f = focusModId && document.getElementById(`mod-${focusModId}`);
   if (f) f.scrollIntoView({ block: "start" });
 }
@@ -707,10 +710,10 @@ document.addEventListener("keydown", e => {
       const items = [
         ...mod.lessons.map(L => ({ L, el: sbItem({ href: lessonHref(mod, L.n), name: `${L.n}. ${L.title}`, mono: false, desc: "", status: lessonStatus(mod, L), active: a(L.n), pill: L.check ? `${L.check.length}Q` : null }) }))
           .filter(x => !q || `${x.L.title} ${x.L.summary}`.toLowerCase().includes(q)).map(x => x.el),
-        sbItem({ href: `#/m/${mod.id}/practice`, name: "Practice: read a message", mono: false, desc: "", status: Object.keys(Progress.get(mod.id, "practice")).length ? "done" : "none", active: a("practice") }),
-      ];
+        mod.practice ? sbItem({ href: `#/m/${mod.id}/practice`, name: "Practice: read a message", mono: false, desc: "", status: Object.keys(Progress.get(mod.id, "practice")).length ? "done" : "none", active: a("practice") }) : null,
+      ].filter(Boolean);
       return sbGroup(`${track.id}:mod:${mod.id}`, mod.title, `${modDone(mod)}/${mod.lessons.length}`, items,
-        { badge: mod.code.replace("Module ", "M"), active: (activeId || "").startsWith(`m:${mod.id}/`), force: !!q });
+        { badge: mod.optional ? "OPT" : mod.code.replace("Module ", "M"), active: (activeId || "").startsWith(`m:${mod.id}/`), force: !!q });
     };
     const courses = groupsOf(track.id), grouped = new Set(courses.flatMap(c => c.modules || []));
     courses.filter(c => !c.soon).forEach(c => {
@@ -730,9 +733,9 @@ document.addEventListener("keydown", e => {
     if (!courses.length) return theory;
     const card = c => {
       if (c.soon) return h("div", { class: "fx-course-card soon" }, h("div", { class: "fx-cc-top" }, h("span", { class: "badge" }, "Coming soon")), h("h2", {}, c.title), h("p", { class: "muted" }, c.summary));
-      const mods = groupMods(c), total = mods.reduce((n, m) => n + m.lessons.length, 0), done = mods.reduce((n, m) => n + modDone(m), 0);
+      const mods = coreMods(c), total = mods.reduce((n, m) => n + m.lessons.length, 0), done = mods.reduce((n, m) => n + modDone(m), 0);
       return h("a", { class: "fx-course-card", href: courseHref(c) },
-        h("div", { class: "fx-cc-top" }, c.spec ? h("span", { class: "badge" }, c.spec) : null, h("span", { class: "muted xs" }, `${mods.length} modules · ${total} lessons`)),
+        h("div", { class: "fx-cc-top" }, c.spec ? h("span", { class: "badge" }, c.spec) : null, h("span", { class: "muted xs" }, `${mods.length > 1 ? mods.length + " modules · " : ""}${total} lessons`)),
         h("h2", {}, c.title), h("p", { class: "muted" }, c.summary),
         h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${total ? 100 * done / total : 0}%` })));
     };
