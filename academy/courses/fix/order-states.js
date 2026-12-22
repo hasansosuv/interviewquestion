@@ -99,18 +99,6 @@ const ORDER_SM = {
     { id: "reject", label: "Reject", tr: ["e_rej", "n_rej"] },
   ],
 
-  scenarios: [
-    { id: "nf", title: "New → Filled", steps: [["e_new"], ["n_fill"]] },
-    { id: "npf", title: "New → Partially Filled → Filled", steps: [["e_new"], ["n_pf", 40], ["p_fill"]] },
-    { id: "npc", title: "New → Partially Filled → Canceled", steps: [["e_new"], ["n_pf", 40], ["p_can"]] },
-    { id: "nr", title: "New → Rejected", steps: [["e_new"], ["n_rej"]],
-      note: "An order can also be rejected on entry, before it is ever New." },
-    { id: "ioc", title: "IOC or FOK: nothing executable", steps: [["e_ioc"]],
-      note: "IOC (Immediate or Cancel) executes what it can at once and cancels the rest; FOK (Fill or Kill) executes completely or not at all. Here nothing can execute, so the order is cancelled on entry." },
-    { id: "fok", title: "FOK: fully executable", steps: [["e_fill"]],
-      note: "A FOK order that can execute completely is filled on entry. How a venue reports an IOC that is only partly executed is venue-specific." },
-  ],
-
   /* WorkingIndicator (636): a separate diagram inside OrdStatus = New. */
   working: {
     nodes: [

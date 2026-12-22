@@ -437,9 +437,10 @@ function route() {
 }
 /* Collapsible sections, everywhere: every <details> in #main gets a "Collapse" button at its bottom (so you don't scroll
    back up after reading), and a page with 2+ of them gets an "Expand all / Collapse all" bar before the first one.
-   Runs on every render through a MutationObserver, so new pages and topics get it automatically. */
+   Runs on every render through a MutationObserver, so new pages and topics get it automatically.
+   Widgets that manage their own <details> opt out with a data-noenh attribute on a container. */
 function enhanceCollapsibles(root) {
-  const all = [...root.querySelectorAll("details")];
+  const all = [...root.querySelectorAll("details")].filter(d => !d.closest("[data-noenh]"));
   all.forEach(d => {
     if (d.dataset.enh) return;
     d.dataset.enh = "1";
@@ -449,7 +450,7 @@ function enhanceCollapsibles(root) {
       onclick: () => { d.open = false; if (sum.getBoundingClientRect().top < 0) sum.scrollIntoView({ block: "start" }); } }, "\u25B4 Collapse"));
   });
   if (all.length >= 2 && !root.querySelector(".collapse-bar")) {
-    const setAll = v => root.querySelectorAll("details").forEach(x => { x.open = v; });
+    const setAll = v => root.querySelectorAll("details").forEach(x => { if (!x.closest("[data-noenh]")) x.open = v; });
     all[0].before(h("div", { class: "collapse-bar" },
       h("button", { type: "button", onclick: () => setAll(true) }, "\u25BE Expand all"),
       h("button", { type: "button", onclick: () => setAll(false) }, "\u25B4 Collapse all")));

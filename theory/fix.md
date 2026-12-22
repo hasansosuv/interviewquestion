@@ -1118,11 +1118,926 @@ The states an order moves through and how each change is reported in an Executio
 
 ### Module 1 lesson 1: Order State Machine
 
-*Order states, the events that move an order between them, and the Execution Report fields that report each change.*
+*ExecType and OrdStatus, order status precedence, the transition matrix, the FIX scenarios message by message, and exchange workflows.*
 
-<p>An order moves through a small set of states. Each change is reported to the client in an Execution Report (<code>35=8</code>): the state is in OrdStatus (39) and the event in ExecType (150). The diagram follows the FIX Protocol exchange state diagram; which transitions a venue supports, and some of the reporting details, are set by each venue.</p>
+<p>Every change to an order is reported in an Execution Report (<code>35=8</code>). The five views follow the FIX Trading Community's <i>Order State Changes</i> document: the fields that carry the state, the precedence rule, the transition matrix, the scenarios message by message, and the shorter workflows exchanges use.</p>
 
-*Interactive in the academy: state diagram (select states and transitions), simulator and scenario walkthroughs. Source: FIX Protocol Ltd, Order State Change Diagrams for Exchanges.*
+*Interactive in the academy: five connected views. Source: FIX Trading Community, FIX Application Layer – Order State Changes (FIX Latest, EP284, November 2023), CC BY-ND 4.0. Italic rows are alternative outcomes.*
+
+#### 1 · Fundamentals
+
+- **ExecType (150):** conveys the reason for the ExecutionReport(35=8) message to have been sent.
+- **OrdStatus (39):** conveys the current status of an order, i.e. after the event causing the message to be sent.
+
+| Tag | Field | Meaning |
+|---|---|---|
+| 38 | OrderQty | total executable quantity |
+| 14 | CumQty | executed quantity |
+| 32 | LastQty | quantity of last execution |
+| 151 | LeavesQty | quantity remaining for execution |
+
+**LeavesQty = OrderQty − CumQty** while the order can still execute; 0 once it is Canceled, Done for Day, Expired or Rejected.
+
+The tables use FIX Latest values: an execution is ExecType Trade (150=F); FIX 4.2 uses 150=1 or 150=2.
+
+#### 2 · Precedence
+
+> An order can be in more than one state since the owner was last informed. If an order simultaneously exists in more than one order state, the value with highest precedence is the value that is reported in OrdStatus(39).
+
+| Precedence | OrdStatus | Description |
+|---|---|---|
+| 11 | Pending Cancel (`39=6`) | Order with a pending cancel request, used to confirm receipt of an OrderCancelRequest(35=F) message. DOES NOT INDICATE THAT THE ORDER HAS BEEN CANCELED. |
+| 10 | Pending Replace (`39=E`) | Order with a pending replacement request, used to confirm receipt of an OrderCancelReplaceRequest(35=G) message. DOES NOT INDICATE THAT THE ORDER HAS BEEN REPLACED. |
+| 9 | Done for Day (`39=3`) | Order not, or partially, filled; no further executions forthcoming for the trading day |
+| 8 | Calculated (`39=B`) | Order has been completed for the day (either filled or done for day). Commission or currency settlement details have been calculated and reported in this execution message |
+| 7 | Filled (`39=2`) | Order completely filled, no remaining quantity |
+| 6 | Stopped (`39=7`) | Order has been stopped at the exchange. Used when guaranteeing or protecting a price and quantity |
+| 5 | Suspended (`39=9`) | Order has been placed in suspended state at the request of the client. |
+| 4 | Canceled (`39=4`) | Canceled order with or without executions |
+| 4 | Expired (`39=C`) | Order has been canceled in broker's system due to TimeInForce(59) instructions. The only exceptions are Fill or Kill and Immediate or Cancel orders that have Canceled as terminal order state. |
+| 3 | Partially Filled (`39=1`) | Outstanding order with executions and remaining quantity |
+| 2 | New (`39=0`) | Outstanding order with no executions |
+| 2 | Rejected (`39=8`) | Order has been rejected by sell-side (broker, exchange, ECN). NOTE: An order can be rejected subsequent to order acknowledgment, i.e. an order can pass from New to Rejected status. |
+| 2 | Pending New (`39=A`) | Order has been received by sell-side's (broker, exchange, ECN) system but not yet accepted for execution. An execution message with this status will only be sent in response to a OrderStatusRequest(35=H) message. |
+| 1 | Accepted for bidding (`39=D`) | Order has been received and is being evaluated for pricing. It is anticipated that this status will only be used with the BidType(394) = 2 (Disclosed style) List Order Trading model. |
+
+The matrix on page 10 of the source labels Partially Filled (4) and Canceled (5) with different numbers from this chapter 2 table (3 and 4). This lesson uses the chapter 2 table.
+
+#### 3 · Transition matrix
+
+> Absence of a scenario should not necessarily be interpreted as meaning that the state transition is not allowed.
+
+| From \ To | New | Partially Filled | Filled | Done for Day | Pending Cancel | Pending Replace | Canceled | Rejected | Stopped |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Pending New | ● |  |  |  |  |  |  | ● |  |
+| New | ● | ● | ● | ● | ● | ● |  | ● | ● |
+| Partially Filled |  | ● | ● | ● | ● | ● | ● |  |  |
+| Filled |  | ● | ● |  |  | ● |  |  |  |
+| Done for Day |  | ● |  |  |  |  |  |  |  |
+| Pending Cancel | ● | ● | ● |  | ● |  | ● |  |  |
+| Pending Replace | ● | ● | ● |  |  | ● | ● |  |  |
+| Canceled |  |  |  |  |  |  |  |  |  |
+| Rejected |  |  |  |  |  |  |  |  |  |
+| Stopped |  | ● |  |  |  |  |  |  |  |
+
+#### 4 · Scenarios
+
+**A · Vanilla** (Order executions (aka Vanilla))
+
+<details><summary><b>A.1.a</b> Filled order</summary>
+
+An order is acknowledged and filled in three executions.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sales person* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| *3* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by trader/exchange* |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | Execution of 1000 |
+| 5 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 7000 | Execution of 7000 |
+
+</details>
+
+<details><summary><b>A.1.b</b> Part-filled day order, done for day</summary>
+
+A day order part-fills, then is reported Done for Day.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | Execution of 1000 |
+| 5 |  | Execution(X) | Done for Day | Done for Day | 10000 | 3000 | 0 | 0 | Assuming day order. See other examples which cover GT orders |
+
+</details>
+
+**B · Cancel** (Order cancellations)
+
+<details><summary><b>B.1.a</b> Cancel request issued for a zero-filled order</summary>
+
+The client cancels an order before anything executes.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |
+| *4* |  | *Cancel Reject(Y,X)* |  | *New* |  |  |  |  | *If rejected by salesperson* |
+| 4 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 0 | 10000 | 0 | Acknowledge the cancel request |
+| *5* |  | *Cancel Reject(Y,X)* |  | *New* |  |  |  |  | *If rejected by trader/exchange* |
+| 5 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 0 | 0 | 0 | Confirm that order has been canceled |
+
+</details>
+
+<details><summary><b>B.1.b</b> Cancel request issued for a part-filled order – executions occur whilst cancel request is active</summary>
+
+Executions continue while the cancel is pending; the rest is then canceled.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution for 2000 |
+| 4 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 5000 | 5000 | 3000 | Execution for 3000. This execution passes the cancel request on the connection |
+| *5* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected* |
+| 5 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 5000 | 5000 | 0 | 'Pending cancel' order status takes precedence over 'partially filled' order status |
+| 6 |  | Execution(X) | Trade | Pending Cancel | 10000 | 6000 | 4000 | 1000 | Execution for 1000 whilst order is pending cancel – 'pending cancel' order status takes precedence over 'partially filled' order status. |
+| *7* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected* |
+| 7 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 6000 | 0 | 0 | 'Canceled' order status takes precedence over 'partially filled' order status |
+
+</details>
+
+<details><summary><b>B.1.c</b> Cancel request issued for an order that becomes filled before cancel request can be accepted</summary>
+
+The order fills while the cancel is pending, so the cancel is rejected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution for 2000 |
+| 4 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 5000 | 5000 | 3000 | Execution for 3000. This execution passes the cancel request on the connection |
+| *5* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected* |
+| 5 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 5000 | 5000 | 0 | 'Pending cancel' order status takes precedence over 'partially filled' order status |
+| 6 |  | Execution(X) | Trade | Pending Cancel | 10000 | 10000 | 0 | 5000 | Execution for 5000 whilst order is pending cancel. 'Pending cancel' order status takes precedence over 'filled' order status |
+| 7 |  | Cancel Reject(Y,X) |  | Filled |  |  |  |  | Cancel request rejected – CxlRejectReason = 0 (too late to cancel) |
+
+</details>
+
+<details><summary><b>B.1.d</b> Cancel request issued for an order that has not yet been acknowledged</summary>
+
+The client cancels before the order is acknowledged.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  | Order sender immediately wishes to cancel the order |
+| 3 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 0 | 10000 | 0 | OrigClOrd set to X even though X has not yet been 'accepted'. |
+| 4 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | Order accepted before cancel request is processed. |
+| 5 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 0 | 0 | 0 | Order canceled. |
+| 6 | New Order(A) |  |  |  | 5000 |  |  |  |  |
+| 7 | Cancel Request(B,A) |  |  |  | 5000 |  |  |  | Order sender immediately wishes to cancel the order |
+| 8 |  | Execution(B,A) | Pending Cancel | Pending Cancel | 5000 | 0 | 5000 | 0 | OrigClOrd set to A even though A has not yet been 'accepted'. |
+| 9 |  | Execution(B,A) | Canceled | Canceled | 5000 | 0 | 0 | 0 | Order canceled before it is accepted. Note OrigClOrdID set to A even though A has not yet been accepted |
+
+</details>
+
+<details><summary><b>B.1.e</b> Cancel request issued for an order that has not yet been acknowledged – the acknowledgment and the cancel request 'cross'</summary>
+
+The acknowledgment and the cancel request cross on the connection.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  | Order sender immediately wishes to cancel the order |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | This message crosses the cancel request |
+| 3 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 0 | 10000 | 0 |  |
+| 4 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 0 | 0 | 0 | Order canceled. |
+
+</details>
+
+<details><summary><b>B.1.f</b> Cancel request issued for an unknown order</summary>
+
+A cancel request refers to an order the sell-side does not know.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Cancel Reject(Y,X) |  | Rejected |  |  |  |  | Cancel request rejected with reject reason of "Unknown Order", OrdStatus is "Rejected" and OrderID is "NONE" |
+
+> **Note** It is important to note that rejecting a cancel request for an unknown OrigClOrdID(41) does not cause the sell-side to consume the OrigClOrdID(41) used in the OrderCancelReplaceRequest(35=G).
+
+</details>
+
+**C · Cancel/Replace quantity changes** (Order modifications)
+
+<details><summary><b>C.1.a</b> Zero-filled order, cancel/replace request issued to increase order qty</summary>
+
+A replace request raises the quantity of an unfilled order.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | Replace Request(Y,X) |  |  |  | 11000 |  |  |  | Request to increase order qty to 11000 |
+| *4* |  | *Cancel Reject(Y,X)* |  | *New* |  |  |  |  | *If request is rejected by salesperson* |
+| 4 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 0 | 10000 | 0 | Acknowledge the Replace request |
+| *5* |  | *Cancel Reject(Y,X)* |  | *New* |  |  |  |  | *If rejected by trader/exchange* |
+| 5 |  | Execution(Y,X) | Replaced | New | 11000 | 0 | 11000 | 0 | Confirm order has been replaced |
+| 6 |  | Execution(Y) | Trade | Partially Filled | 11000 | 1000 | 10000 | 1000 | Execution for 1000. Use Y as the new ClOrdID. |
+| 7 |  | Execution(Y) | Trade | Partially Filled | 11000 | 3000 | 8000 | 2000 | Execution for 2000 |
+
+</details>
+
+<details><summary><b>C.1.b</b> Part-filled order, followed by cancel/replace request to increase order qty, execution occurs whilst order is pending replace</summary>
+
+A fill arrives while a quantity increase is pending.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 12000 |  |  |  | Request increase in order quantity to 12000 |
+| *5* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected* |
+| 5 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | 'Pending replace' order status takes precedence over 'partially filled' order status |
+| 6 |  | Execution(X) | Trade | Pending Replace | 10000 | 1100 | 8900 | 100 | Execution for 100 before cancel/replace request is dealt with |
+| *7* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected* |
+| 7 |  | Execution(Y,X) | Replaced | Partially Filled | 12000 | 1100 | 10900 | 0 | Confirm replace has been accepted |
+| 8 |  | Execution(Y) | Trade | Filled | 12000 | 12000 | 0 | 10900 | Execution for 10900 |
+
+</details>
+
+<details><summary><b>C.1.c</b> Filled order, followed by cancel/replace request to increase order quantity</summary>
+
+A filled order is reopened by increasing its quantity.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 10000 | Execution for 10000 |
+| 4 | Replace Request(Y,X) |  |  |  | 12000 |  |  |  | Request increase in order quantity to 12000 |
+| *5* |  | *Cancel Reject(Y,X)* |  | *Filled* |  |  |  |  | *If request is rejected* |
+| 5 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 10000 | 0 | 0 | 'Pending replace' order status takes precedence over 'partially filled' order status |
+| *6* |  | *Cancel Reject(Y,X)* |  | *Filled* |  |  |  |  | *If request is rejected* |
+| 6 |  | Execution(Y,X) | Replaced | Partially Filled | 12000 | 10000 | 2000 | 0 | Confirm order has been replaced |
+| 7 |  | Execution(Y) | Trade | Filled | 12000 | 12000 | 0 | 2000 | Execution for 2000 |
+
+</details>
+
+<details><summary><b>C.2.a</b> Cancel/replace request (not for quantity change) is rejected as a fill has occurred</summary>
+
+A price amendment is rejected because the order filled first.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 10000 |  |  |  | Assume in this scenario that client does not wish to increase qty (e.g. client wants to amend limit price) |
+| 4 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 9000 | Execution for 9000 – the replace request message and this execution report pass each other on the connection |
+| 5 |  | Cancel Reject(Y,X) |  | Filled |  |  |  |  | CxlRejectReason = 0 (too late to cancel) |
+
+</details>
+
+<details><summary><b>C.3.a</b> Cancel/replace request sent whilst execution is being reported – the requested order qty exceeds the cum qty. Order is replaced then filled</summary>
+
+A decrease is accepted because the new quantity exceeds CumQty.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request a decrease order quantity to 8000 (leaving 7000 open) |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 1500 | 8500 | 500 | Execution for 500 sent. Replace request and this execution report pass each other on the connection |
+| *5* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected by salesperson* |
+| 5 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1500 | 8500 | 0 | 'Pending replace' order status takes precedence over 'partially filled' order status |
+| 6 |  | Execution(X) | Trade | Pending Replace | 10000 | 1600 | 8400 | 100 | Execution for 100 occurs before cancel/replace request is accepted |
+| *7* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected by trader/exchange* |
+| 7 |  | Execution(Y,X) | Replaced | Partially Filled | 8000 | 1600 | 6400 | 0 | Replace is accepted as requested order qty exceeds cum qty |
+| 8 |  | Execution(Y) | Trade | Filled | 8000 | 8000 | 0 | 6400 | Execution for 6400. |
+
+</details>
+
+<details><summary><b>C.3.b</b> Cancel/replace request sent whilst execution is being reported – the requested order qty equals the cum qty – order qty is amended to cum qty</summary>
+
+The new quantity equals CumQty, so the replaced order is Filled.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | Replace Request(Y,X) |  |  |  | 7000 |  |  |  | Client wishes to amend order qty to 7000 |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 7000 | 3000 | 7000 | Execution for 7000 - the replace message and this execution report pass each other on the connection |
+| 4 |  | Execution(Y,X) | Replaced | Filled | 7000 | 7000 | 0 | 0 | The replace request is interpreted as requiring the balance of the order to be canceled – the 'filled' order status takes precedence over 'canceled'. |
+
+</details>
+
+<details><summary><b>C.3.c</b> Cancel/replace request sent whilst execution is being reported – the requested order qty is below cum qty – order qty is amended to cum qty</summary>
+
+The new quantity is below CumQty, so OrderQty is set to CumQty.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | Replace Request(Y,X) |  |  |  | 7000 |  |  |  | Client wishes to amend order qty to 7000 |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 8000 | 2000 | 8000 | Execution for 8000 - the replace message and this execution report pass each other on the connection |
+| 4 |  | Execution(Y,X) | Replaced | Filled | 8000 | 8000 | 0 | 0 | The replace request is interpreted as requiring the balance of the order to be canceled – the 'filled' order status takes precedence over 'canceled'. |
+
+</details>
+
+**D · Cancel/Replace sequencing and chaining** (Order sequencing and chaining)
+
+<details><summary><b>D.1.a</b> One cancel/replace request is issued which is accepted – another one is issued which is also accepted</summary>
+
+Two replace requests, one after the other, are both accepted.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | 'Pending replace' order status takes precedence over 'partially filled' order status |
+| 6 |  | Execution(X) | Trade | Pending Replace | 10000 | 1500 | 8500 | 500 | Execution for 500 |
+| 7 |  | Execution(Y,X) | Replaced | Partially Filled | 8000 | 1500 | 6500 | 0 |  |
+| 8 |  | Execution(Y) | Trade | Partially Filled | 8000 | 3500 | 4500 | 2000 | Execution for 2000 |
+| 9 | Replace Request(Z,Y) |  |  |  | 6000 |  |  |  | Request decrease in order quantity to 6000, leaving 2500 open |
+| 10 |  | Execution(Z,Y) | Pending Replace | Pending Replace | 8000 | 3500 | 4500 | 0 |  |
+| 11 |  | Execution(Y) | Trade | Pending Replace | 8000 | 4000 | 4000 | 500 | Execution for 500 |
+| 12 |  | Execution(Z,Y) | Replaced | Partially Filled | 6000 | 4000 | 2000 | 0 |  |
+| 13 |  | Execution(Z) | Trade | Filled | 6000 | 6000 | 0 | 2000 | Execution for 2000 |
+
+</details>
+
+<details><summary><b>D.1.b</b> One cancel/replace request is issued which is rejected before order becomes pending replace – then another one is issued which is accepted</summary>
+
+The first replace is rejected at once; the second is accepted.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 |  | Cancel Reject(Y,X) |  | Partially Filled |  |  |  |  | Request is rejected |
+| 6 |  | Execution(X) | Trade | Partially Filled | 10000 | 1500 | 8500 | 500 | Execution for 500 |
+| 7 |  | Execution(X) | Trade | Partially Filled | 10000 | 3500 | 6500 | 2000 | Execution for 2000 |
+| 8 | Replace Request(Z,X) |  |  |  | 6000 |  |  |  | Request decrease in order quantity to 6000, leaving 2500 open. Note that OrigClOrdID = X , as this is the last non rejected ClOrdID |
+| 9 |  | Execution(Z,X) | Pending Replace | Pending Replace | 10000 | 3500 | 6500 | 0 | Note that OrigClOrdID = X |
+| 10 |  | Execution(Z,X) | Replaced | Partially Filled | 6000 | 3500 | 2500 | 0 | Note that OrigClOrdID = X |
+| 11 |  | Execution(Z) | Trade | Partially Filled | 6000 | 5000 | 1000 | 1500 | Execution for 1500 |
+
+</details>
+
+<details><summary><b>D.1.c</b> One cancel/replace request is issued which is rejected after it is in pending replace – then another one is issued which is accepted</summary>
+
+The first replace is rejected after Pending Replace; the second is accepted.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 |  |
+| 6 |  | Execution(X) | Trade | Pending Replace | 10000 | 1500 | 8500 | 500 | Execution for 500. 'Pending replace' order status takes precedence over 'partially filled' order status |
+| 7 |  | Cancel Reject(Y,X) |  | Partially Filled |  |  |  |  | Request is rejected (e.g. by trader/exchange) |
+| 8 |  | Execution(X) | Trade | Partially Filled | 10000 | 3500 | 6500 | 2000 | Execution for 2000 |
+| 9 | Replace Request(Z,X) |  |  |  | 6000 |  |  |  | Request decrease in order quantity to 6000, leaving 2500 open. Note that OrigClOrdID = X as this is the last non rejected ClOrdID |
+| 10 |  | Execution(Z,X) | Pending Replace | Pending Replace | 10000 | 3500 | 6500 | 0 |  |
+| *11* |  | *Cancel Reject(Z,X)* |  | *Partially Filled* |  |  |  |  | *If request is rejected (e.g. by trader/exchange)* |
+| 11 |  | Execution(Z,X) | Replaced | Partially Filled | 6000 | 3500 | 2500 | 0 |  |
+| 12 |  | Execution(Z) | Trade | Partially Filled | 6000 | 5000 | 1000 | 1500 | Execution for 1500 |
+
+</details>
+
+<details><summary><b>D.2.a</b> One cancel/replace request is issued followed immediately by another – broker processes sequentially</summary>
+
+Two replace requests in a row; the broker handles them one at a time.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 | Replace Request(Z,Y) |  |  |  | 7000 |  |  |  | Request decrease in order quantity to 7000, leaving 6000 open. Note OrigClOrdID set to last non rejected ClOrdID i.e. Y (on an 'optimistic' basis) |
+| 6 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | Broker processes Replace (Y,X) first |
+| 7 |  | Execution(Y,X) | Replaced | Partially Filled | 8000 | 1000 | 7000 | 0 | Broker processes Replace (Y,X) first |
+| 8 |  | Execution(Z,Y) | Pending Replace | Pending Replace | 8000 | 1000 | 7000 | 0 | Broker then processes Replace (Z,Y). Note OrigClOrdID set to last accepted ClOrdID i.e. Y |
+| 9 |  | Execution(Z,Y) | Replaced | Partially Filled | 7000 | 1000 | 6000 | 0 | Broker then processes Replace (Z,Y) |
+| 10 |  | Execution(Z) | Trade | Filled | 7000 | 7000 | 0 | 6000 | Execution for 6000 |
+
+</details>
+
+<details><summary><b>D.2.b</b> One cancel/replace request is issued followed immediately by another – broker processes pending replaces before replaces</summary>
+
+Two replace requests in a row; both are acknowledged before either is replaced.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 | Replace Request(Z,Y) |  |  |  | 7000 |  |  |  | Request decrease in order quantity to 7000, leaving 6000 open. Note OrigClOrdID set to last non rejected ClOrdID i.e. Y |
+| 6 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | Broker processes Replace (Y,X) first |
+| 7 |  | Execution(Z,X) | Pending Replace | Pending Replace | 8000 | 1000 | 7000 | 0 | Broker then processes Replace (Z,Y). Note OrigClOrdID set to last accepted ClOrdID i.e. X |
+| 8 |  | Execution(Y,X) | Replaced | Pending Replace | 8000 | 1000 | 7000 | 0 | Broker processes Replace (Y,X) first Note OrigClOrdID set to last accepted ClOrdID i.e. X. OrdStatus of Pending Replace takes precedence over Partially Filled |
+| 9 |  | Execution(Z,Y) | Replaced | Partially Filled | 7000 | 1000 | 6000 | 0 | Broker then processes Replace (Z,Y) Note OrigClOrdID set to last accepted ClOrdID i.e. Y |
+| 10 |  | Execution(Z) | Trade | Filled | 7000 | 7000 | 0 | 6000 | Execution for 6000 |
+
+</details>
+
+<details><summary><b>D.2.c</b> One cancel/replace request is issued followed immediately by another – both are rejected</summary>
+
+Two replace requests in a row; both are rejected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 | Replace Request(Z,Y) |  |  |  | 7000 |  |  |  | Request decrease in order quantity to 7000, leaving 6000 open. Note OrigClOrdID set to last non rejected ClOrdID i.e. Y |
+| 6 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | Broker processes Replace (Y,X) first |
+| 7 |  | Cancel Reject(Y,X) |  | Partially Filled |  |  |  |  | Broker rejects first replace request Note OrigClOrdID set to last accepted ClOrdID i.e. X |
+| 8 |  | Execution(Z,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 | Broker then processes Replace (Z,Y). Note OrigClOrdID set to last accepted ClOrdID i.e. X |
+| 9 |  | Cancel Reject(Z,X) |  | Partially Filled |  |  |  |  | Broker then rejects second replace request Note OrigClOrdID set to last accepted ClOrdID i.e. X |
+| 10 |  | Execution(X) | Trade | Partially Filled | 10000 | 7000 | 3000 | 6000 | Execution for 6000 |
+
+</details>
+
+<details><summary><b>D.2.d</b> One cancel/replace request is issued followed immediately by another – broker rejects the second as order is pending replace</summary>
+
+The second replace is rejected because the first is still pending.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Replace Request(Y,X) |  |  |  | 8000 |  |  |  | Request decrease in order quantity to 8000, leaving 7000 open |
+| 5 | Replace Request(Z,Y) |  |  |  | 7000 |  |  |  | Request decrease in order quantity to 7000, leaving 6000 open Note OrigClOrdID set to last non rejected ClOrdID i.e. Y |
+| 6 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 1000 | 9000 | 0 |  |
+| 7 |  | Cancel Reject(Z,X) |  | Pending Replace |  |  |  |  | Rejected because broker does not support processing of order cancel replace request whilst order is pending cancel. CxlRejReason = 'Order already in pending cancel or pending replace status' OrigClOrdID set to last accepted ClOrdID i.e. X |
+| 8 |  | Execution(Y,X) | Replaced | Partially Filled | 8000 | 1000 | 7000 | 0 |  |
+| 9 |  | Execution(Y) | Trade | Partially Filled | 8000 | 3000 | 5000 | 2000 | Execution for 2000 |
+
+> **Note** This matrix illustrates the case where the broker/order receiver does not support multiple outstanding order cancel or order cancel/replace requests.
+
+</details>
+
+**E · Unsolicited/Reinstatement** (Order restatements)
+
+<details><summary><b>E.1.a</b> Telephoned order</summary>
+
+An order phoned to the broker is reported electronically.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 |  |  |  |  |  |  |  |  | Order for 10000 phoned to broker |
+| 2 |  | Execution | New | New | 10000 | 0 | 0 | 0 | Confirm that the broker has accepted the order – note that broker does not need to capture a ClOrdID |
+| 3 |  | Execution | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 4 |  | Execution | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | Execution of 1000 |
+| 5 |  | Execution | Trade | Filled | 10000 | 10000 | 0 | 7000 | Execution of 7000 |
+
+</details>
+
+<details><summary><b>E.1.b</b> Unsolicited cancel of a part-filled order</summary>
+
+The broker cancels a part-filled order after a verbal agreement.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 |  |  |  |  |  |  |  |  | Broker verbally agrees to cancel order |
+| 5 |  | Execution(X) | Canceled | Canceled | 10000 | 1000 | 0 | 0 | Broker signifies that order has been canceled - ExecRestatementReason = Verbal change |
+
+> **Note** This scenario might occur if the buy-side has not implemented order cancel requests or alternatively there is an electronic communication problem at the point that the buy-side wishes to send a cancel request.
+
+</details>
+
+<details><summary><b>E.1.c</b> Unsolicited replacement of a part-filled order</summary>
+
+The broker restates the order quantity after a verbal agreement.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  |  |  |  |  |  |  |  | Broker verbally agrees to increase order quantity to 11000 |
+| 4 |  | Execution(X) | Restated | New | 11000 | 0 | 11000 | 0 | Broker signifies that order has been replaced ExecRestatementReason = Verbal |
+| 5 |  | Execution(X) | Trade | Partially Filled | 11000 | 1000 | 10000 | 1000 | Execution for 1000 |
+| 6 |  |  |  |  |  |  |  |  | Broker verbally agrees to increase order quantity to 12000 |
+| 7 |  | Execution(X) | Restated | Partially Filled | 12000 | 1000 | 11000 | 0 | Broker signifies that order has been replaced ExecRestatementReason = Verbal change |
+
+> **Note** This scenario might occur if the buy-side has not implemented order cancel/replace requests or alternatively there is an electronic communication problem at the point that the buy-side wishes to send a cancel replace request.
+
+</details>
+
+<details><summary><b>E.1.d</b> Unsolicited reduction of order quantity by sell side (e.g. for US ECNs to communicate Nasdaq SelectNet declines)</summary>
+
+The sell-side reduces the order quantity on its own.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Restated | New | 9000 | 0 | 9000 | 0 | ExecRestatementReason="Partial Decline of OrderQty" |
+| 4 |  | Execution(X) | Trade | Filled | 9000 | 9000 | 0 | 9000 |  |
+
+</details>
+
+<details><summary><b>E.1.e</b> Unsolicited cancel of a 'cancel if not best' order</summary>
+
+A 'cancel if not best' order is canceled when the market moves.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | Price | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 | 56 |  |  |  | ExecInst = Z ( Cancel if Not Best) |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *56* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN) (e.g. if the order book is at 56.1-57.1 prior to this order)* |
+| 2 |  | Execution(X) | New | New | 10000 | 56 | 0 | 10000 | 0 | Order accepted as order book was 55.9-56.9 prior to this order. Order book is now 56.0-56.9 |
+| 3 |  | Execution(X) | Canceled | Canceled | 10000 | 56 | 0 | 0 | 0 | Order book moves to 56.1-57.0. Order is no longer best bid/offer so is canceled with ExecRestatementReason ="Canceled, Not Best" |
+
+</details>
+
+<details><summary><b>E.1.f</b> Order is sent to exchange, held waiting for activation and then activated</summary>
+
+A stop order waits off the book, is activated, then fills.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Entry of a stop (OrdType = 3), stop limit (OrdType = 4), At the Close (TimeInForce = 7), etc, order. E.g. an order that is held off the book waiting for activation subject to specified conditions. |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by trader / exchange* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | Trader / exchange acknowledge receipt of order but does not enter it into the book at activation conditions are not met (WorkingIndicator = N). Note that if the conditions are met on entry, this WorkingIndicator is not sent. |
+| 3 |  | Execution(X) | Triggered by (Trading System) | New | 10000 | 0 | 10000 | 0 | Activation conditions are reached. Trader / exchange acknowledge that order is put on book (WorkingIndicator = Y). Note that this message can be implicit in situations where there is an immediate fill or partial fill (as any state other than New / Pending New means the order has been added to the book and is working). |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 5 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 8000 | Execution of 8000 |
+
+</details>
+
+**F · Order Reject** (Order rejections)
+
+<details><summary><b>F.1.a</b> Order rejected due to duplicate ClOrdID</summary>
+
+A second order reuses a ClOrdID and is rejected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | New Order(X) |  |  |  | 15000 |  |  |  | Order submitted with the same order id. |
+| 5 |  | Execution(X) | Rejected | Partially Filled | 10000 | 1000 | 9000 | 0 | OrdRejReason = duplicate order. Note combining a reject of the order for 15000 with a status on the first order for 10000 (which is partially filled) |
+
+</details>
+
+<details><summary><b>F.1.b</b> PossResend and duplicate ClOrdID</summary>
+
+A possible resend gets a status reply; a true duplicate is rejected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | New Order(X) |  |  |  | 10000 |  |  |  | PossResend=Y |
+| 4 |  | Execution(X) | Order Status | New | 10000 | 0 | 10000 |  | Because order X has already been received, confirm back the current state of the order. Last Qty not required when ExecType = Order Status |
+| 5 | New Order(X) |  |  |  | 20000 |  |  |  | PossResend=N or not set |
+| 6 |  | Execution(X) | Rejected | New | 10000 | 0 | 10000 |  | OrdRejReason = duplicate order. Note combining a reject of the second order for 20000 with a status on the first order for 10000. |
+| 7 | New Order(Y) |  |  |  | 15000 |  |  |  | PossResend=Y |
+| 8 |  | Execution(Y) | New | New | 15000 | 0 | 15000 | 0 | Because order Y has not been received before, confirm back as a new order. |
+
+</details>
+
+<details><summary><b>F.1.c</b> Order rejected because the order has already been verbally submitted</summary>
+
+An electronic order arrives after the same order was placed by phone.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Order for 10000 sent electronically |
+| 2 |  |  |  |  |  |  |  |  | Order passed verbally as there is communication problem and order does not arrive. The verbally passed order starts getting executed |
+| 3 |  | Execution(X) | Rejected | Rejected | 10000 | 0 | 0 | 0 | Order finally arrives and is detected as a duplicate of a verbal order and is therefore rejected. OrdRejReason = duplicate of a verbal order |
+
+> **Note** Note that the sell-side may employ a number of mechanisms to detect that the electronic order is potentially a duplicate of a verbally passed order, e.g.: checking the possdup flag on the order message header; checking the incoming order details against other orders from the same client (e.g. side, quantity); looking at the transact time on the order as a guide to 'staleness'.
+
+</details>
+
+**G · Status** (Order status information)
+
+<details><summary><b>G.1.a</b> Order status request rejected for unknown order</summary>
+
+A status request for an unknown order is rejected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 | Status Request(Y) |  |  |  |  |  |  |  |  |
+| 5 |  | Execution(Y) | Order Status | Rejected | 0 | 0 | 0 |  | OrdRejReason = unknown order. LastQty not required when ExecType=Order Status |
+
+</details>
+
+<details><summary><b>G.1.b</b> Transmitting a CMS-style "Nothing Done" in response to a status request</summary>
+
+A status request is answered with 'Nothing Done'.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 4 |  | Execution(X) | Order Status | New | 10000 | 0 | 10000 | 0 | Text="Nothing Done" |
+
+</details>
+
+<details><summary><b>G.1.c</b> Order sent, immediately followed by a status request. Subsequent status requests sent during life of order</summary>
+
+Status requests are answered throughout the order's life.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| 2 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 3 |  | Execution(X) | Order Status | Pending New | 10000 | 0 | 10000 |  | Sent in response to status request. LastQty not required when ExecType=Order Status |
+| *4* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected* |
+| 4 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 5 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 6 |  | Execution(X) | Order Status | New | 10000 | 0 | 10000 |  | Sent in response to status request. |
+| 7 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution for 2000 |
+| 8 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 9 |  | Execution(X) | Order Status | Partially Filled | 10000 | 2000 | 8000 |  | Sent in response to status request |
+| 10 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 8000 | Execution for 8000 |
+| 11 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 12 |  | Execution(X) | Order Status | Filled | 10000 | 10000 | 0 |  | Sent in response to status request |
+| 13 | Replace Request(Y,X) |  |  |  | 12000 |  |  |  | Request to increase order qty |
+| 14 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 10000 | 0 | 0 |  |
+| 15 |  | Execution(Y,X) | Replaced | Partially Filled | 12000 | 10000 | 2000 | 0 |  |
+| 16 | Status Request(X) |  |  |  |  |  |  |  |  |
+| 17 |  | Execution(Y,X) | Order Status | Partially Filled | 12000 | 10000 | 2000 |  | Sent in response to status request. Note reference to X to allow tie back of execution report to status request |
+| 18 | Status Request(Y) |  |  |  |  |  |  |  |  |
+| 19 |  | Execution(Y) | Order Status | Partially Filled | 12000 | 10000 | 2000 |  | Sent in response to status request |
+
+</details>
+
+**H · GT** (Multi-day orders (GTC))
+
+<details><summary><b>H.1.a</b> GTC order partially filled, restated (renewed) and partially filled the following day</summary>
+
+A GTC order is restated the next morning and fills further.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Day OrderQty | Day CumQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Day 1,1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |
+| Day 1,2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  |  |
+| Day 1,3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 |  |  | Execution for 2000 |
+| Day 1,4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 2000 | 8000 | 0 |  |  | Optional at end of trading day |
+| Day 2,1 |  | Execution(X) | Restated | Partially Filled | 10000 | 2000 | 8000 | 0 | 8000 | 0 | ExecRestatementReason = GTC renewal/restatement (no change) – optionally sent the following morning |
+| Day 2,2 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | 8000 | 1000 | Execution for 1000 |
+
+</details>
+
+<details><summary><b>H.1.b</b> GTC order with partial fill, a 2:1 stock split then a partial fill and fill the following day</summary>
+
+A 2:1 stock split doubles a GTC order's quantities overnight.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Day OrderQty | Day CumQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Day 1,1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |
+| Day 1,2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  |  |
+| Day 1,3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 |  |  | Execution for 2000 @ 50 |
+| Day 1,4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 2000 | 8000 | 0 |  |  | Optional at end of trading day |
+| Day 2,1 |  | Execution(X) | Restated | Partially Filled | 20000 | 4000 | 16000 | 0 | 16000 | 0 | Sent the following morning after the split ExecRestatementReason = GTC corporate action. AvgPx=25, DayAvgPx=0 |
+| Day 2,2 |  | Execution(X) | Trade | Partially Filled | 20000 | 9000 | 11000 | 5000 | 16000 | 5000 | Execution for 5000 |
+| Day 2,3 |  | Execution(X) | Trade | Filled | 20000 | 20000 | 0 | 11000 | 16000 | 16000 | Execution for 11000 |
+
+</details>
+
+<details><summary><b>H.1.c</b> GTC order partially filled, restated (renewed) and canceled the following day</summary>
+
+A GTC order is restated, then canceled the next day.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Day OrderQty | Day CumQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Day 1,1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |
+| Day 1,2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  |  |
+| Day 1,3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 |  |  | Execution for 2000 |
+| Day 1,4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 2000 | 8000 | 0 |  |  | Optional at end of trading day |
+| Day 2,1 |  | Execution(X) | Restated | Partially Filled | 10000 | 2000 | 8000 | 0 | 8000 | 0 | ExecRestatementReason = GTC renewal/restatement (no change) – optionally sent the following morning |
+| Day 2,2 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |  |  |
+| *Day 2,3* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  |  |  | *If rejected by salesperson* |
+| Day 2,3 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 2000 | 8000 | 0 | 8000 | 0 |  |
+| *Day 2,4* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  |  |  | *If rejected by trader/exchange* |
+| Day 2,4 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 2000 | 0 | 0 | 8000 | 0 |  |
+
+</details>
+
+<details><summary><b>H.1.d</b> GTC order partially filled, restated (renewed) followed by replace request to increase quantity</summary>
+
+A GTC order is restated, then its quantity is increased.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Day OrderQty | Day CumQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Day 1,1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |
+| Day 1,2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  |  |
+| Day 1,3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 |  |  | Execution for 2000 |
+| Day 1,4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 2000 | 8000 | 0 |  |  | Optional at end of trading day |
+| Day 2,1 |  | Execution(X) | Restated | Partially Filled | 10000 | 2000 | 8000 | 0 | 8000 | 0 | ExecRestatementReason = GTC renewal/restatement (no change) – optionally sent the following morning |
+| Day 2,2 | Replace Request(Y,X) |  |  |  | 15000 |  |  |  |  |  | Increasing qty |
+| *Day 2,3* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  |  |  | *If rejected by salesperson* |
+| Day 2,3 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 2000 | 8000 | 0 | 8000 | 0 |  |
+| Day 2,4 |  | Execution(X) | Trade | Pending Replace | 10000 | 3000 | 7000 | 1000 | 8000 | 1000 | Execution for 1000 |
+| *Day 2,5* |  | *Cancel Reject(Y,X)* |  | *Partially Filled* |  |  |  |  |  |  | *If rejected by trader/exchange* |
+| Day 2,5 |  | Execution(Y,X) | Replaced | Partially Filled | 15000 | 3000 | 12000 | 0 | 13000 | 1000 |  |
+
+</details>
+
+**I · TimeInForce** (Non-resting orders (IOC, FOK))
+
+<details><summary><b>I.1.a</b> Fill or Kill order cannot be filled</summary>
+
+A Fill or Kill order cannot be filled and is canceled.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Order is FOK |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Canceled | Canceled | 10000 | 0 | 0 | 0 | If order cannot be immediately filled |
+
+</details>
+
+<details><summary><b>I.1.b</b> Immediate or Cancel order that cannot be immediately hit</summary>
+
+An Immediate or Cancel order part-fills; the rest is canceled.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Order is IOC |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 |  | Execution(X) | Canceled | Canceled | 10000 | 1000 | 0 | 0 | If order cannot be immediately hit |
+
+</details>
+
+**J · Execution Cancels/Corrects** (Execution corrections and cancellations)
+
+<details><summary><b>J.1.a</b> Filled order, followed by correction and cancellation of executions</summary>
+
+Executions on a filled order are canceled and corrected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | AvgPx | LastQty | LastPx | ExecID (ExecRefID) | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* |  | *0* |  | *A* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | 0 |  | B |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 100 | 1000 | 100 | C | Execution for 1000 @ 100 |
+| 4 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 109 | 9000 | 110 | D | Execution for 9000 @ 110 |
+| 5 |  | Execution(X) | Trade Cancel | Partially Filled | 10000 | 9000 | 1000 | 110 | 0 | 0 | E (C) | Cancel execution for 1000. |
+| 6 |  | Execution(X) | Trade Correct | Partially Filled | 10000 | 9000 | 1000 | 100 | 9000 | 100 | F (D) | Correct price on execution for 9000 to 100. |
+| 7 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 102 | 1000 | 120 | G | Execution for 1000 @ 120 |
+| 8 |  | Execution(X) | Trade Correct | Filled | 10000 | 10000 | 0 | 120 | 9000 | 120 | H (F) | Correct price on execution for 9000 to 120 |
+| 9 | Replace Request(Y,X) |  |  |  | 12000 |  |  |  |  |  |  | Request to increase order qty |
+| 10 |  | Execution(Y,X) | Pending Replace | Pending Replace | 10000 | 10000 | 0 | 120 | 0 | 0 | I |  |
+| 11 |  | Execution(Y,X) | Replaced | Partially Filled | 12000 | 10000 | 2000 | 120 | 0 | 0 | J |  |
+| 12 |  | Execution(Y) | Trade Correct | Partially Filled | 12000 | 10500 | 1500 | 120 | 9500 | 120 | K (H) | Correct execution of 9000 @ 120 to 9500 @ 120 |
+
+</details>
+
+<details><summary><b>J.1.b</b> A canceled order followed by a busted execution and a new execution</summary>
+
+An execution on a canceled order is busted and replaced.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | ExecID (ExecRefID) | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | A |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 5000 | 5000 | 5000 | B | LastPx=50 |
+| 4 | Cancel Request(Y,X) |  |  |  | 10000 |  |  |  |  |  |
+| 5 |  | Execution(Y,X) | Pending Cancel | Pending Cancel | 10000 | 5000 | 5000 | 0 | C |  |
+| 6 |  | Execution(Y,X) | Canceled | Canceled | 10000 | 5000 | 0 | 0 | D |  |
+| 7 |  | Execution(X) | Trade Cancel | Canceled | 10000 | 0 | 0 | 0 | E (B) | Cancel of the execution. 'Canceled' order status takes precedence over 'New' |
+| 8 |  | Execution(X) | Trade | Canceled | 10000 | 4000 | 0 | 4000 | F | Fill for 4000. LastPx=51 |
+
+</details>
+
+<details><summary><b>J.1.c</b> GTC order partially filled, restated (renewed) and partially filled the following day, with corrections of quantity on both executions</summary>
+
+Quantities on two days' executions of a GTC order are corrected.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Day OrderQty | Day CumQty | ExecID (ExecRefID) | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Day 1,1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |  |  |
+| Day 1,2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  | A |  |
+| Day 1,3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 |  |  | B | Execution for 2000 |
+| Day 1,4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 2000 | 8000 | 0 |  |  | C | Optional at end of trading day |
+| Day 2,1 |  | Execution(X) | Restated | Partially Filled | 10000 | 2000 | 8000 | 0 | 8000 | 0 | D | ExecRestatementReason = GTC renewal/restatement (no change) – optionally sent the following morning |
+| Day 2,2 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | 8000 | 1000 | E | Execution for 1000 |
+| Day 2,3 |  | Execution(X) | Trade Correct | Partially Filled | 10000 | 2500 | 7500 | 1500 | 8500 | 1000 | F (B) | Correct quantity on previous day's execution from 2000 to 1500 |
+| Day 2,4 |  | Execution(X) | Trade Correct | Partially Filled | 10000 | 2000 | 8000 | 500 | 8500 | 500 | G (E) | Correct quantity on today's execution from 1000 to 500 |
+
+</details>
+
+<details><summary><b>J.1.d</b> Part-filled order Done for day followed by trade correction and bust</summary>
+
+An execution on a Done for Day order is corrected, then busted.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | ExecID (ExecRefID) | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | A |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 5000 | 5000 | 5000 | B | LastPx=50 |
+| 4 |  | Execution(X) | Done for Day | Done for Day | 10000 | 5000 | 0 | 0 | C | Done for day message sent |
+| 5 |  | Execution(X) | Trade Correct | Done for Day | 10000 | 4000 | 0 | 4000 | D (B) | Correct quantity on execution to 4000. LastPx = 50 |
+| 6 |  | Execution(X) | Trade Cancel | Done for Day | 10000 | 0 | 0 | 0 | E (D) | Done for Day OrdStatus takes precedence |
+
+</details>
+
+**K · Trading Halt** (Trading halts)
+
+<details><summary><b>K.1.a</b> Trading Halt – Reinstate</summary>
+
+The order survives a trading halt and fills afterwards.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | ExecInst set to reinstate on trading halt |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  |  |  |  |  |  |  |  | Trading halt established |
+| 4 |  |  |  |  |  |  |  |  | Trading halt lifted |
+| 5 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 10000 |  |
+
+</details>
+
+<details><summary><b>K.1.b</b> Trading Halt – Cancel</summary>
+
+The order is canceled because of a trading halt.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | ExecInst set to cancel on trading halt |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  |  |  |  |  |  |  |  | Trading halt established |
+| 4 |  | Execution | Canceled | Canceled | 10000 | 0 | 0 | 0 | Order canceled due to trading halt. ExecRestatementReason = Canceled due to trading halt |
+
+</details>
+
+**L · Miscellaneous** (Miscellaneous)
+
+<details><summary><b>L.1.a</b> Transmitting a guarantee of execution prior to execution (Stopped/Guarantee)</summary>
+
+The sell-side guarantees a price before executing (Stopped).
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | LastPx | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* |  | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |  |
+| 3 |  | Execution(X) | Stopped | Stopped | 10000 | 0 | 10000 | 1000 | 50.10 | Text="You are guaranteed to buy 1000 at 50.10"; This is similar to the concept of a 'protected' trade. Not actually reporting a trade, so ExecType = Stopped |
+| 4 |  | Execution(X) | Trade | Stopped | 10000 | 1000 | 9000 | 1000 | 50.00 | Executed price is better than guaranteed |
+
+</details>
+
+<details><summary><b>L.1.b</b> Use of CashOrderQty</summary>
+
+An order for a cash amount is converted into a quantity.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CashOrderQty | CumQty | LeavesQty | LastQty | LastPx | Comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  |  | 10000 |  |  |  |  | Currency=EUR. A buy order to invest 10,000 EUR. |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* |  | *10000* | *0* | *0* | *0* |  | *If order is rejected* |
+| 2 |  | Execution(X) | New | New | 500 | 10000 | 0 | 500 | 0 |  | Assuming product has a unit price of 20 EUR at time of order receipt |
+| 3 |  | Execution(X) | Trade | Partially Filled | 500 | 10000 | 200 | 300 | 200 | 20.1 | Execution of 200 @20.1 (i.e. does not have to be at the 'conversion price' of 20) |
+| 4 |  | Execution(X) | Trade | Filled | 500 | 10000 | 500 | 0 | 300 | 20.2 | Execution of 300 @20.2 (i.e. does not have to be at the 'conversion price' of 20) |
+
+</details>
+
+#### 5 · Exchange workflows
+
+These cases supplement the general matrices and supersede the general ones when implementing the FIX Protocol for exchanges and centralized marketplaces. General scenarios not mentioned here apply to the exchange environment too.
+
+> The key difference is the reduced verbosity of workflows, i.e. less messages are used to convey the same amount of information on an order.
+
+- Filled and Canceled are considered to be terminal states of an order, i.e. a state transition from Filled or Canceled to Partially Filled or Pending Replace should be avoided.
+- Pending order states requiring additional messages should be avoided in the interest of performance.
+- The initial OrdStatus may not be New: the order might have been executed immediately, so it can also be Partially Filled or Filled. It can even be Canceled for Fill or Kill and Immediate or Cancel orders that could not be executed immediately.
+- Message flows with explicit messages to convey the order state New are equally possible.
+
+*Interactive in the academy: state diagram (select states and transitions) and simulator. Source: FIX Protocol Ltd, Order State Change Diagrams for Exchanges.*
 
 | State | OrdStatus (39) | Meaning | Quantities |
 |---|---|---|---|
@@ -1162,13 +2077,99 @@ The states an order moves through and how each change is reported in an Executio
 | Done for Day | Partially Filled | Start of day activation (GT orders) | venue-specific | At the start of the next trading day the stored order is activated again, still partially filled. The reporting is venue-specific. |
 | Done for Day | Canceled | Cancel, e.g. due to corporate action | `150=4` | A stored good-till order is cancelled before it is activated again, for example because of a corporate action. |
 
-**Scenarios:** New → Filled; New → Partially Filled → Filled; New → Partially Filled → Canceled; New → Rejected (An order can also be rejected on entry, before it is ever New.); IOC or FOK: nothing executable (IOC (Immediate or Cancel) executes what it can at once and cancels the rest; FOK (Fill or Kill) executes completely or not at all. Here nothing can execute, so the order is cancelled on entry.); FOK: fully executable (A FOK order that can execute completely is filled on entry. How a venue reports an IOC that is only partly executed is venue-specific.).
+**A · Vanilla**
 
-#### Reading a state change
+<details><summary><b>A.1.a</b> Filled order after order rests on book</summary>
 
-<table><tr><th>Field</th><th>Says</th><th>After a 40-share fill of a 100-share order</th></tr><tr><td>OrdStatus (39)</td><td>The order's current status</td><td><code>39=1</code> Partially filled</td></tr><tr><td>ExecType (150)</td><td>The event this report announces</td><td><code>150=1</code> Partial fill</td></tr><tr><td>CumQty (14)</td><td>Total executed so far</td><td><code>14=40</code></td></tr><tr><td>LeavesQty (151)</td><td>Quantity still working</td><td><code>151=60</code></td></tr></table><p>The message type does not change with the transition: a fill, a cancel and a rejection all arrive as <code>35=8</code>. Read 150 and 39 together.</p>
+The order rests on the book, then fills in three executions.
 
-#### WorkingIndicator (636)
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by salesperson* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| *3* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by trader/exchange* |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | Execution of 1000 |
+| 5 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 7000 | Execution of 7000 |
+
+</details>
+
+<details><summary><b>A.1.b</b> Part-filled day order after order rests on book, done for day</summary>
+
+The order rests on the book, part-fills, then is Done for Day.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by the exchange* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 |  |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 2000 | 8000 | 2000 | Execution of 2000 |
+| 4 |  | Execution(X) | Trade | Partially Filled | 10000 | 3000 | 7000 | 1000 | Execution of 1000 |
+| 5 |  | Execution(X) | Done for Day | Done for Day | 10000 | 3000 | 0 | 0 | Assuming day order. See other examples which cover GT orders |
+
+</details>
+
+<details><summary><b>A.1.c</b> Order filled upon hitting the book</summary>
+
+The first report is already Filled: no New is sent.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by the exchange* |
+| 2 |  | Execution(X) | Trade | Filled | 10000 | 10000 | 0 | 10000 | Immediate execution of 10000 |
+
+</details>
+
+<details><summary><b>A.1.d</b> Order partially filled upon hitting the book</summary>
+
+The first report is already Partially Filled.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  |  |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by the exchange* |
+| 2 |  | Execution(X) | Trade | Partially Filled | 10000 | 7000 | 3000 | 7000 | Immediate execution of 7000 |
+
+</details>
+
+**I · TimeInForce**
+
+<details><summary><b>I.1.a</b> Fill or Kill order that cannot be filled</summary>
+
+Order X shows separate messages; order Y shows the bundled form.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Order is FOK |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker,the exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | If messages are not bundled |
+| 3 |  | Execution(X) | Canceled | Canceled | 10000 | 0 | 0 | 0 | If order cannot be immediately filled |
+| 4 | New Order(Y) |  |  |  | 10000 |  |  |  | Order is FOK |
+| *5* |  | *Execution(Y)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 6 |  | Execution(Y) | Canceled | Canceled | 10000 | 0 | 0 | 0 | If message bundling is being used and order cannot be immediately filled |
+
+</details>
+
+<details><summary><b>I.1.b</b> Immediate or Cancel order that cannot immediately be hit completely</summary>
+
+Order X shows separate messages; order Y shows the bundled form.
+
+| Time | Message received | Message sent | ExecType | OrdStatus | OrderQty | CumQty | LeavesQty | LastQty | Comment |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | New Order(X) |  |  |  | 10000 |  |  |  | Order is IOC |
+| *2* |  | *Execution(X)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 2 |  | Execution(X) | New | New | 10000 | 0 | 10000 | 0 | If messages are not bundled |
+| 3 |  | Execution(X) | Trade | Partially Filled | 10000 | 1000 | 9000 | 1000 | Execution for 1000 |
+| 4 |  | Execution(X) | Canceled | Canceled | 10000 | 1000 | 0 | 0 | If order cannot be immediately hit completely |
+| 5 | New Order(Y) |  |  |  | 10000 |  |  |  | Order is IOC |
+| *6* |  | *Execution(Y)* | *Rejected* | *Rejected* | *10000* | *0* | *0* | *0* | *If order is rejected by sell-side (broker, exchange, ECN)* |
+| 6 |  | Execution(Y) | Trade | Canceled | 10000 | 1000 | 9000 | 1000 | If message bundling is being used and execution of 1000 occurs immediately upon hitting the book |
+
+</details>
+
+**WorkingIndicator (636)**
 
 | WorkingIndicator (636) | Meaning |
 |---|---|
@@ -1182,16 +2183,19 @@ The states an order moves through and how each change is reported in an Executio
 
 #### Key takeaways
 
-<ol><li>An order's state is reported by OrdStatus (39); the event that changed it is reported by ExecType (150).</li><li>Every state change is reported in the same message type, an Execution Report (<code>35=8</code>).</li><li>CumQty (14) is the total executed; LeavesQty (151) is what is still working. LeavesQty is 0 once the order is Filled, Canceled, Expired, Rejected or Done for Day.</li><li>Filled, Canceled, Expired and Rejected are terminal states.</li><li>A cancel leaves executed quantity executed: CumQty is unchanged.</li><li>IOC and FOK orders can end on entry, without ever resting in the book as New.</li><li>Some transitions (reinstatement, resuming a suspended order, start-of-day activation) are reported in venue-specific ways.</li><li>WorkingIndicator (636) says whether a New order is working in the book.</li></ol>
+<ol><li>ExecType (150) says why the Execution Report (<code>35=8</code>) was sent; OrdStatus (39) says the order's status after that event.</li><li>LeavesQty (151) = OrderQty (38) − CumQty (14) while the order can still execute; it is 0 once the order is Canceled, Done for Day, Expired or Rejected.</li><li>A cancel leaves executed quantity executed: CumQty is unchanged.</li><li>When an order is in more than one state, OrdStatus reports the one with the highest precedence. A fill while a cancel is pending is reported as ExecType Trade with OrdStatus Pending Cancel.</li><li>The transition matrix marks the transitions the scenarios illustrate. An empty cell does not mean the transition is not allowed.</li><li>Exchange workflows supersede the general ones: fewer messages, and the first report can already be Partially Filled, Filled or Canceled.</li><li>On exchanges, Filled and Canceled are terminal and pending states are avoided.</li><li>WorkingIndicator (636) says whether a New order is working in the book.</li></ol>
 
-<details><summary>Knowledge check (6)</summary>
+<details><summary>Knowledge check (9)</summary>
 
 - Which message reports that an order moved from New to Partially Filled?<br>**Answer:** <code>35=8</code>. Every state change is reported in an Execution Report (<code>35=8</code>).
 - A 100-share order has two fills of 40. What are CumQty (14) and LeavesQty (151)?<br>**Answer:** 14=80, 151=20. CumQty adds up the fills (80); LeavesQty is what is still working (20).
 - A partially filled order (CumQty 40) is cancelled. What happens to CumQty and LeavesQty?<br>**Answer:** CumQty stays 40, LeavesQty becomes 0. A cancel does not undo executions; it removes what was still working.
-- Which of these is not a terminal state?<br>**Answer:** Done for Day. A good-till order that is Done for Day can be activated again at the start of the next day.
+- In the exchange state diagram, which of these is not a terminal state?<br>**Answer:** Done for Day. A good-till order that is Done for Day can be activated again at the start of the next day.
 - An IOC order arrives and nothing can execute. Which state does the diagram end in?<br>**Answer:** Canceled. Accepted with immediate expiry: the order ends in Canceled without ever resting as New.
 - OrdStatus is New and WorkingIndicator is N. What does that mean?<br>**Answer:** The order is accepted but not yet working in the book. 636=N: accepted (New) but not working yet, for example a stop order waiting for its trigger.
+- An order is Partially Filled and its cancel request has been acknowledged. Another 1000 executes. What does the Execution Report say?<br>**Answer:** ExecType Trade, OrdStatus Pending Cancel. ExecType reports the event (a trade). OrdStatus reports Pending Cancel because it has higher precedence than Partially Filled (B.1.b, time 6).
+- A cell in the transition matrix is empty. What does that tell you?<br>**Answer:** No scenario illustrates it; it is not necessarily forbidden. The source: absence of a scenario should not necessarily be interpreted as meaning that the state transition is not allowed.
+- An exchange order executes in full the moment it hits the book. What can the first Execution Report be?<br>**Answer:** ExecType Trade, OrdStatus Filled. Exchange scenario A.1.c: the first report is ExecType Trade with OrdStatus Filled, without a separate New.
 
 </details>
 

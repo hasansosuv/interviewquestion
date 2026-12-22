@@ -146,7 +146,7 @@ function orderStateMachine(mod) {
     }
   }
 
-  /* ---------- simulator (also drives the scenarios) ---------- */
+  /* ---------- simulator ---------- */
   let sim;
   const reset = () => { sim = { cur: "entry", cum: 0, leaves: OSM.qty, n: 0, trail: [], last: null }; };
   const apply = (trId, qty) => {
@@ -188,22 +188,6 @@ function orderStateMachine(mod) {
       sim.cur !== "entry" && !OSM.actions.some(available) ? h("p", { class: "xs muted" }, "The order has reached a terminal state. Reset to start again.") : null,
       h("p", { class: "xs muted osm-disc" }, "Illustrative simulator: 100 AAPL at 200.00, fills of 40. Message-specific fields only; real venues add their own rules."));
   }
-  let scen = OSM.scenarios[0], step = 0;
-  function scenPanel() {
-    reset(); scen.steps.slice(0, step).forEach(([id, q]) => apply(id, q));
-    showTrail();
-    const N = scen.steps.length, tr = step ? T[scen.steps[step - 1][0]] : null;
-    osmSet(panel, 
-      h("div", { class: "osm-scens" }, OSM.scenarios.map(s => h("button", { type: "button", class: "osm-scen" + (s === scen ? " on" : ""), onclick: () => { scen = s; step = 0; scenPanel(); } }, s.title))),
-      h("div", { class: "osm-steps" }, h("button", { type: "button", class: "btn", disabled: step ? null : true, onclick: () => { step--; scenPanel(); } }, "‹ Back"),
-        h("span", { class: "xs muted" }, step ? `Step ${step} of ${N}` : `${N} step${N > 1 ? "s" : ""}`),
-        h("button", { type: "button", class: "btn primary", disabled: step < N ? null : true, onclick: () => { step++; scenPanel(); } }, step ? "Next ›" : "Start ›")),
-      stateLine(),
-      tr ? h("p", {}, tr.text) : h("p", { class: "muted" }, "Press Start to step through the scenario."),
-      tr ? qtyRow() : null, ...lastReport(),
-      step === N && scen.note ? h("p", { class: "osm-note" }, scen.note) : null);
-  }
-
   const tabs = h("div", { class: "osm-modes", role: "tablist" });
   function setMode(m, quiet) {
     mode = m;
@@ -212,10 +196,9 @@ function orderStateMachine(mod) {
     wrap.dataset.mode = m;
     if (quiet) return;
     if (m === "explore") pick(null);
-    else if (m === "sim") { reset(); simPanel(); }
-    else { step = 0; scenPanel(); }
+    else { reset(); simPanel(); }
   }
-  [["explore", "Explore"], ["sim", "Simulator"], ["scen", "Scenarios"]].forEach(([m, l]) => tabs.append(h("button", { type: "button", role: "tab", "data-m": m, onclick: () => setMode(m) }, l)));
+  [["explore", "Explore"], ["sim", "Simulator"]].forEach(([m, l]) => tabs.append(h("button", { type: "button", role: "tab", "data-m": m, onclick: () => setMode(m) }, l)));
   const wrap = h("div", { class: "osm" }, h("div", { class: "osm-bar" }, tabs, h("span", { class: "xs muted" }, "Source: FIX Protocol Ltd, Order State Change Diagrams for Exchanges")),
     h("div", { class: "osm-grid" }, h("div", { class: "osm-dia" }, D.svg), panel));
   wrap.addEventListener("keydown", e => { if (e.key === "Escape" && mode === "explore") pick(null); });
