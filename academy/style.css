@@ -719,3 +719,5 @@ details.fx-more > button.collapse-end { margin: 0 14px 10px; }
 .fx-mt-note { margin-top: 10px; }
 .fx-mt-table th, .fx-mt-table td { border: 1px solid var(--rule); padding: 6px 12px; text-align: left; font-size: 13px; }
 .fx-mt-table th { background: var(--soft); }
+.fxl-tabs .spacer { flex: 1; }
+.cmd-header > .fx-delim-ctl { margin: 4px 0 12px; }

@@ -364,7 +364,7 @@ sysCommand({
   lessons: [{ id: "use", level: "Intermediate", title: "TERM first, KILL last",
     explain: `<ol><li>Hung Java process? <code>kill -3 PID</code> for a thread dump (evidence).</li><li><code>kill PID</code> (SIGTERM): clean shutdown. Wait 10-30 seconds.</li><li>Still there? Only then <code>kill -9 PID</code>.</li></ol><p>For services, prefer <code>systemctl stop/restart</code>, which does the same steps for you.</p>`,
     example: { cmd: "kill -3 1234", why: "Java thread dump: see what the stuck engine is doing." },
-    exercise: { task: "RA Hub is stuck at 100% CPU. Get a <b>thread dump</b> without stopping it.", hint: "Signal -3 to PID 1234.", solution: { sig: "-3", pid: "1234", sudo: false } },
+    exercise: { task: "Get a <b>thread dump</b> without stopping it.", hint: "Signal -3 to PID 1234.", solution: { sig: "-3", pid: "1234", sudo: false } },
     preset: { sc: "cpu" },
     mcq: { q: "Why avoid <code>kill -9</code> on a FIX engine?", answer: 1, why: "SIGKILL gives no chance to log out or flush the message store.", options: ["It needs root", "The engine can't log out or save its state, causing sequence problems", "It only works on Java", "It restarts the engine"] } }],
   challenges: [{ title: "Free the memory", level: "Intermediate", task: "A python3 report by another user is eating the memory. Ask it to <b>stop cleanly</b>.", hint: "PID 4410, default signal, you need sudo.", solution: { sig: "", pid: "4410", sudo: true }, preset: { sc: "mem" } }],

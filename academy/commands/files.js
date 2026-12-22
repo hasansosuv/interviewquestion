@@ -119,7 +119,7 @@ sysCommand({
   lessons: [{ id: "paths", level: "Beginner", title: "Absolute and relative paths",
     explain: `<ul><li><code>cd /var/log/fix</code>: absolute, works from anywhere.</li><li><code>cd archive</code>: relative, only works if <code>archive</code> is inside the current directory.</li><li><code>cd ..</code>: up one level. <code>cd ~</code> or just <code>cd</code>: home. <code>cd -</code>: back to where you were.</li></ul>`,
     example: { cmd: "cd /var/log/fix", why: "Go to the FIX logs from anywhere." },
-    exercise: { task: "You are in /opt/fix/config. Go <b>back to the previous directory</b>.", hint: "The previous directory is a single dash.", solution: { to: "-" }, },
+    exercise: { task: "Go <b>back to the previous directory</b>.", hint: "The previous directory is a single dash.", solution: { to: "-" }, },
     preset: { sc: "config" },
     mcq: { q: "You are in <code>/var/log/fix</code>. Where does <code>cd ..</code> take you?", answer: 1, why: "<code>..</code> is the parent: one level up.", options: ["/", "/var/log", "/home/fix", "/var/log/fix/archive"] } }],
   challenges: [
@@ -147,12 +147,12 @@ sysCommand({
   run: st => st.sc === "link"
     ? (st.P ? { out: "/opt/ra-hub/releases/4.2.1", meaning: "With <code>-P</code> you see the <b>real</b> directory: the deployed release is <b>4.2.1</b>." }
             : { out: "/opt/ra-hub/current", meaning: "The path you used to get here. <code>current</code> is a link: add <code>-P</code> to see which release it points to." })
-    : { out: "/var/log/fix", meaning: "You are in /var/log/fix. No links are involved, so <code>-P</code> prints the same." },
+    : { out: "/var/log/fix", meaning: "No links are involved, so <code>-P</code> prints the same." },
   lessons: [{ id: "use", level: "Beginner", title: "Where am I?",
     explain: `<p>Run <code>pwd</code> before any command that uses relative paths. Deployments often use a <code>current</code> link to the live release; <code>pwd -P</code> shows the real directory behind it.</p>`,
     example: { cmd: "pwd -P", why: "Which release directory is current really?" },
     preset: { sc: "link" },
-    exercise: { task: "You are in /opt/ra-hub/current. Find out which <b>release</b> directory it really is.", hint: "The physical path option.", solution: { P: true } },
+    exercise: { task: "Find out which <b>release</b> directory <code>current</code> really is.", hint: "The physical path option.", solution: { P: true } },
     mcq: { q: "Why run <code>pwd</code> before <code>rm *.log</code>?", answer: 0, why: "<code>*.log</code> is relative to the current directory. Being in the wrong place deletes the wrong files.", options: ["To be sure which directory's files will be deleted", "It makes rm faster", "rm needs the output of pwd", "To see hidden files"] } }],
 });
 
@@ -412,7 +412,7 @@ sysCommand({
   id: "locate", name: "locate", title: "Find files by name, instantly", level: "Beginner",
   summary: "locate searches a pre-built database of file names, so it is much faster than find, but it can be out of date.",
   outcomes: ["Find files by name fast", "Understand substring matching", "Know when the database is stale", "Count with -c"],
-  how: `<p>locate looks names up in a database that <code>updatedb</code> rebuilds once a day. That makes it instant, but files created since the last update are missing, and deleted ones may still be listed. A plain word matches anywhere in the path.</p>`,
+  how: `<p>locate looks names up in a database that <code>updatedb</code> rebuilds once a day. That makes it instant, but files created since the last update are missing, and deleted ones may still be listed. </p>`,
   syntax: [C("locate", "The command."), S("global", "[-i] [-c]", "<code>-i</code>: ignore case. <code>-c</code>: only count matches."), S("test", "pattern", "Part of the name, or a wildcard pattern.")],
   situations: [
     { id: "ok", label: "The database is up to date", desc: "updatedb ran after the newest files were created." },

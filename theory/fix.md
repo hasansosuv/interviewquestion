@@ -12,7 +12,7 @@ In messages, `^A` marks the SOH delimiter (ASCII `0x01`). BodyLength (9) and Che
 
 ## Module 1: FIX Message Structure and Tags
 
-What a FIX message is, how it is built (header, body, trailer), how tags work, the standard header and trailer fields, required vs optional fields, and what MsgType tells the receiver, and the seven administrative messages that run a FIX session.
+How a FIX message is built and read, and the administrative messages that run a session.
 
 **By the end you can:**
 
@@ -42,7 +42,7 @@ What a FIX message is, how it is built (header, body, trailer), how tags work, t
 
 *What a FIX message is, why it exists, and the two levels of FIX communication.*
 
-<p><b>FIX</b> (Financial Information Exchange) is a messaging protocol that trading participants use to exchange information electronically.</p><p>A <b>FIX message</b> is one structured unit of information sent from one party to the other. Each message communicates one specific thing:</p><ul><li>establishing a FIX session,</li><li>submitting an order,</li><li>reporting an execution,</li><li>requesting cancellation of an order.</li></ul>
+<p><b>FIX</b> (Financial Information Exchange) is a messaging protocol that trading participants use to exchange information electronically.</p><p>A <b>FIX message</b> is one structured unit of information sent from one party to the other. Each message communicates one specific thing:</p>
 
 ```text
 CLIENT1 (your firm)  ⇄  BROKER1 (counterparty)
@@ -76,7 +76,7 @@ CLIENT1 (your firm)  ⇄  BROKER1 (counterparty)
 
 *Every FIX message has three sections, always in the same order: header, body, trailer.*
 
-<p>Every FIX message consists of three sections, always in this order:</p><ol><li><b>Standard Header</b>: identifies and describes the message.</li><li><b>Message Body</b>: the message-specific information.</li><li><b>Standard Trailer</b>: terminates the message and carries its checksum.</li></ol>
+<p>Every FIX message has three sections, always in this order:</p>
 
 **New Order Single (35=D) · illustrative**
 
@@ -84,7 +84,7 @@ CLIENT1 (your firm)  ⇄  BROKER1 (counterparty)
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>Example message. <b>9=73</b> and <b>10=209</b> are the real values for this exact message. The body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
 
 Header → Body → Trailer.
 
@@ -98,7 +98,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>Example message. <b>9=73</b> and <b>10=209</b> are the real values for this exact message. The body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
 
 <details><summary>More detail: Why the header and trailer are "standard"</summary>
 
@@ -118,11 +118,9 @@ Header → Body → Trailer.
 
 *How a field is written (tag=value), how fields are separated (SOH), and why every field needs a value.*
 
-<p>A <b>tag</b> identifies a specific field in a FIX message. Every field has:</p><ul><li>a <b>tag number</b>, its numeric identifier;</li><li>a <b>field name</b>, defined in the FIX specification;</li><li>a <b>value</b>, carried in the message.</li></ul><p>A field is written as <code>TAG=VALUE</code>.</p>
+<p>A field is written <code>TAG=VALUE</code>.</p>
 
 `35=D^A`: tag number, `=`, value, SOH. The field name (MsgType) comes from the dictionary and is not sent.
-
-> **FIX 4.2 specification:** Only the tag number and the value travel in the message. The field name (MsgType) comes from the specification's dictionary: both sides look it up.
 
 <table><tr><th>Tag</th><th>Field name</th><th>Example value</th></tr><tr><td>35</td><td>MsgType</td><td><code>D</code></td></tr><tr><td>49</td><td>SenderCompID</td><td><code>CLIENT1</code></td></tr><tr><td>56</td><td>TargetCompID</td><td><code>BROKER1</code></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td></tr><tr><td>54</td><td>Side</td><td><code>1</code></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td></tr></table>
 
@@ -130,7 +128,7 @@ Header → Body → Trailer.
 
 #### The field delimiter: SOH
 
-<p>FIX separates fields with the non-printing ASCII character <b>SOH</b> (Start of Header), hexadecimal <code>0x01</code>. A FIX message is a stream of <code>tag=value</code> fields, each ended by SOH.</p><p>SOH is invisible, so logs and tools <b>display</b> it as something else:</p><ul><li><code>|</code> (pipe),</li><li><code>^A</code> (how <code>cat -v</code> and <code>less</code> show it),</li><li><code>&lt;SOH&gt;</code>.</li></ul><p>These are display representations, not the transmitted character. Switch the display in the example below.</p>
+<p>Each field ends with the invisible ASCII character <b>SOH</b> (<code>0x01</code>). Logs display it as <code>|</code>, <code>^A</code> or <code>&lt;SOH&gt;</code>; the file still contains SOH. Switch the display in the example below.</p>
 
 **New Order Single (35=D) · illustrative**
 
@@ -138,11 +136,11 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>Example message. <b>9=73</b> and <b>10=209</b> are the real values for this exact message. The body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
 
 <details><summary>Technical note: Seeing SOH on a Linux server</summary>
 
-<p><code>cat -v fix.log</code> shows SOH as <code>^A</code> (see `cat`). To read a log with pipes instead: <code>tr '\001' '|' &lt; fix.log | less</code> (see `tr` and `less`). The file itself is unchanged: it still contains SOH.</p>
+<p><code>cat -v fix.log</code> shows SOH as <code>^A</code> (see `cat`). To read a log with pipes instead: <code>tr '\001' '|' &lt; fix.log | less</code> (see `tr` and `less`). Search for <code>35=D</code>, not <code>|35=D|</code>: the file has no pipes.</p>
 
 </details>
 
@@ -150,13 +148,7 @@ Header → Body → Trailer.
 
 <p>Every field included in a FIX message must have a value. An optional field you have nothing to send for is <b>left out</b>, not sent empty.</p>
 
-> **FIX 4.2 specification:** A tag received without a value is answered with a session-level Reject (<code>35=3</code>). Reject handling is covered in Session management (later module).
-
-<details><summary>Common mistakes: Common mistakes</summary>
-
-<ul><li>Sending <code>58=</code> with no text: leave the Text field out instead.</li><li>Treating the <code>|</code> in a log as part of the message: it is only how the viewer displays SOH.</li><li>Searching a raw log for <code>|35=D|</code>: the file contains SOH, not pipes. Search for <code>35=D</code>.</li></ul>
-
-</details>
+> **FIX 4.2 specification:** A tag received without a value is answered with a <code>35=3</code> Reject (<a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>).
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -170,15 +162,13 @@ Header → Body → Trailer.
 
 *The header that starts every message: the three fixed fields (8, 9, 35) and who, when and which number.*
 
-<p>Every administrative and application message starts with the <b>standard header</b>. It tells the receiver:</p><ul><li>which protocol version and message type this is,</li><li>who sent it and who it is for,</li><li>its sequence number,</li><li>when it was sent.</li></ul>
+<p>Every message starts with the <b>standard header</b>.</p>
 
 #### The first three fields: fixed order
 
 <table><tr><th>Position</th><th>Tag</th><th>Field</th><th>Purpose</th></tr><tr><td>1</td><td>8</td><td>BeginString</td><td>Identifies the FIX version.</td></tr><tr><td>2</td><td>9</td><td>BodyLength</td><td>Specifies the message body length.</td></tr><tr><td>3</td><td>35</td><td>MsgType</td><td>Identifies the message type.</td></tr></table>
 
-> **FIX 4.2 specification:** BeginString (8), BodyLength (9) and MsgType (35) must always be the first three fields, in exactly this order. They are not interchangeable.
-
-> **Simplified:** Think of it as the order the receiver needs: <b>8</b> says which rules apply, <b>9</b> says how much to read, <b>35</b> says how to interpret the rest.
+> **FIX 4.2 specification:** 8, 9 and 35 must be the first three fields, in this order.
 
 #### Other standard header fields
 
@@ -190,19 +180,13 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>Example message. <b>9=73</b> and <b>10=209</b> are the real values for this exact message. The body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
 
-> **Tip:** The header is the same for administrative and application messages. MsgType (35) identifies the type, and the body depends on that type: see <a href="#module-1-lesson-7-introduction-to-message-types">Lesson 7: Introduction to Message Types</a>.
-
-<details><summary>Common mistakes: Common mistakes</summary>
-
-<ul><li>Putting any field before 8, 9 or 35, or swapping them.</li><li>Reading SenderCompID and TargetCompID the wrong way round: in your outgoing messages <code>49</code> is <b>you</b>; in incoming messages <code>56</code> is you.</li><li>Writing SendingTime in local time: it is UTC.</li></ul>
-
-</details>
+> **Careful:** In your outgoing messages <code>49</code> is you; in incoming messages <code>56</code> is you.
 
 <details><summary>Related: Other header fields you will meet later</summary>
 
-<p>The FIX 4.2 header has further optional fields, for example for resent messages and for routing through third parties. They belong to Message recovery (later module) and FIX routing (later module).</p>
+<p>Resent messages carry 43 and 122 (<a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>); routing fields belong to FIX routing (later module).</p>
 
 </details>
 
@@ -220,9 +204,9 @@ Header → Body → Trailer.
 
 <p>Every FIX message ends with the <b>standard trailer</b>. Its job is to terminate the message and let the receiver verify its integrity.</p>
 
-<table><tr><th>Tag</th><th>Field</th><th>Requirement</th><th>Purpose</th></tr><tr><td>93</td><td>SignatureLength</td><td>Optional</td><td>Length of the signature, when one is included.</td></tr><tr><td>89</td><td>Signature</td><td>Optional</td><td>The signature.</td></tr><tr><td>10</td><td>CheckSum</td><td><b>Required</b></td><td>The checksum value.</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Requirement</th><th>Purpose</th></tr><tr><td>93</td><td>SignatureLength</td><td>Conditional: when 89 is present</td><td>Length of the Signature (89).</td></tr><tr><td>89</td><td>Signature</td><td>Optional</td><td>Electronic signature; rarely used.</td></tr><tr><td>10</td><td>CheckSum</td><td><b>Required</b></td><td>Integrity check.</td></tr></table>
 
-> **FIX 4.2 specification:** CheckSum (10) is required and is <b>always the last field</b> of a FIX message. Its value is always three digits, for example <code>10=209</code> or <code>10=004</code>.
+> **FIX 4.2 specification:** CheckSum (10) is required and is <b>always the last field</b> of a FIX message. Its value is always three digits, for example <code>10=004</code>. How it is calculated comes in BodyLength and CheckSum calculation (later module).
 
 **New Order Single (35=D) · illustrative**
 
@@ -230,15 +214,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>Example message. <b>9=73</b> and <b>10=209</b> are the real values for this exact message. The body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
-
-<p>For this lesson you only need to know four things about the checksum: <b>why</b> it exists (to detect a damaged message), <b>where</b> it appears (the trailer), that it is <b>mandatory</b>, and that it is the <b>final field</b>. How it is calculated comes in BodyLength and CheckSum calculation (later module).</p>
-
-<details><summary>More detail: Signature fields, briefly</summary>
-
-<p>SignatureLength (93) and Signature (89) let counterparties sign messages electronically. They are optional and rarely used. When a Signature is included, SignatureLength must come with it. Signing and encryption belong to a later module.</p>
-
-</details>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
 
 <details><summary>Knowledge check (2)</summary>
 
@@ -259,7 +235,7 @@ Header → Body → Trailer.
 
 #### What if a required field is missing?
 
-<p>The message doesn't match its definition, so the receiver can't process it as intended and rejects it. For a missing required tag that is typically a session-level Reject (<code>35=3</code>). The reject messages and how to handle them are covered in later modules.</p>
+<p>The receiver answers with a <code>35=3</code> Reject and <code>373=1</code> (Required tag missing).</p>
 
 *Exercise in the academy: Classify each field <b>as it appears in a FIX 4.2 New Order Single</b>, or in the trailer for 93.*
 
@@ -281,21 +257,15 @@ Header → Body → Trailer.
 
 <div><div><b>Administrative messages</b><p>Support the operation and management of the FIX session: the <a href="#module-1-lesson-1-understanding-fix-messages">session level</a>.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information: the <a href="#module-1-lesson-1-understanding-fix-messages">application level</a>.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
 
-<table><tr><th>MsgType</th><th>Message name</th><th>Category</th></tr><tr><td><code>35=A</code></td><td>Logon</td><td>Administrative</td></tr><tr><td><code>35=0</code></td><td>Heartbeat</td><td>Administrative</td></tr><tr><td><code>35=1</code></td><td>Test Request</td><td>Administrative</td></tr><tr><td><code>35=2</code></td><td>Resend Request</td><td>Administrative</td></tr><tr><td><code>35=3</code></td><td>Reject</td><td>Administrative</td></tr><tr><td><code>35=4</code></td><td>Sequence Reset</td><td>Administrative</td></tr><tr><td><code>35=5</code></td><td>Logout</td><td>Administrative</td></tr><tr><td><code>35=D</code></td><td>New Order Single</td><td>Application</td></tr><tr><td><code>35=8</code></td><td>Execution Report</td><td>Application</td></tr></table><p>Click any MsgType for its definition and a complete example.</p>
-
 #### Same header, different body
 
-<p>Compare this Logon with the order in <a href="#module-1-lesson-2-anatomy-of-a-fix-message">Lesson 2: Anatomy of a FIX Message</a>: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order. <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a> covers the Logon body fields.</p>
+<p>Compare this Logon with the order in <a href="#module-1-lesson-2-anatomy-of-a-fix-message">Lesson 2: Anatomy of a FIX Message</a>: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order.</p>
 
-**Logon (35=A) · CLIENT1 initiates**
+**Logon (35=A) · from CLIENT1**
 
 ```text
 8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
 ```
-
-<sub><code>98=0</code> no message-level encryption · <code>108=30</code> heartbeat every 30 seconds. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> **Tip:** Next, <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a> goes through all seven administrative messages with a complete example of each. Application messages are the subject of <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.
 
 <details><summary>Technical note: On the server: find messages by type</summary>
 
@@ -316,7 +286,7 @@ Header → Body → Trailer.
 
 *The seven FIX 4.2 messages that run a session: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset and Logout.*
 
-<p><b>Administrative messages</b> manage the FIX communication session between two connected systems. They do <b>not</b> carry trading instructions such as placing or cancelling an order. Instead they establish the connection, monitor communication, recover missing messages, handle session errors and terminate the connection.</p><p>FIX 4.2 defines <b>seven</b> core administrative message types. Every one of them has the standard <a href="#module-1-lesson-4-standard-message-header">header</a> and <a href="#module-1-lesson-5-standard-message-trailer">trailer</a>; the tags below are the message-specific body fields.</p>
+<p><b>Administrative messages</b> run the session; they carry no trading instructions. FIX 4.2 defines seven. Each has the standard <a href="#module-1-lesson-4-standard-message-header">header</a> and <a href="#module-1-lesson-5-standard-message-trailer">trailer</a>; the tags listed are its body fields.</p>
 
 #### The seven administrative messages
 
@@ -324,87 +294,74 @@ Header → Body → Trailer.
 
 #### 35=A · Logon
 
-**Definition:** The Logon message establishes a FIX session. It is the first message sent by the application initiating the session.
+**Definition:** First message of a session, sent by the initiator; the acceptor replies with its own Logon.
 
-**Typical situation:** A broker's FIX client connects to the broker's FIX server. The client sends Logon, and the server responds with a Logon confirmation.
+**Typical situation:** 
 
 **Important tags:** EncryptMethod (98), HeartBtInt (108)
 
-**Logon (35=A) · CLIENT1 initiates**
+**Logon (35=A) · from CLIENT1**
 
 ```text
 8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
 ```
 
-<sub><code>98=0</code> no message-level encryption · <code>108=30</code> heartbeat every 30 seconds. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-**Logon (35=A) · BROKER1 confirms**
+**Logon (35=A) · reply from BROKER1**
 
 ```text
 8=FIX.4.2^A9=65^A35=A^A49=BROKER1^A56=CLIENT1^A34=1^A52=20261222-07:59:59^A98=0^A108=30^A10=043^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> <code>98=0</code>: no message-level encryption. <code>108=30</code>: both sides send a Heartbeat if they have sent nothing for 30 seconds.
+> <code>98=0</code>: no encryption. <code>108=30</code>: heartbeat interval, 30 s.
 
 #### 35=0 · Heartbeat
 
-**Definition:** A Heartbeat indicates that the FIX connection is still active.
+**Definition:** Sent when nothing else has been sent for HeartBtInt (108) seconds. A routine Heartbeat has no body fields.
 
-**Typical situation:** When a system has not sent any data for the agreed HeartBtInt (108) interval, it sends a Heartbeat.
+**Typical situation:** 
 
 **Important tags:** TestReqID (112)
 
-**Heartbeat (35=0) · nothing sent for 30 s**
+**Heartbeat (35=0) · routine**
 
 ```text
 8=FIX.4.2^A9=53^A35=0^A49=CLIENT1^A56=BROKER1^A34=2^A52=20261222-08:00:28^A10=238^A
 ```
 
-<sub>No body fields at all. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-**Heartbeat (35=0) · answers TEST-001**
+**Heartbeat (35=0) · reply from BROKER1**
 
 ```text
 8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
 ```
 
-<sub>TestReqID matches the Test Request. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> A routine Heartbeat has no body fields. A Heartbeat answering a <code>35=1</code> Test Request must carry the TestReqID (112) it received.
+> Answering a <code>35=1</code> Test Request, it must carry the same TestReqID (112).
 
 #### 35=1 · Test Request
 
-**Definition:** A Test Request asks the other side to send a Heartbeat, confirming that it is responsive.
+**Definition:** Sent when nothing has been received for longer than expected; the other side must answer with a Heartbeat carrying the same TestReqID (112).
 
-**Typical situation:** A system has not received any messages within the expected communication interval. It sends a Test Request to check the connection.
+**Typical situation:** 
 
 **Important tags:** TestReqID (112)
 
-**Test Request (35=1)**
+**Test Request (35=1) · from CLIENT1**
 
 ```text
 8=FIX.4.2^A9=66^A35=1^A49=CLIENT1^A56=BROKER1^A34=3^A52=20261222-08:01:30^A112=TEST-001^A10=190^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-**Heartbeat (35=0) · answers TEST-001**
+**Heartbeat (35=0) · reply from BROKER1**
 
 ```text
 8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
 ```
 
-<sub>TestReqID matches the Test Request. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> The answering Heartbeat repeats <code>112=TEST-001</code>: the matching identifier confirms it was generated in response to this Test Request.
 
 #### 35=2 · Resend Request
 
-**Definition:** A Resend Request asks the other side to retransmit messages that were missed.
+**Definition:** Sent when a sequence gap is detected, giving the first and last missing sequence numbers (<code>16=0</code> means 'to the end').
 
-**Typical situation:** CLIENT1 expects sequence number 7 from BROKER1 but receives 10. It detects a gap and requests messages 7 to 9.
+**Typical situation:** CLIENT1 expects 7 from BROKER1 but receives 10, so it requests 7 to 9.
 
 **Important tags:** BeginSeqNo (7), EndSeqNo (16)
 
@@ -414,103 +371,84 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=9^A10=119^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-**Resend Request (35=2) · 7 onward (16=0)**
+**Resend Request (35=2) · 7 onward**
 
 ```text
 8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=0^A10=110^A
 ```
 
-<sub><code>16=0</code> means infinity: every message from 7 onward. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> <code>16=0</code> represents infinity: request everything from BeginSeqNo onward. The other side resends the messages, or skips ones it won't resend with a <code>35=4</code> Sequence Reset in Gap Fill mode.
+> The other side resends them, or skips any it won't resend with a <code>35=4</code> Gap Fill.
 
 #### 35=3 · Reject
 
-**Definition:** A Reject reports that a received message cannot be processed because it violates a session-level FIX rule.
+**Definition:** The received message breaks a session-level rule (required tag missing, invalid value, unknown MsgType…). Business refusals use an <code>35=8</code> Execution Report instead.
 
-**Typical situation:** A received message is missing a required field, contains an invalid field value or has an invalid message type.
+**Typical situation:** 
 
 **Important tags:** RefSeqNum (45), RefTagID (371), RefMsgType (372), SessionRejectReason (373), Text (58)
 
-**Reject (35=3) · session level**
+**Reject (35=3) · from BROKER1**
 
 ```text
 8=FIX.4.2^A9=112^A35=3^A49=BROKER1^A56=CLIENT1^A34=11^A52=20261222-08:06:00^A45=12^A371=55^A372=D^A373=1^A58=Required Symbol field missing^A10=128^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> Message 12, a New Order Single (<code>372=D</code>), was rejected because the required Symbol field (<code>371=55</code>) was missing (<code>373=1</code> Required tag missing). A session-level Reject is <b>not</b> a business rejection: an order that is valid FIX but refused by the broker (for example, insufficient buying power) is rejected with an <code>35=8</code> Execution Report, covered in Order lifecycle (later module).
+> Example: message 12, a New Order Single, was missing Symbol (55).
 
 #### 35=4 · Sequence Reset
 
-**Definition:** A Sequence Reset advances the receiving system's expected sequence number. It has two modes: <b>Gap Fill</b> (<code>123=Y</code>), used during normal resend processing to skip messages that will not be retransmitted; and <b>Reset</b>, used for exceptional sequence-number recovery when normal gap-fill processing cannot recover the session.
+**Definition:** <b>Gap Fill</b> (<code>123=Y</code>): during resend, skips messages that won't be resent by moving the receiver's expected number to NewSeqNo (36). <b>Reset</b> mode: exceptional recovery only.
 
-**Typical situation:** While answering a Resend Request for 7 to 9, BROKER1 does not resend messages 7 to 9 (for example, they were Heartbeats). It sends one Gap Fill telling CLIENT1 to expect 10 next.
+**Typical situation:** 
 
 **Important tags:** GapFillFlag (123), NewSeqNo (36)
 
-**Sequence Reset (35=4) · Gap Fill**
+**Sequence Reset (35=4) · Gap Fill from BROKER1**
 
 ```text
 8=FIX.4.2^A9=92^A35=4^A49=BROKER1^A56=CLIENT1^A34=7^A43=Y^A52=20261222-08:05:01^A122=20261222-08:03:10^A123=Y^A36=10^A10=090^A
 ```
 
-<sub>Sent during resend in place of messages 7 to 9: MsgSeqNum is 7 (the first one it replaces), and the header carries PossDupFlag (43=Y) and OrigSendingTime (122) like any resent message. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> Gap Fill is used during normal resend recovery. Reset mode should only be used for exceptional recovery situations.
+> In the example BROKER1 replaces 7 to 9: MsgSeqNum is 7, and like any resent message it carries PossDupFlag (43=Y) and OrigSendingTime (122).
 
 #### 35=5 · Logout
 
-**Definition:** A Logout message initiates or confirms the termination of a FIX session.
+**Definition:** Either side sends it to close the session; the other side confirms with its own Logout before disconnecting.
 
-**Typical situation:** Either side wants to close the FIX session in an orderly manner.
+**Typical situation:** 
 
 **Important tags:** Text (58)
 
-**Logout (35=5) · CLIENT1 initiates**
+**Logout (35=5) · from CLIENT1**
 
 ```text
 8=FIX.4.2^A9=73^A35=5^A49=CLIENT1^A56=BROKER1^A34=13^A52=20261222-17:00:00^A58=Session closing^A10=187^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-**Logout (35=5) · BROKER1 confirms**
+**Logout (35=5) · reply from BROKER1**
 
 ```text
 8=FIX.4.2^A9=54^A35=5^A49=BROKER1^A56=CLIENT1^A34=20^A52=20261222-17:00:01^A10=027^A
 ```
 
-<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
-
-> The other side normally responds with a confirming Logout before the connection is terminated.
 
 #### How these messages work together
 
 ```text
 CLIENT1 (initiator)  ⇄  BROKER1 (acceptor)
-  ──▶ 35=A         Logon: establish the session
-  ◀── 35=A         Logon confirmation
-  ──▶ 35=0         Heartbeat whenever nothing was sent for 30 s (both sides)
-  ──▶ 35=1         Test Request when expected communication is missing
-  ◀── 35=0         Heartbeat with the same TestReqID
-  ──▶ 35=2         Resend Request after a sequence gap
-  ◀── 35=4         Sequence Reset (Gap Fill) for messages that won't be resent
-  ◀── 35=3         Reject: a message broke a session rule
+  ──▶ 35=A         Logon
+  ◀── 35=A         Logon
+  ──▶ 35=0         Heartbeat
+  ──▶ 35=1         Test Request
+  ◀── 35=0         Heartbeat
+  ──▶ 35=2         Resend Request
+  ◀── 35=4         Sequence Reset (Gap Fill)
+  ◀── 35=3         Reject
   ──▶ 35=5         Logout
-  ◀── 35=5         Logout confirmation
+  ◀── 35=5         Logout
 ```
 
-<p>These messages do not necessarily occur in this order. A Reject or Resend Request can happen at any point during an otherwise active session, and either side can send Test Requests, Resend Requests and Logouts.</p>
-
-#### FIX mapping
-
-<table><tr><th>Message</th><th>Tag 35</th><th>Important body tags</th></tr><tr><td>Logon</td><td><code>35=A</code></td><td>98, 108</td></tr><tr><td>Heartbeat</td><td><code>35=0</code></td><td>112</td></tr><tr><td>Test Request</td><td><code>35=1</code></td><td>112</td></tr><tr><td>Resend Request</td><td><code>35=2</code></td><td>7, 16</td></tr><tr><td>Reject</td><td><code>35=3</code></td><td>45, 371, 372, 373, 58</td></tr><tr><td>Sequence Reset</td><td><code>35=4</code></td><td>123, 36</td></tr><tr><td>Logout</td><td><code>35=5</code></td><td>58</td></tr></table>
-
-> **FIX 4.2 specification:** Tag 35 identifies the message type. The standard header and trailer are present on these messages too: the fields above are message-specific fields, not a replacement for the header and trailer. On a live session the FIX engine supplies the header and trailer and calculates BodyLength (9) and CheckSum (10).
+<p>Apart from Logon first and Logout last, the order varies, and either side can send any of them.</p>
 
 <details><summary>Technical note: On the server: find session events in a log</summary>
 
@@ -526,7 +464,7 @@ CLIENT1 (initiator)  ⇄  BROKER1 (acceptor)
 - Which message skips messages during normal resend recovery?<br>**Answer:** Sequence Reset in Gap Fill mode (123=Y). Gap Fill is for normal recovery; Reset mode is only for exceptional situations.
 - What is the difference between a session-level Reject and a business-level rejection?<br>**Answer:** A session Reject (35=3) says a message broke a FIX session rule, such as a missing required tag; a business rejection refuses a valid message for business reasons, e.g. an Execution Report rejecting an order. Reject (3) is about FIX validity; business refusals use business messages such as the Execution Report.
 - Which message initiates or confirms session termination?<br>**Answer:** Logout (5). Each side sends a Logout; the second confirms the first.
-- In this Reject, click the field that gives the sequence number of the rejected message. (message: Reject (35=3) · session level)<br>**Answer:** tag 45. RefSeqNum (45): message 12 was rejected.
+- In this Reject, click the field that gives the sequence number of the rejected message. (message: Reject (35=3) · from BROKER1)<br>**Answer:** tag 45. RefSeqNum (45): message 12 was rejected.
 - Match each MsgType with its administrative message.<br>**Answer:** `A` → Logon, `0` → Heartbeat, `1` → Test Request, `2` → Resend Request, `3` → Reject, `4` → Sequence Reset, `5` → Logout.
 
 </details>
@@ -561,7 +499,7 @@ A second order arrives. Click each field and say what it tells the receiver. Eve
 
 ## Module 2: Application Messages
 
-How FIX messages represent real trading activities: communicating trading interest, requesting prices, distributing market data and responding to requests. Builds on <a href="#module-1-lesson-7-introduction-to-message-types">Module 1's message types</a>.
+The business messages for trading interest, prices and market data.
 
 **By the end you can:**
 
@@ -592,13 +530,13 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *FIX has a session layer and an application layer. Application messages carry business information: requests, announcements, quotes, market data, orders.*
 
-<p>FIX has two broad responsibilities:</p><div><div><b>Session layer</b><p>Delivers messages between connected systems.</p></div><div><b>Application layer</b><p>Defines the business information carried by those messages.</p></div></div><p><b>Application messages</b> communicate trading-related information. They can represent a request, an announcement, a quote, market data or an order. For example:</p><ul><li>A broker tells an institution that it is interested in buying a security.</li><li>An institution asks a broker for a price.</li><li>A broker responds with a quote.</li><li>A subscriber requests live market data.</li><li>A market data provider sends prices and updates.</li></ul><p>These are different business activities, so FIX uses different message types for them. Every one still has the standard header, a body and the standard trailer (<a href="#module-1-lesson-2-anatomy-of-a-fix-message">Module 1</a>).</p>
+<p>Session-level messages keep the connection running (<a href="#module-1-lesson-8-administrative-messages">Module 1</a>). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>
 
 #### The messages in this module
 
 <table><tr><th>Business purpose</th><th>Message</th><th>MsgType</th><th>Lesson</th></tr><tr><td>Announce a completed transaction</td><td>Advertisement</td><td><code>7</code></td><td><a href="#module-2-lesson-2-advertisement-357">2</a></td></tr><tr><td>Communicate trading interest</td><td>Indication of Interest (IOI)</td><td><code>6</code></td><td><a href="#module-2-lesson-3-indication-of-interest-356">3</a></td></tr><tr><td>Send general information</td><td>News</td><td><code>B</code></td><td><a href="#module-2-lesson-4-news-35b">4</a></td></tr><tr><td>Request a price</td><td>Quote Request</td><td><code>R</code></td><td><a href="#module-2-lesson-5-quote-request-35r">5</a></td></tr><tr><td>Provide a price</td><td>Quote</td><td><code>S</code></td><td><a href="#module-2-lesson-6-quote-35s">6</a></td></tr><tr><td>Subscribe to market data</td><td>Market Data Request</td><td><code>V</code></td><td><a href="#module-2-lesson-8-market-data-request-35v">8</a></td></tr><tr><td>Send a full market data view</td><td>Snapshot / Full Refresh</td><td><code>W</code></td><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">9</a></td></tr><tr><td>Send individual market data changes</td><td>Incremental Refresh</td><td><code>X</code></td><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">10</a></td></tr><tr><td>Reject a market data request</td><td>Market Data Request Reject</td><td><code>Y</code></td><td><a href="#module-2-lesson-12-market-data-request-reject-35y">12</a></td></tr></table>
 
-> **Careful:** These messages do <b>not</b> all represent orders or executions. Each has a different business purpose. Orders come in Module 3: Order management (later module).
+> **Careful:** None of these is an order or an execution: those come in Module 3: Order management (later module).
 
 <details><summary>More detail: Who exchanges application messages?</summary>
 
@@ -606,15 +544,15 @@ How FIX messages represent real trading activities: communicating trading intere
 
 </details>
 
-<details><summary>Technical note: Sample message conventions in this module</summary>
+<details><summary>Technical note: About the examples</summary>
 
-<ul><li>The academy shows the real SOH delimiter (switch the display to <code>|</code> or <code>^A</code> above any message). In plain-text notes <code>|</code> stands for SOH (ASCII <code>0x01</code>).</li><li>BodyLength (9) and CheckSum (10) must be calculated before a message can be sent. The examples here carry the real calculated values.</li><li>Participant IDs and values are illustrative. Required and conditional fields follow the FIX 4.2 message definitions; extra illustrative fields are marked as such.</li></ul>
+<ul><li>BodyLength (9) and CheckSum (10) in every example are the real calculated values.</li><li>Participant IDs and values are illustrative; requirements follow the FIX 4.2 message definitions.</li></ul>
 
 </details>
 
 <details><summary>Knowledge check (2)</summary>
 
-- What does the application layer define?<br>**Answer:** The business information carried by the messages. Delivery is the session layer's job.
+- What do application messages carry?<br>**Answer:** Business information. Session control is the job of administrative messages.
 - Do all application messages represent orders or executions?<br>**Answer:** No: each type has its own business purpose. IOIs, quotes, news and market data are all application messages, and none of them is an order.
 
 </details>
@@ -623,7 +561,7 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *An Advertisement announces a completed transaction. It is not an order and does not execute a trade. New, Cancel or Replace.*
 
-<p>An <b>Advertisement</b> communicates information about a <b>completed transaction</b>. It is not an order submission and does not itself execute a trade. It can be, set by AdvTransType (5):</p><table><tr><th>Operation</th><th>AdvTransType</th><th>Meaning</th></tr><tr><td>New</td><td><code>N</code></td><td>Announce a transaction.</td></tr><tr><td>Cancel</td><td><code>C</code></td><td>Cancel a previously announced advertisement.</td></tr><tr><td>Replace</td><td><code>R</code></td><td>Replace or modify a previous advertisement.</td></tr></table><p>A Cancel or Replace refers to the earlier advertisement with AdvRefID (3).</p>
+<p>An <b>Advertisement</b> announces a <b>completed transaction</b>. It executes nothing. AdvTransType (5) sets the operation:</p><table><tr><th>Operation</th><th>AdvTransType</th><th>Meaning</th></tr><tr><td>New</td><td><code>N</code></td><td>Announce a transaction.</td></tr><tr><td>Cancel</td><td><code>C</code></td><td>Cancel a previously announced advertisement.</td></tr><tr><td>Replace</td><td><code>R</code></td><td>Replace a previous advertisement.</td></tr></table>
 
 > **Tip:** <b>Who exchanges it:</b> Broker / Dealer → other trading participants.
 
@@ -635,19 +573,13 @@ How FIX messages represent real trading activities: communicating trading intere
 8=FIX.4.2^A9=88^A35=7^A49=BROKER1^A56=CLIENT1^A34=101^A52=20261222-08:00:00^A2=ADV001^A5=N^A55=AAPL^A4=B^A53=5000^A10=213^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=7</code> Advertisement · <code>2=ADV001</code> its identifier · <code>5=N</code> New · <code>55=AAPL</code> the security · <code>4=B</code> buy side (conventional FIX 4.2 value) · <code>53=5000</code> shares.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>2</td><td>AdvId</td><td>Yes</td></tr><tr><td>5</td><td>AdvTransType</td><td>Yes</td></tr><tr><td>3</td><td>AdvRefID</td><td>No: required for Cancel / Replace</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>4</td><td>AdvSide</td><td>Yes</td></tr><tr><td>53</td><td>Shares</td><td>Yes</td></tr></table>
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>7</code></dd><dt>Key tags</dt><dd>2, 5, 3, 55, 4, 53</dd><dt>Workflow</dt><dd>A participant announces a completed transaction to another trading participant.</dd></dl>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>2</td><td>AdvId</td><td>Yes</td><td>ADV001</td></tr><tr><td>5</td><td>AdvTransType</td><td>Yes</td><td>N = New</td></tr><tr><td>3</td><td>AdvRefID</td><td>For Cancel / Replace</td><td>–</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr><tr><td>4</td><td>AdvSide</td><td>Yes</td><td>B = Buy</td></tr><tr><td>53</td><td>Shares</td><td>Yes</td><td>5000</td></tr></table>
 
 <details><summary>Example: Cancelling ADV001</summary>
 
-<p>A Cancel is a new advertisement (its own AdvId, ADV002) that points at the original with <code>3=ADV001</code>. A Replace works the same way with <code>5=R</code>.</p>
+<p>The Cancel has its own AdvId (ADV002) and points at the original with <code>3=ADV001</code>. A Replace (<code>5=R</code>) works the same way.</p>
 
 </details>
 
@@ -656,8 +588,6 @@ How FIX messages represent real trading activities: communicating trading intere
 ```text
 8=FIX.4.2^A9=97^A35=7^A49=BROKER1^A56=CLIENT1^A34=110^A52=20261222-08:10:00^A2=ADV002^A5=C^A3=ADV001^A55=AAPL^A4=B^A53=5000^A10=169^A
 ```
-
-<sub>Cancels ADV001: <code>5=C</code> plus <code>3=ADV001</code>. Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -671,11 +601,11 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *An IOI says a participant is interested in buying or selling a security. It is an expression of interest: not an order, not a completed transaction.*
 
-<p>An <b>Indication of Interest</b> (IOI) communicates that a participant is interested in buying or selling a security, for example a broker telling an institutional investor that it is interested in buying a quantity of a particular security, in a proprietary capacity (its own account) or an agency capacity (for a client).</p><p>An IOI can be <b>New</b>, <b>Cancel</b> or <b>Replace</b>; Cancel and Replace refer to the previous IOI with IOIRefID (26).</p>
+<p>An <b>Indication of Interest</b> (IOI) says a participant wants to buy or sell a security, for its own account or for a client. Like an Advertisement it can be New, Cancel or Replace (IOITransType (28)).</p>
 
-> **Careful:** An IOI is an expression of trading interest: <b>not an order</b> and <b>not a completed transaction</b>.
+> **Careful:** Interest only: <b>not an order</b> and <b>not a completed transaction</b>.
 
-> **Tip:** <b>Who exchanges it:</b> Broker / Dealer → institutional investor. The institution decides whether to engage, through a separate trading workflow.
+> **Tip:** <b>Who exchanges it:</b> Broker / Dealer → institutional investor. The investor may follow up through a separate trading workflow.
 
 #### Example: interest in buying 10,000 AAPL
 
@@ -685,17 +615,9 @@ How FIX messages represent real trading activities: communicating trading intere
 8=FIX.4.2^A9=92^A35=6^A49=BROKER1^A56=CLIENT1^A34=102^A52=20261222-08:01:00^A23=IOI001^A28=N^A55=AAPL^A54=1^A27=10000^A10=144^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=6</code> IOI · <code>23=IOI001</code> its identifier · <code>28=N</code> New · <code>55=AAPL</code> · <code>54=1</code> Buy · <code>27=10000</code> quantity of interest.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>23</td><td>IOIid</td><td>Yes</td></tr><tr><td>28</td><td>IOITransType</td><td>Yes</td></tr><tr><td>26</td><td>IOIRefID</td><td>No: required for Cancel / Replace</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>54</td><td>Side</td><td>Yes</td></tr><tr><td>27</td><td>IOIShares</td><td>Yes</td></tr></table>
-
-> **FIX 4.2 specification:** Side (54) values for IOIs: <code>1</code> Buy, <code>2</code> Sell, <code>7</code> Undisclosed.
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>6</code></dd><dt>Key tags</dt><dd>23, 28, 26, 55, 54, 27</dd><dt>Workflow</dt><dd>A broker communicates trading interest to another participant.</dd></dl>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>23</td><td>IOIid</td><td>Yes</td><td>IOI001</td></tr><tr><td>28</td><td>IOITransType</td><td>Yes</td><td>N = New</td></tr><tr><td>26</td><td>IOIRefID</td><td>For Cancel / Replace</td><td>–</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr><tr><td>54</td><td>Side</td><td>Yes</td><td>1 = Buy (IOIs also allow 7 = Undisclosed)</td></tr><tr><td>27</td><td>IOIShares</td><td>Yes</td><td>10000</td></tr></table>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -709,9 +631,9 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *General information between trading participants: a headline and one or more lines of text. Either side can send it.*
 
-<p>The <b>News</b> message communicates general information between trading participants. It can be sent by <b>either side</b> of a FIX connection, and carries a headline and one or more lines of text. LinesOfText (33) says how many text entries follow.</p>
+<p><b>News</b> carries general information: a headline and one or more lines of text.</p>
 
-> **Tip:** <b>Who exchanges it:</b> Broker → institutional investor. Or the other way round.
+> **Tip:** <b>Who exchanges it:</b> either side of the connection.
 
 #### Example
 
@@ -721,21 +643,15 @@ How FIX messages represent real trading activities: communicating trading intere
 8=FIX.4.2^A9=147^A35=B^A49=BROKER1^A56=CLIENT1^A34=103^A52=20261222-08:02:00^A148=Apple announces quarterly results^A33=1^A58=Company announces quarterly financial results^A10=193^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=B</code> News · <code>148</code> the headline · <code>33=1</code> one text entry follows · <code>58</code> the news text.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>148</td><td>Headline</td><td>Yes</td></tr><tr><td>33</td><td>LinesOfText</td><td>Yes</td></tr><tr><td>58</td><td>Text</td><td>Yes: repeating field</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>148</td><td>Headline</td><td>Yes</td><td>the headline</td></tr><tr><td>33</td><td>LinesOfText</td><td>Yes</td><td>1 Text field follows</td></tr><tr><td>58</td><td>Text</td><td>Yes, once per line</td><td>the news text</td></tr></table>
 
 > **FIX 4.2 specification:** Urgency (61), OrigTime (42) and NoRelatedSym (146) are optional in a News message.
 
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>B</code></dd><dt>Key tags</dt><dd>148, 33, 58</dd><dt>Workflow</dt><dd>One trading participant distributes information to another.</dd></dl>
-
 <details><summary>More detail: Two lines of text</summary>
 
-<p>With <code>33=2</code> two Text fields follow one after the other: <code>58=First line</code>, <code>58=Second line</code>. Counting fields like this is the idea behind repeating groups (Repeating groups (later module)).</p>
+<p><code>33=2</code> <code>58=First line</code> <code>58=Second line</code>. A count followed by that many entries is a repeating group (Repeating groups (later module)).</p>
 
 </details>
 
@@ -751,7 +667,7 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *Asks another participant to provide a price for one or more instruments, for example before deciding whether to trade.*
 
-<p>A <b>Quote Request</b> asks another participant to provide a price for a security or financial instrument, for example an institutional investor asking a broker for a price before deciding whether to trade. The request identifies the instrument or instruments for which a quote is required.</p>
+<p>A <b>Quote Request</b> asks for a price on one or more instruments, typically before deciding whether to trade.</p>
 
 > **Tip:** <b>Who exchanges it:</b> Buy-side participant → broker / dealer. The broker answers with a <a href="#module-2-lesson-6-quote-35s">Quote</a>.
 
@@ -763,17 +679,11 @@ How FIX messages represent real trading activities: communicating trading intere
 8=FIX.4.2^A9=79^A35=R^A49=CLIENT1^A56=BROKER1^A34=104^A52=20261222-08:03:00^A131=QR001^A146=1^A55=AAPL^A10=075^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=R</code> Quote Request · <code>131=QR001</code> request identifier · <code>146=1</code> one instrument included · <code>55=AAPL</code> the instrument.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>131</td><td>QuoteReqID</td><td>Yes</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td></tr><tr><td>55</td><td>Symbol</td><td>Yes: first instrument group field</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>131</td><td>QuoteReqID</td><td>Yes</td><td>QR001</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td><td>1 instrument follows</td></tr><tr><td>55</td><td>Symbol</td><td>Yes, starts each instrument</td><td>AAPL</td></tr></table>
 
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>R</code></dd><dt>Key tags</dt><dd>131, 146, 55</dd><dt>Workflow</dt><dd>Buy-side participant → broker / dealer.</dd></dl>
-
-> **Careful:** A Quote Request does <b>not</b> place an order.
+> **Careful:** It does <b>not</b> place an order.
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -787,7 +697,7 @@ How FIX messages represent real trading activities: communicating trading intere
 
 *Communicates a price. Either the answer to a Quote Request (carrying its QuoteReqID) or unsolicited (no QuoteReqID).*
 
-<p>A <b>Quote</b> communicates a price for a financial instrument. It can be:</p><ul><li>a <b>response</b> to a <a href="#module-2-lesson-5-quote-request-35r">Quote Request</a>: it includes the original QuoteReqID (131);</li><li><b>unsolicited</b>, sent without a preceding Quote Request: no QuoteReqID.</li></ul>
+<p>A <b>Quote</b> gives a price. It either answers a <a href="#module-2-lesson-5-quote-request-35r">Quote Request</a>, echoing its QuoteReqID, or is <b>unsolicited</b>, without one.</p>
 
 > **Tip:** <b>Who exchanges it:</b> Broker / Dealer → buy-side institution.
 
@@ -799,19 +709,11 @@ How FIX messages represent real trading activities: communicating trading intere
 8=FIX.4.2^A9=126^A35=S^A49=BROKER1^A56=CLIENT1^A34=105^A52=20261222-08:03:05^A131=QR001^A117=QUOTE001^A55=AAPL^A132=189.95^A133=190.05^A134=5000^A135=5000^A10=178^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=S</code> Quote · <code>131=QR001</code> the original request · <code>117=QUOTE001</code> quote identifier · <code>132=189.95</code> bid price · <code>133=190.05</code> offer price · <code>134=5000</code> bid size · <code>135=5000</code> offer size.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>117</td><td>QuoteID</td><td>Yes</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>131</td><td>QuoteReqID</td><td>No: required when responding to a Quote Request</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>117</td><td>QuoteID</td><td>Yes</td><td>QUOTE001</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr><tr><td>131</td><td>QuoteReqID</td><td>When answering a request</td><td>QR001</td></tr><tr><td>132</td><td>BidPx</td><td>No</td><td>189.95</td></tr><tr><td>133</td><td>OfferPx</td><td>No</td><td>190.05</td></tr><tr><td>134</td><td>BidSize</td><td>No</td><td>5000</td></tr><tr><td>135</td><td>OfferSize</td><td>No</td><td>5000</td></tr></table>
 
-<p>Useful price fields: BidPx (132), OfferPx (133), BidSize (134), OfferSize (135).</p>
-
-> **FIX 4.2 specification:** The price and size fields are useful illustrative fields, not mandatory fields in the FIX 4.2 Quote definition.
-
-#### Quote Request and Quote workflow
+#### Workflow
 
 ```text
 Institution  ⇄  Broker
@@ -819,9 +721,7 @@ Institution  ⇄  Broker
   ◀── 35=S         Quote · QuoteReqID QR001 · QuoteID QUOTE001
 ```
 
-<p>The institution then evaluates the price. The Quote Request asks for a price; the Quote supplies it. <b>Neither message is itself an order execution.</b></p>
-
-> **FIX mapping:** <dl><dt>Request</dt><dd><code>R</code></dd><dt>Response</dt><dd><code>S</code></dd><dt>Correlation</dt><dd>QuoteReqID (131)</dd><dt>Quote identifier</dt><dd>QuoteID (117)</dd><dt>Workflow</dt><dd>Institution → Broker → Institution.</dd></dl>
+<p>Neither message is an order: if the price suits, the institution sends a New Order Single (Module 3).</p>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -835,17 +735,9 @@ Institution  ⇄  Broker
 
 *What market data is, and the four messages that request it, deliver it (full or incremental) and reject the request.*
 
-<p><b>Market data</b> is information about the market for a financial instrument. It may include:</p><ul><li>bid prices and quantities,</li><li>offer prices and quantities,</li><li>trade prices and quantities,</li><li>opening, closing, high, low and settlement prices,</li><li>index values and volume information.</li></ul><p>A participant requests market data from a provider. The provider then sends a <b>snapshot</b> or ongoing <b>updates</b>. That creates a group of related messages:</p>
+<p><b>Market data</b> is information about the market for a financial instrument. It may include:</p><ul><li>bid prices and quantities,</li><li>offer prices and quantities,</li><li>trade prices and quantities,</li><li>opening, closing, high, low and settlement prices,</li><li>index values and volume information.</li></ul><p>Four messages handle it:</p>
 
 <table><tr><th>Message</th><th>MsgType</th><th>Purpose</th><th>Lesson</th></tr><tr><td>Market Data Request</td><td><code>V</code></td><td>Request market data</td><td><a href="#module-2-lesson-8-market-data-request-35v">8</a></td></tr><tr><td>Snapshot / Full Refresh</td><td><code>W</code></td><td>Send a complete view</td><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">9</a></td></tr><tr><td>Incremental Refresh</td><td><code>X</code></td><td>Send individual changes</td><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">10</a></td></tr><tr><td>Market Data Request Reject</td><td><code>Y</code></td><td>Reject the request</td><td><a href="#module-2-lesson-12-market-data-request-reject-35y">12</a></td></tr></table>
-
-```text
-Subscriber  ⇄  Market data provider
-  ──▶ 35=V         I want market data
-  ◀── 35=W         Here is the full view
-  ◀── 35=X         Here is what changed
-  ◀── 35=Y         …or: I can't do that
-```
 
 <details><summary>Knowledge check (1)</summary>
 
@@ -857,9 +749,7 @@ Subscriber  ⇄  Market data provider
 
 *Asks a provider for market data: a snapshot or a subscription, a depth, the entry types, for one or more instruments.*
 
-<p>A <b>Market Data Request</b> asks a provider for market data. It can ask for:</p><ul><li>a one-time <b>snapshot</b>,</li><li>a snapshot followed by ongoing <b>updates</b>,</li><li>a particular <b>depth</b> of market data,</li><li>particular <b>entry types</b>, such as bids, offers or trades,</li><li>data for one or more <b>instruments</b>.</li></ul><p>The provider is not required to support every requested parameter (see <a href="#module-2-lesson-12-market-data-request-reject-35y">Request Reject</a>).</p>
-
-<div><div><b>SubscriptionRequestType (263)</b><p><code>0</code> Snapshot<br><code>1</code> Snapshot + Updates<br><code>2</code> Disable previous Snapshot + Updates</p></div><div><b>MDUpdateType (265)</b><p><code>0</code> Full Refresh (<a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">W</a>)<br><code>1</code> Incremental Refresh (<a href="#module-2-lesson-10-market-data-incremental-refresh-35x">X</a>)</p></div></div>
+<p>A <b>Market Data Request</b> says which instruments, which entry types (bids, offers, trades…), what depth, and whether you want a one-off snapshot or a subscription. The provider may not support everything asked for (<a href="#module-2-lesson-12-market-data-request-reject-35y">Request Reject</a>).</p>
 
 > **Tip:** <b>Who exchanges it:</b> Subscriber (institution or broker) → market data provider.
 
@@ -871,15 +761,11 @@ Subscriber  ⇄  Market data provider
 8=FIX.4.2^A9=122^A35=V^A49=CLIENT1^A56=MARKETDATA1^A34=106^A52=20261222-08:04:00^A262=MDREQ001^A263=1^A264=1^A265=0^A267=2^A269=0^A269=1^A146=1^A55=AAPL^A10=185^A
 ```
 
-<sub>Illustrative request: check enum values for market depth and entry types against the FIX 4.2 dictionary and the agreed implementation. Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p>Read it as: request <code>MDREQ001</code>, subscribe (<code>263=1</code>), top of book (<code>264=1</code>), updates as full refreshes (<code>265=0</code>), two entry types (<code>267=2</code>): bid (<code>269=0</code>) and offer (<code>269=1</code>), for one instrument (<code>146=1</code>): AAPL.</p>
+<sub>Illustrative: check MarketDepth and MDEntryType values against the FIX 4.2 dictionary and the agreed implementation.</sub>
 
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td></tr><tr><td>263</td><td>SubscriptionRequestType</td><td>Yes</td></tr><tr><td>264</td><td>MarketDepth</td><td>Yes</td></tr><tr><td>265</td><td>MDUpdateType</td><td>No: required for Snapshot + Updates</td></tr><tr><td>267</td><td>NoMDEntryTypes</td><td>Yes</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes: first entry group field</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td></tr><tr><td>55</td><td>Symbol</td><td>Yes: first instrument group field</td></tr></table>
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>V</code></dd><dt>Key tags</dt><dd>262, 263, 264, 265, 267, 269, 146, 55</dd><dt>Workflow</dt><dd>Subscriber → market data provider.</dd></dl>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td><td>MDREQ001</td></tr><tr><td>263</td><td>SubscriptionRequestType</td><td>Yes</td><td>1 = subscribe (0 snapshot · 2 unsubscribe)</td></tr><tr><td>264</td><td>MarketDepth</td><td>Yes</td><td>1 = top of book (0 = full book)</td></tr><tr><td>265</td><td>MDUpdateType</td><td>When subscribing</td><td>0 = full refresh, W (1 = incremental, X)</td></tr><tr><td>267</td><td>NoMDEntryTypes</td><td>Yes</td><td>2 entry types follow</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes</td><td>0 = bid, 1 = offer</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td><td>1 instrument follows</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr></table>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -893,11 +779,11 @@ Subscriber  ⇄  Market data provider
 
 *Sends a complete market data view for one instrument. With Full Refresh, every update resends the whole requested view.*
 
-<p>This message sends a <b>complete market data view for one instrument</b>, commonly as the response to a <a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a>. It may contain bid and offer entries, trades, index values, and opening, closing, settlement, high, low or VWAP prices.</p><p>A response to a request carries the corresponding MDReqID (262). Unsolicited market data can omit it.</p>
+<p>The <b>complete market data view for one instrument</b>, usually answering a <a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a>.</p>
 
 #### What does Full Refresh mean?
 
-<p>A participant requests the bid and offer for AAPL. The provider sends bid 189.95, offer 190.05. Later the bid changes. With Full Refresh the provider sends the <b>complete requested view again</b>, not just the changed bid, so the receiver gets the whole view for that instrument with each update.</p>
+<p>Every update resends the whole view: if the bid changes, you get the bid and the offer again.</p>
 
 > **Tip:** <b>Who exchanges it:</b> Market data provider → subscriber.
 
@@ -909,15 +795,11 @@ Subscriber  ⇄  Market data provider
 8=FIX.4.2^A9=136^A35=W^A49=MARKETDATA1^A56=CLIENT1^A34=107^A52=20261222-08:04:01^A262=MDREQ001^A55=AAPL^A268=2^A269=0^A270=189.95^A271=500^A269=1^A270=190.05^A271=400^A10=138^A
 ```
 
-<sub>Two entries: bid 189.95 × 500, offer 190.05 × 400. Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
 <table><tr><th>Entry</th><th>Type</th><th>Price</th><th>Size</th></tr><tr><td>1</td><td>Bid (<code>269=0</code>)</td><td>189.95</td><td>500</td></tr><tr><td>2</td><td>Offer (<code>269=1</code>)</td><td>190.05</td><td>400</td></tr></table>
 
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>268</td><td>NoMDEntries</td><td>Yes</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes: first field in each entry</td></tr><tr><td>270</td><td>MDEntryPx</td><td>Yes</td></tr><tr><td>271</td><td>MDEntrySize</td><td>Conditional: for Bid, Offer or Trade</td></tr><tr><td>262</td><td>MDReqID</td><td>Conditional: when responding to a request</td></tr></table>
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>W</code></dd><dt>Key tags</dt><dd>262, 55, 268, 269, 270, 271</dd><dt>Workflow</dt><dd>Market data provider → subscriber.</dd><dt>Relationship</dt><dd>Can be a response to a <code>V</code> request.</dd></dl>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>262</td><td>MDReqID</td><td>When answering a request</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>268</td><td>NoMDEntries</td><td>Yes</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes, starts each entry</td></tr><tr><td>270</td><td>MDEntryPx</td><td>Yes</td></tr><tr><td>271</td><td>MDEntrySize</td><td>For bid, offer and trade</td></tr></table>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -931,7 +813,7 @@ Subscriber  ⇄  Market data provider
 
 *Sends individual changes instead of the full view: New, Change or Delete an entry.*
 
-<p><b>Incremental Refresh</b> sends individual market data changes rather than the complete view: a new entry, a change to an existing entry, or deletion of an existing entry. Useful when the market changes frequently: the provider doesn't retransmit the entire view for every change.</p>
+<p><b>Incremental Refresh</b> sends only what changed, so a busy market doesn't mean resending the whole view.</p>
 
 #### The three update actions: MDUpdateAction (279)
 
@@ -947,23 +829,15 @@ Subscriber  ⇄  Market data provider
 8=FIX.4.2^A9=128^A35=X^A49=MARKETDATA1^A56=CLIENT1^A34=108^A52=20261222-08:04:02^A262=MDREQ001^A268=1^A279=0^A269=0^A55=AAPL^A278=BID001^A270=189.95^A271=500^A10=092^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>268=1</code> one entry · <code>279=0</code> New · <code>269=0</code> bid · <code>55=AAPL</code> · <code>278=BID001</code> entry identifier · <code>270=189.95</code> price · <code>271=500</code> quantity.</p>
-
 #### Example B: Change an existing entry
 
-<p>The quantity of <code>BID001</code> changes from 500 to 700; the price stays the same.</p>
+<p>BID001's quantity changes from 500 to 700: only the changed field is sent, with the action and the entry ID.</p>
 
 **Incremental Refresh (35=X) · B: Change BID001**
 
 ```text
 8=FIX.4.2^A9=103^A35=X^A49=MARKETDATA1^A56=CLIENT1^A34=109^A52=20261222-08:04:03^A262=MDREQ001^A268=1^A279=1^A278=BID001^A271=700^A10=112^A
 ```
-
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p>Only the changed quantity is sent, along with the update action (<code>279=1</code>) and the entry identifier (<code>278=BID001</code>).</p>
 
 #### Example C: Delete an existing entry
 
@@ -973,17 +847,11 @@ Subscriber  ⇄  Market data provider
 8=FIX.4.2^A9=95^A35=X^A49=MARKETDATA1^A56=CLIENT1^A34=110^A52=20261222-08:04:04^A262=MDREQ001^A268=1^A279=2^A278=BID001^A10=213^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>279=2</code> Delete · <code>278=BID001</code> the entry to delete.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Purpose</th></tr><tr><td>268</td><td>NoMDEntries</td><td>Number of entries.</td></tr><tr><td>279</td><td>MDUpdateAction</td><td>New, Change or Delete.</td></tr><tr><td>269</td><td>MDEntryType</td><td>Entry type; conditional for New.</td></tr><tr><td>278</td><td>MDEntryID</td><td>Identifies an entry.</td></tr><tr><td>280</td><td>MDEntryRefID</td><td>Refers to an earlier entry.</td></tr><tr><td>55</td><td>Symbol</td><td>Identifies the instrument.</td></tr><tr><td>270</td><td>MDEntryPx</td><td>Entry price.</td></tr><tr><td>271</td><td>MDEntrySize</td><td>Entry size.</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Purpose</th></tr><tr><td>268</td><td>NoMDEntries</td><td>Number of entries.</td></tr><tr><td>279</td><td>MDUpdateAction</td><td>Starts each entry.</td></tr><tr><td>269</td><td>MDEntryType</td><td>Entry type; conditional for New.</td></tr><tr><td>278</td><td>MDEntryID</td><td>Identifies an entry.</td></tr><tr><td>280</td><td>MDEntryRefID</td><td>Refers to an earlier entry.</td></tr><tr><td>55</td><td>Symbol</td><td>Identifies the instrument.</td></tr><tr><td>270</td><td>MDEntryPx</td><td>Entry price.</td></tr><tr><td>271</td><td>MDEntrySize</td><td>Entry size.</td></tr></table>
 
-> **FIX 4.2 specification:** The exact fields required depend on the action and the existing entry. A Change can send only the fields that changed.
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>X</code></dd><dt>Key tags</dt><dd>268, 279, 269, 278, 280, 55, 270, 271</dd><dt>Workflow</dt><dd>Market data provider → subscriber.</dd><dt>Relationship</dt><dd>Can deliver updates for a <code>V</code> request.</dd></dl>
+> **FIX 4.2 specification:** Which fields are required depends on the action.
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -1005,7 +873,7 @@ Subscriber  ⇄  Market data provider
 Bid           Offer
 189.95 (500)  190.05 (400)</pre></div><div><b>Full Refresh (W)</b><p>The complete view again:</p><pre>Bid           Offer
 189.95 (700)  190.05 (400)</pre></div><div><b>Incremental Refresh (X)</b><p>Only the change:</p><pre>Change BID001
-New quantity = 700</pre></div></div><p>With Incremental Refresh the subscriber applies the change to the market data state it already holds. That's <a href="#module-2-lesson-10-market-data-incremental-refresh-35x">Example B</a>.</p>
+New quantity = 700</pre></div></div>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -1019,7 +887,7 @@ New quantity = 700</pre></div></div><p>With Incremental Refresh the subscriber a
 
 *Sent when a provider cannot honor a Market Data Request for business or technical reasons.*
 
-<p>A <b>Market Data Request Reject</b> is sent when a provider cannot honor a <a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a> for business or technical reasons. Parameters a broker may restrict include:</p><ul><li>request size,</li><li>whether only top-of-book or the entire book is supported,</li><li>whether Full or Incremental updates are supported.</li></ul>
+<p>Sent when a provider can't honor a <a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a>. Common limits:</p><ul><li>request size,</li><li>whether only top-of-book or the entire book is supported,</li><li>whether Full or Incremental updates are supported.</li></ul>
 
 > **Tip:** <b>Who exchanges it:</b> Market data provider → subscriber.
 
@@ -1031,19 +899,11 @@ New quantity = 700</pre></div></div><p>With Incremental Refresh the subscriber a
 8=FIX.4.2^A9=112^A35=Y^A49=MARKETDATA1^A56=CLIENT1^A34=111^A52=20261222-08:04:05^A262=MDREQ001^A58=Requested market depth not supported^A10=075^A
 ```
 
-<sub>Illustrative example. 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message.</sub>
-
-<p><code>35=Y</code> Market Data Request Reject · <code>262=MDREQ001</code> the rejected request · <code>58</code> the reason.</p>
-
 #### Important fields
 
-<table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td></tr><tr><td>281</td><td>MDReqRejReason</td><td>No</td></tr><tr><td>58</td><td>Text</td><td>No</td></tr></table>
+<table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td><td>MDREQ001, the rejected request</td></tr><tr><td>281</td><td>MDReqRejReason</td><td>No</td><td>– (281=5, Unsupported MarketDepth, would fit)</td></tr><tr><td>58</td><td>Text</td><td>No</td><td>the reason, in words</td></tr></table>
 
-> **FIX 4.2 specification:** MDReqID must refer to the original request. A coded reason is easier to handle automatically: here <code>281=5</code> (Unsupported MarketDepth) could be added next to the text.
-
-> **FIX mapping:** <dl><dt>Message type</dt><dd><code>Y</code></dd><dt>Key tags</dt><dd>262, 281, 58</dd><dt>Workflow</dt><dd>Market data provider → subscriber.</dd><dt>Relationship</dt><dd>Refers to the original <code>V</code> request.</dd></dl>
-
-> **Careful:** This is <b>not</b> a session-level Reject (<code>35=3</code>). A session Reject says a message was invalid; a Market Data Request Reject says a valid request cannot be honored.
+> **Careful:** Not a session-level Reject (<code>35=3</code>): the request was valid FIX, it just can't be served.
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -1075,8 +935,6 @@ Subscriber  ⇄  Market data provider
   ──▶ 35=V         Market Data Request
   ◀── 35=Y         Market Data Request Reject
 ```
-
-<ul><li><code>V</code> requests market data.</li><li><code>W</code> supplies a full view.</li><li><code>X</code> supplies individual changes.</li><li><code>Y</code> says the request cannot be honored.</li></ul>
 
 #### Quote workflow
 

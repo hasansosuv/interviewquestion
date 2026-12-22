@@ -121,17 +121,21 @@ function delimBar() {
       } }, label)));
 }
 /* The message explorer: Header | Body | Trailer groups, every field clickable. opts: { focus: "Header" | "Body" | "Trailer" } */
+let fxLessonTitle = "";
 function msgView(mod, msgId, opts = {}) {
   const m = mod.messages[msgId];
+  const v35 = (m.fields.find(([t]) => t === 35) || [])[1];
+  const bare = opts.bare || (v35 && fxLessonTitle.includes(`(35=${v35})`));
+  const label = opts.noLabel ? "" : !bare ? m.label : m.label.includes(" · ") ? m.label.split(" · ").slice(1).join(" · ") : "";
   const el = h("div", { class: "fx-msg" + (opts.focus ? " focus-" + opts.focus.toLowerCase() : "") });
   const groups = ["Header", "Body", "Trailer"].map(S => {
       const fs = m.fields.filter(([t]) => sectionOf(mod, t) === S);
       return h("div", { class: "fx-group " + S.toLowerCase() }, h("div", { class: "fx-group-lbl" }, S),
         h("div", { class: "fx-stream" }, fs.map(([t, v]) => [fieldBtn(mod, t, v), delimEl()])));
     });
-  el.replaceChildren(h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, m.label), h("span", { class: "spacer" }), delimBar()),
+  el.replaceChildren(...[label ? h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, label)) : null,
       h("div", { class: "fx-groups" }, groups),
-      m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null);
+      m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null].filter(Boolean));
   return el;
 }
 /* A plain stream of fields (exercises): fields = [[tag, value], ...]; onField(i, button) */
@@ -146,7 +150,7 @@ function mtDetail(mod, it) {
     row("Definition", fxHtml(mod, "div", "fx-sec-txt", it.def)),
     it.situation ? row("Typical situation", fxHtml(mod, "div", "fx-sec-txt", it.situation)) : null,
     it.tags && it.tags.length ? row("Important tags", h("div", { class: "chips", html: fxText(mod, it.tags.map(n => `[[tag:${n}|${n} ${esc((dictOf(mod)[n] || {}).name || "")}]]`).join(" ")) })) : null,
-    (it.msgs || []).length ? row(it.msgs.length > 1 ? "Examples" : "Example", ...it.msgs.map(id => msgView(mod, id))) : null,
+    (it.msgs || []).length ? row(it.msgs.length > 1 ? "Examples" : "Example", ...it.msgs.map(id => msgView(mod, id, { bare: true }))) : null,
     it.note ? fxHtml(mod, "div", "fx-note tip fx-mt-note", it.note) : null);
 }
 function msgTypeExplorer(mod, b) {
@@ -155,7 +159,7 @@ function msgTypeExplorer(mod, b) {
     const it = b.items.find(x => x.v === v); if (!it) return;
     Object.entries(rows).forEach(([k, r]) => { r.classList.toggle("on", k === v); r.setAttribute("aria-selected", String(k === v)); });
     detail.replaceChildren(h("div", { class: "fx-tag-top" }, h("span", { class: "fx-tagnum" }, v),
-      h("div", {}, h("div", { class: "fx-tagname" }, it.name), h("div", { class: "xs muted" }, "sent as ", h("code", {}, `35=${v}`), ` · ${it.purpose}`))), mtDetail(mod, it));
+      h("div", {}, h("div", { class: "fx-tagname" }, it.name), h("div", { class: "xs muted" }, "sent as ", h("code", {}, `35=${v}`)))), mtDetail(mod, it));
     if (scroll) wrap.scrollIntoView({ block: "start", behavior: "smooth" });
   };
   const table = h("table", { class: "fx-mt-table", role: "listbox", "aria-label": "Message types" },
@@ -332,7 +336,14 @@ function renderLesson(mod, n) {
   if (!L) { location.hash = `#/m/${mod.id}`; return; }
   const doneMap = () => Progress.get(mod.id, "checks");
   const main = h("div");
-  L.blocks.forEach(b => main.append((BLOCKS[b.t] || BLOCKS.p)(mod, b)));
+  fxLessonTitle = L.title;
+  let lastH = "";
+  L.blocks.forEach(b => {
+    if (b.t === "h") lastH = b.text;
+    main.append(b.t === "message" && /^Example\b/.test(lastH) ? msgView(mod, b.msg, { ...b, noLabel: true }) : (BLOCKS[b.t] || BLOCKS.p)(mod, b));
+    if (b.t === "message") lastH = "";
+  });
+  fxLessonTitle = "";
   if (L.check && L.check.length) {
     const status = h("div", { class: "lesson-status" + (lessonDone(mod, L) ? " ok" : "") }, lessonDone(mod, L) ? "✓ Lesson complete" : `Answer all ${L.check.length} questions correctly to complete this lesson.`);
     const items = L.check.map((c, i) => {
@@ -354,7 +365,7 @@ function renderLesson(mod, n) {
   document.getElementById("main").append(h("div", { class: "page" },
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
       h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
-      h("p", { class: "lead", html: fxText(mod, L.summary) })),
+      main.querySelector(".fx-delim") ? delimBar() : null),
     main));
 }
 function renderPractice(mod) {
@@ -383,11 +394,11 @@ function renderPractice(mod) {
       } }, o)), fb);
   });
   const main = h("div", {},
-    h("div", { class: "card" }, h("h2", {}, "The message"), h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, m.label), h("span", { class: "spacer" }), delimBar()), stream,
+    h("div", { class: "card" }, h("h2", {}, "The message"), h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, m.label)), stream,
       m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null, prog, h("div", { class: "bar" }, bar)),
     h("div", { class: "card" }, h("h2", {}, "Interpret the selected field"), ask));
   document.getElementById("main").append(h("div", { class: "page" },
-    h("div", { class: "cmd-header" }, crumbs(mod, "Practice"), h("h1", {}, "Practice: read a FIX message"), h("p", { class: "lead", html: fxText(mod, P.intro) })),
+    h("div", { class: "cmd-header" }, crumbs(mod, "Practice"), h("h1", {}, "Practice: read a FIX message"), h("p", { class: "lead", html: fxText(mod, P.intro) }), delimBar()),
     main));
   upd();
 }
@@ -403,10 +414,7 @@ function renderModuleHome(mod) {
         h("span", { class: "muted xs" }, `${done} / ${total} lessons complete`),
         h("a", { class: "btn", href: `#/m/${mod.id}/practice` }, "Practice"))),
     h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * done / total}%` })),
-    h("div", { class: "grid" },
-      h("div", { class: "card" }, h("h2", {}, "Lessons"), h("div", { class: "fx-lessons" }, mod.lessons.map(lessonCard))),
-      h("div", {},
-        h("div", { class: "card" }, h("h2", {}, "By the end you can"), h("ul", { class: "fx-objectives" }, mod.objectives.map(o => h("li", { html: fxText(mod, o) }))))))));
+    h("div", { class: "card" }, h("h2", {}, "Lessons"), h("div", { class: "fx-lessons" }, mod.lessons.map(lessonCard)))));
 }
 PAGES.m = parts => {
   let mod = COURSE_MODULES[parts[1]];
@@ -453,7 +461,7 @@ function msgTypeCard(trackId, v, name) {
   if (info) { w.titled = [{ m: info.mod, L: info.L }].concat(w.titled); w.mentioned = w.mentioned.filter(x => x.L !== info.L); }
   return h("div", { class: "fx-tagcard" },
     h("div", { class: "fx-tag-top" }, h("span", { class: "fx-tagnum" }, v),
-      h("div", {}, h("div", { class: "fx-tagname" }, name || (info && info.item.name) || ""), h("div", { class: "xs muted" }, `MsgType · sent as `, h("code", {}, `35=${v}`), info ? ` · ${info.item.purpose}` : ""))),
+      h("div", {}, h("div", { class: "fx-tagname" }, name || (info && info.item.name) || ""), h("div", { class: "xs muted" }, `MsgType · sent as `, h("code", {}, `35=${v}`)))),
     info ? mtDetail(info.mod, info.item) : null,
     w.titled.length ? row("Explained in", ...w.titled.map(x => h("div", {}, lessonRef(x.m, x.L)))) : null,
     w.mentioned.length ? row(w.titled.length ? "Also mentioned in" : "Mentioned in", ...w.mentioned.slice(0, 4).map(x => h("div", {}, lessonRef(x.m, x.L)))) : null,
@@ -473,7 +481,7 @@ function openLookup(trackId, opts = {}) {
   let filter = "all", hits = [], sel = 0, shown = null;
   const tabs = h("div", { class: "fxl-tabs" }, [["all", "All"], ["Tag", "Tags"], ["MsgType", "Message types"]].map(([k, l]) =>
     h("button", { type: "button", class: "chip" + (k === filter ? " on" : ""), onclick: e => { filter = k; tabs.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === e.currentTarget)); sel = 0; draw(); input.focus(); } }, l)),
-    h("span", { class: "xs muted fxl-count" }));
+    h("span", { class: "xs muted fxl-count" }), h("span", { class: "spacer" }), delimBar());
   const words = s => s.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const score = (it, q) => {
     if (!q) return it.kind === "MsgType" ? 1 : 2;

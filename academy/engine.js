@@ -297,7 +297,7 @@ function renderTopbar(track) {
     h("span", { class: "tb-spacer" }),
     typeof openPalette === "function" ? h("button", { class: "tb-search", onclick: () => openPalette(), title: "Search topics, questions and commands in every track" },
       icon("search"), h("span", {}, "Search topics, questions, commands…"), h("kbd", {}, navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K")) : null,
-    hook("topbarTools", track) || null,
+    ...[hook("topbarTools", track)].filter(Boolean),
     PAGES.review ? h("a", { class: "tb-btn" + (due ? " due" : ""), href: `#/review/${track.id}`, title: `${due} flashcards due in ${track.label}` },
       icon("review"), "Review", due ? h("span", { class: "chip-n" }, String(due)) : null) : null,
     themeButton());
@@ -390,8 +390,7 @@ function renderUseCases(c, sub, mod, U) {
   if (Array.isArray(U)) U = { sections: U };
   const secs = U.sections, title = s => s.title || s.t;
   c.append(h("div", { class: "card" }, h("h2", {}, `When would you use ${mod.name || mod.id}?`),
-    U.intro ? h("div", { class: "lesson-text", html: U.intro }) : null,
-    h("div", { class: "uc-toc" }, secs.map((s, i) => h("a", { href: `#/${mod.id}/usecases/${i + 1}` }, h("b", {}, `${i + 1}.`), title(s))))));
+    U.intro ? h("div", { class: "lesson-text", html: U.intro }) : null));
   const cards = secs.map((s, i) => h("div", { class: "card", id: `uc-${i + 1}` }, h("h2", {}, `${i + 1}. ${title(s)}`), h("div", { class: "lesson-text", html: ucHtml(s) })));
   c.append(...cards);
   const end = U.takeaway || U.outro;
@@ -428,8 +427,6 @@ function route() {
     h("div", { class: "cmd-header" },
       h("div", { class: "crumbs" }, h("a", { href: `#/@${currentTrack}` }, trackById(currentTrack).label), catOf(mod.id) ? ` › ${catOf(mod.id)}` : "", " › ", mod.name || mod.id),
       h("h1", {}, h("code", {}, mod.name || mod.id), mod.title, levelBadge(mod.level)),
-      h("p", { class: "lead" }, mod.summary),
-      h("ul", { class: "outcomes" }, mod.outcomes.map((o, i) => h("li", {}, h("a", { href: outcomeHref(mod, o, i), title: "Go to where this is covered" }, o)))),
       hook("commandHeader", mod)),
     h("nav", { class: "areas" }, AREAS.filter(([id]) => mod.areas[id]).map(([id, label, sub]) => h("a", { href: `#/${mod.id}/${id}`, class: id === area ? "active" : null }, icon(id), h("span", { class: "area-txt" }, h("b", {}, label), h("span", {}, sub))))),
     body));

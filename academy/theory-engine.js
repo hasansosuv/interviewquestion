@@ -101,7 +101,6 @@ PAGES.c = parts => {
     h("div", { class: "cmd-header" },
       h("div", { class: "crumbs" }, h("a", { href: `#/@${trk.id}` }, trk.label), " › Theory › ", c.category),
       h("h1", {}, c.title),
-      h("p", { class: "lead", html: expandLinks(c.summary) }),
       h("div", { class: "concept-bar" },
         h("a", { class: "btn primary", href: `#/review/c/${c.id}` }, st.due ? `Review this topic · ${st.due} due` : "Review this topic"),
         h("span", { class: "muted xs" }, `${st.mastered} / ${st.total} cards mastered`))),

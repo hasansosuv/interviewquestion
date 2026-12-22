@@ -168,7 +168,7 @@ function flagTok(st, defs) {
   if (!on.length) return [];
   return [tok("-" + on.map(d => d[1]).join(""), "global", on.map(d => `<code>-${d[1]}</code>: ${d[2]}`).join("<br>"))];
 }
-const sysNote = cwd => `Simulated FIX server ${NET.host}. You are logged in as user fix${cwd ? `, working in ${cwd}` : ""}. The invisible SOH field separator is shown as ^A.`;
+const sysNote = cwd => `Simulated FIX server ${NET.host}, user fix. SOH is shown as ^A.`;
 function sysCommand(d) {
   const cwd = d.cwd === undefined ? "/var/log/fix" : d.cwd;
   netCommand({

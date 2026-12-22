@@ -401,7 +401,7 @@ def({
     { value: "-i", label: "-i   IP from name resolution", desc: "Small i: looks up the hostname, often in /etc/hosts. Can return 127.0.1.1, which is misleading." },
     { value: "-f", label: "-f   fully qualified name", desc: "The full domain name." }] }],
   defaults: { opt: "" }, scenarios: ["ok"],
-  build: st => [tok("hostname", "cmd", "Show the server's name or addresses."), ...(st.opt ? [tok(st.opt, "global", { "-I": "List all IP addresses on the interfaces.", "-i": "Resolve the hostname to an IP.", "-f": "Show the fully qualified domain name." }[st.opt])] : [])],
+  build: st => [tok("hostname", "cmd", "The command."), ...(st.opt ? [tok(st.opt, "global", { "-I": "List all IP addresses on the interfaces.", "-i": "Resolve the hostname to an IP.", "-f": "Show the fully qualified domain name." }[st.opt])] : [])],
   run: st => ({
     out: { "": NET.host, "-I": `${me} ${NET.docker} `, "-i": "127.0.1.1", "-f": `${NET.host}.example.local` }[st.opt],
     meaning: { "": "The server's short hostname.", "-I": `The server has two IPs: <b>${me}</b> (eth0) and ${NET.docker} (the Docker bridge).`, "-i": "<b>127.0.1.1</b> comes from /etc/hosts, not from the interfaces. Use <code>-I</code> to see the real addresses.", "-f": "The fully qualified domain name." }[st.opt],
@@ -431,7 +431,7 @@ def({
     return { out: names.map(n => blocks[n]).join("\n\n"), meaning: (sc === "link-down" ? "eth0 is UP but <b>not RUNNING</b>: no link." : "eth0 is <b>UP</b> and <b>RUNNING</b> (link works), with 10.10.1.10 and netmask 255.255.255.240 (= /28).") + (st.dev || st.a ? "" : " Interfaces that are down (eth1) are hidden unless you add -a.") };
   },
   lessons: [{ id: "use", level: "Beginner", title: "Read ifconfig",
-    explain: `<ul><li><code>flags=…&lt;UP,…,RUNNING&gt;</code>: UP = enabled, RUNNING = link works.</li><li><code>inet</code> and <code>netmask</code>: address and mask (255.255.255.240 = /28).</li><li>Without <code>-a</code>, interfaces that are down are not shown.</li></ul><p>Modern equivalents: <code>ip addr</code> and <code>ip link</code>.</p>`,
+    explain: `<ul><li><code>flags=…&lt;UP,…,RUNNING&gt;</code>: UP = enabled, RUNNING = link works.</li><li><code>inet</code> and <code>netmask</code>: address and mask.</li><li>Without <code>-a</code>, interfaces that are down are not shown.</li></ul><p>Modern equivalents: <code>ip addr</code> and <code>ip link</code>.</p>`,
     example: { cmd: "ifconfig eth0", why: "Address and status of eth0." },
     exercise: { task: "Show <b>every</b> interface, including ones that are down.", hint: "All interfaces, tick -a.", solution: { dev: "", a: true } },
     mcq: { q: "Which ifconfig flag tells you the link is actually working?", answer: 3, why: "UP is administrative. RUNNING means the link is up.", options: ["BROADCAST", "MULTICAST", "UP", "RUNNING"] } }],
@@ -492,7 +492,7 @@ def({
   },
   lessons: [
     { id: "listen", level: "Intermediate", title: "Is the acceptor listening?",
-      explain: `<p><code>ss -ltnp</code> is the classic check: <b>l</b>istening, <b>t</b>CP, <b>n</b>umeric, with <b>p</b>rocesses.</p><ul><li><code>0.0.0.0:9876</code>: listening on all addresses, so other servers can connect.</li><li><code>127.0.0.1:9876</code>: localhost only. The counterparty can't reach it.</li><li>No line for 9876: nothing is listening.</li></ul><p>Add <code>| grep 9876</code> to see only the FIX port.</p>`,
+      explain: `<p><code>ss -ltnp</code> is the classic check: <b>l</b>istening, <b>t</b>CP, <b>n</b>umeric, with <b>p</b>rocesses.</p><ul><li><code>0.0.0.0</code>: all addresses.</li><li><code>127.0.0.1:9876</code>: localhost only. The counterparty can't reach it.</li><li>No line for 9876: nothing is listening.</li></ul><p>Add <code>| grep 9876</code> to see only the FIX port.</p>`,
       example: { cmd: "ss -ltnp | grep 9876", why: "Is anything listening on the FIX port?" }, preset: { filter: "grep" },
       exercise: { task: "Show only <b>established</b> TCP connections, with <b>numeric</b> ports and <b>process</b> names (no listening sockets).", hint: "-t -n -p, untick -l and -a, filter 'state established'.", solution: { t: true, u: false, l: false, a: false, n: true, p: true, filter: "est" } },
       mcq: { q: "<code>ss -ltnp</code> shows <code>127.0.0.1:9876</code>. Can the counterparty connect?", answer: 1, why: "127.0.0.1 is loopback: only processes on the same server can connect. The acceptor must bind to 0.0.0.0 or the server's IP.",
@@ -518,7 +518,7 @@ def({
     return { out: `${title}\n${cols([head, ...body])}`, meaning: sockMeaning(rows, st, sc) + (st.p ? " A '-' under PID/Program name means another user's process: use sudo to see it." : "") };
   },
   lessons: [{ id: "use", level: "Intermediate", title: "netstat basics",
-    explain: `<ul><li><code>netstat -tulnp</code>: listening TCP and UDP ports with programs.</li><li><code>netstat -tanp</code>: all TCP connections, including established ones.</li><li>Modern equivalent: <code>ss</code>. netstat may not be installed on new systems.</li></ul>`,
+    explain: `<ul><li><code>netstat -tanp</code>: all TCP connections, including established ones.</li><li>Modern equivalent: <code>ss</code>. netstat may not be installed on new systems.</li></ul>`,
     example: { cmd: "netstat -tulnp", why: "Listening TCP/UDP ports and their programs." },
     exercise: { task: "List <b>all TCP</b> sockets (listening and established) <b>numerically</b>, without process names.", hint: "-t -a -n only.", solution: { t: true, u: false, l: false, a: true, n: true, p: false } },
     mcq: { q: "Which modern command replaces netstat?", answer: 0, why: "ss, from the iproute2 package, replaces netstat.", options: ["ss", "ip addr", "lsof", "nmap"] } }],
@@ -554,7 +554,7 @@ def({
   id: "fuser", name: "fuser", title: "Identify processes using a port", level: "Intermediate",
   summary: "fuser prints the process IDs using a port. Quick, but its -k option kills them.",
   outcomes: ["Get the PID on a port", "Use verbose output", "Know that -k kills processes"],
-  how: `<p><code>fuser -n tcp 9876</code> prints the PIDs of processes using TCP port 9876. Add <code>-v</code> for user and command names.</p>`,
+  how: `<p>fuser lists the processes that use a file or a network port.</p>`,
   syntax: [{ cat: "cmd", text: "fuser", desc: "The command." }, { cat: "global", text: "[-v] [-k]", desc: "<code>-v</code> verbose. <code>-k</code> <b>kills</b> the processes." }, { cat: "test", text: "-n tcp port", desc: "Look up a TCP port." }],
   controls: [{ k: "port", q: "Which port?", choices: PORTS.slice(0, 2) }, toggle("v", "-v", "Verbose", "Show user, PID, access and command."), toggle("k", "-k", "Kill the processes", "Send SIGKILL to every process using the port. Destructive!")],
   defaults: { port: "9876", v: false, k: false },
@@ -730,7 +730,7 @@ def({
     return { out: `Host ${st.name} not found: ${s === "nx" ? "3(NXDOMAIN)" : "2(SERVFAIL)"}`, meaning: dnsMeaning[s] };
   },
   lessons: [{ id: "use", level: "Beginner", title: "One-line lookups",
-    explain: `<ul><li><code>host fix.counterparty.com</code> → <i>has address 10.10.1.20</i>.</li><li><code>host 10.10.1.20</code> → reverse lookup: <i>domain name pointer …</i></li><li><code>not found: 3(NXDOMAIN)</code>: the name doesn't exist. <code>2(SERVFAIL)</code>: the resolver failed.</li></ul>`,
+    explain: `<ul><li><code>host fix.counterparty.com</code> → <i>has address …</i>.</li><li><code>host 10.10.1.20</code> → reverse lookup: <i>domain name pointer …</i></li><li><code>not found: 3(NXDOMAIN)</code>: the name doesn't exist. <code>2(SERVFAIL)</code>: the resolver failed.</li></ul>`,
     example: { cmd: "host fix.counterparty.com", why: "Quick forward lookup." },
     exercise: { task: "Do a <b>reverse lookup</b> of the counterparty's IP.", hint: "Choose 10.10.1.20.", solution: { name: cp } },
     mcq: { q: "<code>host 10.10.1.20</code> does what?", answer: 0, why: "Given an IP, host does a reverse (PTR) lookup.", options: ["A reverse lookup: finds the hostname for the IP", "Pings the IP", "Opens port 20", "Shows the route"] } }],

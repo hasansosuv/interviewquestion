@@ -132,7 +132,7 @@ sysCommand({
     return { out, meaning: m };
   },
   lessons: [{ id: "use", level: "Intermediate", title: "Extract FIX fields with cut",
-    explain: `<p><code>grep "35=D" session.log | cut -d$'\\001' -f7,8</code> keeps ClOrdID and Symbol of each order. Filter first, because field positions differ between message types. cut is simpler than awk, but it only takes a one-character delimiter and can't filter or calculate.</p>`,
+    explain: `<p><code>grep "35=D" session.log | cut -d$'\\001' -f7,8</code>: filter first, because field positions differ between message types. cut is simpler than awk, but it only takes a one-character delimiter and can't filter or calculate.</p>`,
     example: { cmd: "grep \"35=D\" session.log | cut -d$'\\001' -f7,8", why: "ClOrdID and Symbol of each order." },
     exercise: { task: "From the <b>orders only</b>, extract fields <b>7 and 8</b>, splitting on SOH.", hint: "Pipe from grep 35=D; -d$'\\001' -f7,8.", solution: { src: "orders", mode: "f", d: "soh", f: "7,8" } },
     mcq: { q: "Why write <code>-d$'\\001'</code> instead of <code>-d'\\001'</code>?", answer: 0, why: "$'…' makes bash turn \\001 into the real SOH byte; cut itself doesn't understand escapes.", options: ["cut needs the real SOH character, and $'…' makes bash produce it", "It's faster", "It enables regular expressions", "It ignores spaces"] } }],

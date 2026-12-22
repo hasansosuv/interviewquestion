@@ -567,7 +567,7 @@ function learn(c, sub) {
   c.append(h("div", { class: "card" },
     h("div", { class: "progress-top" }, h("b", {}, "Learning path"), countEl,
       h("button", { class: "link", onclick: () => { if (confirm("Reset your find progress (lessons and challenges)?")) { Progress.reset("find"); route(); } } }, "Reset progress")),
-    h("div", { class: "bar" }, fill), h("div", { class: "stepper" }, steps)));
+    h("div", { class: "bar" }, fill)));
 
   c.append(h("div", { class: "card" },
     h("div", { class: "lesson-head" }, h("span", { class: "muted" }, `Lesson ${idx + 1} of ${LESSONS.length}`), levelBadge(L.level)),

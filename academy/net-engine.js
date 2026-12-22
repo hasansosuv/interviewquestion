@@ -140,7 +140,7 @@ function NetBuilder(el, def, init, opts = {}) {
     outCard.append(h("h2", {}, "Example results"),
       h("pre", { class: "term", html: `<span class="prompt">${esc(prompt)}</span> ${esc(text)}\n${res.out ? termHtml(res.out) : '<span class="dim">(no output)</span>'}` }),
       res.meaning ? h("div", { class: "meaning" }, h("b", {}, "What this tells you: "), h("span", { html: res.meaning })) : null,
-      h("div", { class: "disclaimer" }, def.note ? def.note(st) : `Simulated: ${scenLabel(st.sc)}. Our server ${NET.host} = ${NET.me}, counterparty = ${NET.cp} (${NET.fqdn}), FIX port ${NET.port}.`));
+      h("div", { class: "disclaimer" }, def.note ? def.note(st) : `Simulated: ${scenLabel(st.sc)}.`));
   }
   draw();
   return { getState: () => clone(st), setState: s => { st = clone(s); draw(); } };
@@ -222,10 +222,10 @@ function netCommand(def) {
     const steps = lessons.map((l, i) => h("a", { class: "step" + (i === idx ? " cur" : "") + (done[l.id] ? " done" : ""), href: `#/${id}/learn/${i + 1}` }, h("span", { class: "step-n" }, done[l.id] ? "✓" : String(i + 1)), l.title));
     c.append(h("div", { class: "card" }, h("div", { class: "progress-top" }, h("b", {}, "Learning path"), countEl,
       h("button", { class: "link", onclick: () => { if (confirm(`Reset your ${def.name} progress?`)) { Progress.reset(id); route(); } } }, "Reset progress")),
-      h("div", { class: "bar" }, fill), h("div", { class: "stepper" }, steps)));
+      h("div", { class: "bar" }, fill)));
     c.append(h("div", { class: "card" }, h("div", { class: "lesson-head" }, h("span", { class: "muted" }, `Lesson ${idx + 1} of ${lessons.length}`), levelBadge(L.level)),
       h("h2", { class: "lesson-title" }, L.title), lessonBody(L)));
-    c.append(h("h3", { class: "section-h" }, "Try it"), h("p", { class: "section-p muted" }, "Change the options and the network situation, and watch the command and output update."));
+    c.append(h("h3", { class: "section-h" }, "Try it"), h("p", { class: "section-p muted" }, "Change the options and watch the command and output update."));
     const bw = h("div"); c.append(bw);
     const b = NetBuilder(bw, def, { ...defaults, ...(L.preset || {}) }, { scenarios: def.scenarios });
     let taskOk = !L.exercise || !!done[L.id], quizOk = !!done[L.id];
