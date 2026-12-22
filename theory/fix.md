@@ -6,6 +6,7 @@ In messages, `^A` marks the SOH delimiter (ASCII `0x01`). BodyLength (9) and Che
 
 - [Module 1: FIX Message Structure and Tags](#module-1-fix-message-structure-and-tags)
 - [Module 2: Additional Message Types](#module-2-additional-message-types)
+- [Module 1: The Order State Machine](#module-1-the-order-state-machine)
 - [Tag reference](#tag-reference)
 
 ---
@@ -1107,6 +1108,95 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 
 ---
 
+## Module 1: The Order State Machine
+
+The states an order moves through and how each change is reported in an Execution Report.
+
+**Lessons:**
+
+1. [Order State Machine](#module-1-lesson-1-order-state-machine)
+
+### Module 1 lesson 1: Order State Machine
+
+*Order states, the events that move an order between them, and the Execution Report fields that report each change.*
+
+<p>An order moves through a small set of states. Each change is reported to the client in an Execution Report (<code>35=8</code>): the state is in OrdStatus (39) and the event in ExecType (150). The diagram follows the FIX Protocol exchange state diagram; which transitions a venue supports, and some of the reporting details, are set by each venue.</p>
+
+*Interactive in the academy: state diagram (select states and transitions), simulator and scenario walkthroughs. Source: FIX Protocol Ltd, Order State Change Diagrams for Exchanges.*
+
+| State | OrdStatus (39) | Meaning | Quantities |
+|---|---|---|---|
+| New | `39=0` | The order has been accepted and is in the book (or accepted and waiting to be activated). Nothing has been executed. | CumQty (14) = 0 · LeavesQty (151) = OrderQty (38) |
+| Rejected | `39=8` | The venue refused the order, either on entry or after accepting it. Terminal: the order no longer exists in the book. | LeavesQty (151) = 0. Shown in parentheses in the source diagram. |
+| Expired | `39=C` | The order reached the end of its validity (its time in force) before it was completely filled. Terminal. | LeavesQty (151) = 0 · CumQty (14) keeps any quantity already executed |
+| Filled | `39=2` | The whole order quantity has been executed. Terminal. | CumQty (14) = OrderQty (38) · LeavesQty (151) = 0 |
+| Canceled | `39=4` | The order was removed from the book before it was completely filled: at the client's request, by the venue, or immediately on entry (IOC, FOK). Terminal. | LeavesQty (151) = 0 · CumQty (14) keeps any quantity already executed |
+| Suspended | `39=9` | The order stays in the book but cannot execute until it is resumed, for example during a trading halt. | CumQty (14) and LeavesQty (151) are unchanged |
+| Partially Filled | `39=1` | Part of the order has been executed; the rest is still working. | 0 < CumQty (14) < OrderQty (38) · LeavesQty (151) = OrderQty − CumQty |
+| Done for Day | `39=3` | The order will not execute again today. A good-till (GT) order is stored overnight and can be activated again at the start of the next trading day. | LeavesQty (151) = 0 while done for day |
+
+| From | To | Event | ExecType (150) | Notes |
+|---|---|---|---|---|
+| Order entry | Rejected | Reject on entry | `150=8` | The venue refuses the order as soon as it arrives, for example because a field is invalid. The order never enters the book. |
+| Order entry | New | Accept order | `150=0` | The venue accepts the order. It enters the book, or waits to be activated (see WorkingIndicator below). |
+| Order entry | Filled | Accept order with immediate complete fill | `150=2` (4.2) / `150=F` (4.4+) | The order executes in full as it arrives, so it never rests in the book as New. The source notes that message flows with an explicit New first are equally possible. |
+| Order entry | Canceled | Accept order with immediate expiry (FOK, IOC) | `150=4` | An IOC or FOK order that cannot execute is accepted and cancelled immediately; it never rests in the book. The diagram ends this path in Canceled. |
+| Order entry | Partially Filled | Accept order with immediate partial fill | `150=1` (4.2) / `150=F` (4.4+) | Part of the order executes as it arrives; the rest stays in the book as Partially Filled. |
+| New | Rejected | Reject of accepted order | `150=8` | The venue rejects an order it had already accepted. |
+| New | Expired | Expiry | `150=C` | The order's validity ends with nothing executed. |
+| New | Filled | Full execution | `150=2` (4.2) / `150=F` (4.4+) | The whole quantity executes in one go. |
+| New | Canceled | Cancel from book | `150=4` | The order is removed from the book before any execution. When the client asked for it, the request was an Order Cancel Request (35=F); a venue can also cancel on its own. |
+| New | New | Reinstatement | venue-specific | The order is reinstated and stays New. How it is reported is venue-specific. |
+| New | Suspended | (not labelled) | `150=9` | The order is suspended: it stays in the book but cannot execute. The source diagram does not label this transition. |
+| Suspended | New | (not labelled) | venue-specific | The suspension ends and the order is New again. FIX has no dedicated ExecType for resuming; the reporting is venue-specific. |
+| New | Partially Filled | Partial execution | `150=1` (4.2) / `150=F` (4.4+) | Part of the quantity executes; the rest keeps working. |
+| New | Done for Day | “Overnight” store (GT orders) | `150=3` | At the end of the trading day a good-till order is stored overnight. |
+| Done for Day | New | Start of day activation (GT orders) | venue-specific | At the start of the next trading day the stored order is activated again. The reporting is venue-specific. |
+| Suspended | Partially Filled | (not labelled) | venue-specific | The suspension ends and the order is Partially Filled again. The reporting is venue-specific. |
+| Partially Filled | Suspended | (not labelled) | `150=9` | A partially filled order is suspended. The source diagram does not label this transition. |
+| Partially Filled | Expired | Expiry | `150=C` | The order's validity ends with part of it executed. CumQty (14) keeps the executed quantity. |
+| Partially Filled | Filled | Full execution | `150=2` (4.2) / `150=F` (4.4+) | The remaining quantity executes. |
+| Partially Filled | Canceled | Cancel from book | `150=4` | The rest of the order is removed from the book. The executed part stays executed: CumQty (14) is unchanged and LeavesQty (151) becomes 0. |
+| Partially Filled | Partially Filled | Partial execution or reinstatement | `150=1` (4.2) / `150=F` (4.4+) | Another part of the quantity executes (150=1), or the order is reinstated (venue-specific). Either way it stays Partially Filled. |
+| Partially Filled | Done for Day | “Overnight” store (GT orders) | `150=3` | At the end of the trading day the rest of a good-till order is stored overnight. |
+| Done for Day | Partially Filled | Start of day activation (GT orders) | venue-specific | At the start of the next trading day the stored order is activated again, still partially filled. The reporting is venue-specific. |
+| Done for Day | Canceled | Cancel, e.g. due to corporate action | `150=4` | A stored good-till order is cancelled before it is activated again, for example because of a corporate action. |
+
+**Scenarios:** New → Filled; New → Partially Filled → Filled; New → Partially Filled → Canceled; New → Rejected (An order can also be rejected on entry, before it is ever New.); IOC or FOK: nothing executable (IOC (Immediate or Cancel) executes what it can at once and cancels the rest; FOK (Fill or Kill) executes completely or not at all. Here nothing can execute, so the order is cancelled on entry.); FOK: fully executable (A FOK order that can execute completely is filled on entry. How a venue reports an IOC that is only partly executed is venue-specific.).
+
+#### Reading a state change
+
+<table><tr><th>Field</th><th>Says</th><th>After a 40-share fill of a 100-share order</th></tr><tr><td>OrdStatus (39)</td><td>The order's current status</td><td><code>39=1</code> Partially filled</td></tr><tr><td>ExecType (150)</td><td>The event this report announces</td><td><code>150=1</code> Partial fill</td></tr><tr><td>CumQty (14)</td><td>Total executed so far</td><td><code>14=40</code></td></tr><tr><td>LeavesQty (151)</td><td>Quantity still working</td><td><code>151=60</code></td></tr></table><p>The message type does not change with the transition: a fill, a cancel and a rejection all arrive as <code>35=8</code>. Read 150 and 39 together.</p>
+
+#### WorkingIndicator (636)
+
+| WorkingIndicator (636) | Meaning |
+|---|---|
+| No | WorkingIndicator 636=N: the order is accepted (OrdStatus = New) but is not working in the order book yet, for example a stop order waiting for its trigger. |
+| Yes (or unspecified) | WorkingIndicator 636=Y, or the tag is absent: the order is New and working in the order book. |
+
+- **Accept order but do not enter into book (e.g. stop order):** The order is accepted (39=0) with 636=N: it does not enter the book yet.
+- **Accept order and enter into book:** The order is accepted (39=0) and enters the book straight away: 636=Y, or the tag is left out.
+- **Order is moved to book without fill:** The order enters the book with nothing executed: still OrdStatus New, now working (636=Y).
+- **Order is activated (OrdStatus not = New):** The order is activated and its OrdStatus changes (for example it executes), so it leaves this New-only diagram.
+
+#### Key takeaways
+
+<ol><li>An order's state is reported by OrdStatus (39); the event that changed it is reported by ExecType (150).</li><li>Every state change is reported in the same message type, an Execution Report (<code>35=8</code>).</li><li>CumQty (14) is the total executed; LeavesQty (151) is what is still working. LeavesQty is 0 once the order is Filled, Canceled, Expired, Rejected or Done for Day.</li><li>Filled, Canceled, Expired and Rejected are terminal states.</li><li>A cancel leaves executed quantity executed: CumQty is unchanged.</li><li>IOC and FOK orders can end on entry, without ever resting in the book as New.</li><li>Some transitions (reinstatement, resuming a suspended order, start-of-day activation) are reported in venue-specific ways.</li><li>WorkingIndicator (636) says whether a New order is working in the book.</li></ol>
+
+<details><summary>Knowledge check (6)</summary>
+
+- Which message reports that an order moved from New to Partially Filled?<br>**Answer:** <code>35=8</code>. Every state change is reported in an Execution Report (<code>35=8</code>).
+- A 100-share order has two fills of 40. What are CumQty (14) and LeavesQty (151)?<br>**Answer:** 14=80, 151=20. CumQty adds up the fills (80); LeavesQty is what is still working (20).
+- A partially filled order (CumQty 40) is cancelled. What happens to CumQty and LeavesQty?<br>**Answer:** CumQty stays 40, LeavesQty becomes 0. A cancel does not undo executions; it removes what was still working.
+- Which of these is not a terminal state?<br>**Answer:** Done for Day. A good-till order that is Done for Day can be activated again at the start of the next day.
+- An IOC order arrives and nothing can execute. Which state does the diagram end in?<br>**Answer:** Canceled. Accepted with immediate expiry: the order ends in Canceled without ever resting as New.
+- OrdStatus is New and WorkingIndicator is N. What does that mean?<br>**Answer:** The order is accepted but not yet working in the book. 636=N: accepted (New) but not working yet, for example a stop order waiting for its trigger.
+
+</details>
+
+---
+
 ## Tag reference
 
 | Tag | Field | Section | Requirement | Meaning | Introduced |
@@ -1130,6 +1220,8 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 26 | IOIRefID | Body | Conditionally required (for Cancel and Replace IOIs) | The IOIid of the IOI being cancelled or replaced. | Module 2, lesson 3 |
 | 27 | IOIShares | Body | Required (in an IOI) | The quantity of the indicated interest. Values: `S` Small, `M` Medium, `L` Large | Module 2, lesson 3 |
 | 28 | IOITransType | Body | Required (in an IOI) | New, Cancel or Replace for an IOI. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 3 |
+| 31 | LastPx | Body | Conditional (in an Execution Report that reports a fill) | Price of this fill. | Module 1, lesson 1 |
+| 32 | LastShares | Body | Conditional (in an Execution Report that reports a fill) | Quantity executed in this fill. | Module 1, lesson 1 |
 | 33 | LinesOfText | Body | Required (in a News message) | The number of Text (58) lines that follow. | Module 2, lesson 4 |
 | 34 | MsgSeqNum | Header | Required | The message's sequence number in the session. | Module 1, lesson 2 |
 | 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `9` Order Cancel Reject, `A` Logon, `D` New Order Single, `F` Order Cancel Request, `G` Order Cancel/Replace Request, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 4 |
@@ -1187,3 +1279,4 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 372 | RefMsgType | Body | Optional (in a Reject) | MsgType of the rejected message. | Module 1, lesson 5 |
 | 373 | SessionRejectReason | Body | Optional (in a Reject) | Code for why a message was rejected at session level. Values: `0` Invalid tag number, `1` Required tag missing, `2` Tag not defined for this message type, `3` Undefined tag, `4` Tag specified without a value, `5` Value is incorrect (out of range) for this tag, `6` Incorrect data format for value, `7` Decryption problem, `8` Signature problem, `9` CompID problem, `10` SendingTime accuracy problem, `11` Invalid MsgType | Module 1, lesson 5 |
 | 434 | CxlRejResponseTo | Body | Required (in an Order Cancel Reject) | Which request type is being rejected. Values: `1` Order Cancel Request, `2` Order Cancel/Replace Request | Module 1, lesson 6 |
+| 636 | WorkingIndicator | Body | Optional (not part of FIX 4.2; added in a later version) | Whether a New order is working in the order book. Values: `Y` Working, `N` Not working | Module 1, lesson 1 |

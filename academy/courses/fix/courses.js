@@ -4,8 +4,9 @@
 courseGroup({ id: "fix-fundamentals", track: "fix", title: "FIX Fundamentals", spec: "FIX 4.2",
   summary: "What FIX is, how a message is built and read, the session messages, and the main business messages.",
   modules: ["fix-m1", "fix-m2"] });
-courseGroup({ id: "fix-orders", track: "fix", title: "Order Management", soon: true,
-  summary: "New, cancel and replace requests, and the order lifecycle in Execution Reports." });
+courseGroup({ id: "fix-lifecycle", track: "fix", title: "Order Lifecycle Management", spec: "FIX 4.2",
+  summary: "The order state machine: how orders move between states and how each change is reported in Execution Reports.",
+  modules: ["fix-m3"] });
 courseGroup({ id: "fix-sessions", track: "fix", title: "Session Management", soon: true,
   summary: "Logon, sequence numbers, message recovery and gap fills in depth." });
 courseGroup({ id: "fix-engines", track: "fix", title: "FIX Engines and Routing", soon: true,

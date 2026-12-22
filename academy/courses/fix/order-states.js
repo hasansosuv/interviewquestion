@@ -1,0 +1,127 @@
+/* FIX order state machine: diagram data and FIX definitions only (no UI). Rendered by academy/order-sm.js.
+   Source of every state and transition: FIX Protocol Ltd, "Order State Change Diagrams for Exchanges" (section 4.2).
+   Positions are in SVG units (viewBox 940 x 600). Transitions marked venue: true have no single FIX-defined reporting:
+   the exact ExecType is set by the venue's rules of engagement. */
+const ORDER_SM = {
+  qty: 100, sym: "AAPL", px: "200.00",
+
+  /* OrdStatus (39) and ExecType (150): the FIX 4.2 values used in this lesson. */
+  ordStatus: { 0: "New", 1: "Partially filled", 2: "Filled", 3: "Done for day", 4: "Canceled", 8: "Rejected", 9: "Suspended", C: "Expired" },
+  execType: { 0: "New", 1: "Partial fill", 2: "Fill", 3: "Done for day", 4: "Canceled", 8: "Rejected", 9: "Suspended", C: "Expired", D: "Restated" },
+  fillNote: "FIX 4.2 reports executions with 150=1 (partial fill) or 150=2 (fill). FIX 4.4 and later use 150=F (Trade) for both; OrdStatus (39) then tells the two apart.",
+
+  entry: { x: 24, label: "Order entry" },   // a vertical entry line; each entry transition starts at its own sy
+  states: [
+    { id: "new", name: "New", ord: "0", kind: "open", x: 230, y: 330,
+      def: "The order has been accepted and is in the book (or accepted and waiting to be activated). Nothing has been executed.",
+      cond: "CumQty (14) = 0 · LeavesQty (151) = OrderQty (38)" },
+    { id: "rejected", name: "Rejected", ord: "8", kind: "bad", x: 330, y: 95, paren: true,
+      def: "The venue refused the order, either on entry or after accepting it. Terminal: the order no longer exists in the book.",
+      cond: "LeavesQty (151) = 0. Shown in parentheses in the source diagram." },
+    { id: "expired", name: "Expired", ord: "C", kind: "end", x: 560, y: 140,
+      def: "The order reached the end of its validity (its time in force) before it was completely filled. Terminal.",
+      cond: "LeavesQty (151) = 0 · CumQty (14) keeps any quantity already executed" },
+    { id: "filled", name: "Filled", ord: "2", kind: "done", x: 720, y: 200,
+      def: "The whole order quantity has been executed. Terminal.",
+      cond: "CumQty (14) = OrderQty (38) · LeavesQty (151) = 0" },
+    { id: "canceled", name: "Canceled", ord: "4", kind: "end", x: 870, y: 300,
+      def: "The order was removed from the book before it was completely filled: at the client's request, by the venue, or immediately on entry (IOC, FOK). Terminal.",
+      cond: "LeavesQty (151) = 0 · CumQty (14) keeps any quantity already executed" },
+    { id: "suspended", name: "Suspended", ord: "9", kind: "pause", x: 430, y: 372,
+      def: "The order stays in the book but cannot execute until it is resumed, for example during a trading halt.",
+      cond: "CumQty (14) and LeavesQty (151) are unchanged" },
+    { id: "pf", name: "Partially Filled", ord: "1", kind: "open", x: 590, y: 450,
+      def: "Part of the order has been executed; the rest is still working.",
+      cond: "0 < CumQty (14) < OrderQty (38) · LeavesQty (151) = OrderQty − CumQty" },
+    { id: "dfd", name: "Done for Day", ord: "3", kind: "pause", x: 720, y: 560,
+      def: "The order will not execute again today. A good-till (GT) order is stored overnight and can be activated again at the start of the next trading day.",
+      cond: "LeavesQty (151) = 0 while done for day" },
+  ],
+
+  /* bend: curve offset in px (negative bends left of the travel direction); lt / ld: label position along the curve and offset. */
+  transitions: [
+    { id: "e_rej", from: "entry", to: "rejected", label: "Reject on entry", sy: 95, bend: 0, ld: [-50, -8], exec: "8", ord: "8",
+      text: "The venue refuses the order as soon as it arrives, for example because a field is invalid. The order never enters the book." },
+    { id: "e_new", from: "entry", to: "new", label: "Accept order", sy: 330, bend: 0, ld: [-30, -8], exec: "0", ord: "0",
+      text: "The venue accepts the order. It enters the book, or waits to be activated (see WorkingIndicator below)." },
+    { id: "e_fill", from: "entry", to: "filled", label: "Accept order with immediate complete fill", sy: 62, bend: -120, lt: 0.4, ld: [0, -8], exec: "2", ord: "2", fill: true,
+      text: "The order executes in full as it arrives, so it never rests in the book as New. The source notes that message flows with an explicit New first are equally possible." },
+    { id: "e_ioc", from: "entry", to: "canceled", label: "Accept order with immediate expiry (FOK, IOC)", sy: 30, bend: -300, lt: 0.55, ld: [0, -8], exec: "4", ord: "4",
+      text: "An IOC or FOK order that cannot execute is accepted and cancelled immediately; it never rests in the book. The diagram ends this path in Canceled." },
+    { id: "e_pf", from: "entry", to: "pf", label: "Accept order with immediate partial fill", sy: 480, bend: 20, lt: 0.25, ld: [0, -10], exec: "1", ord: "1", fill: true,
+      text: "Part of the order executes as it arrives; the rest stays in the book as Partially Filled." },
+    { id: "n_rej", from: "new", to: "rejected", label: "Reject of accepted order", bend: -12, lt: 0.5, ld: [-48, 0], exec: "8", ord: "8",
+      text: "The venue rejects an order it had already accepted." },
+    { id: "n_exp", from: "new", to: "expired", label: "Expiry", bend: -30, lt: 0.45, exec: "C", ord: "C",
+      text: "The order's validity ends with nothing executed." },
+    { id: "n_fill", from: "new", to: "filled", label: "Full execution", bend: -30, lt: 0.55, exec: "2", ord: "2", fill: true,
+      text: "The whole quantity executes in one go." },
+    { id: "n_can", from: "new", to: "canceled", label: "Cancel from book", bend: -12, lt: 0.36, ld: [0, -8], exec: "4", ord: "4",
+      text: "The order is removed from the book before any execution. When the client asked for it, the request was an Order Cancel Request (35=F); a venue can also cancel on its own." },
+    { id: "n_re", from: "new", to: "new", label: "Reinstatement", loop: "down", venue: true, ord: "0",
+      text: "The order is reinstated and stays New. How it is reported is venue-specific." },
+    { id: "n_sus", from: "new", to: "suspended", label: "", bend: -14, exec: "9", ord: "9",
+      text: "The order is suspended: it stays in the book but cannot execute. The source diagram does not label this transition." },
+    { id: "s_new", from: "suspended", to: "new", label: "", bend: -14, venue: true, ord: "0",
+      text: "The suspension ends and the order is New again. FIX has no dedicated ExecType for resuming; the reporting is venue-specific." },
+    { id: "n_pf", from: "new", to: "pf", label: "Partial execution", bend: 30, lt: 0.32, ld: [0, 12], exec: "1", ord: "1", fill: true,
+      text: "Part of the quantity executes; the rest keeps working." },
+    { id: "n_dfd", from: "new", to: "dfd", label: "“Overnight” store (GT orders)", bend: 40, lt: 0.4, ld: [-20, 8], exec: "3", ord: "3",
+      text: "At the end of the trading day a good-till order is stored overnight." },
+    { id: "d_new", from: "dfd", to: "new", label: "Start of day activation (GT orders)", bend: -130, lt: 0.55, venue: true, ord: "0",
+      text: "At the start of the next trading day the stored order is activated again. The reporting is venue-specific." },
+    { id: "s_pf", from: "suspended", to: "pf", label: "", bend: -14, venue: true, ord: "1",
+      text: "The suspension ends and the order is Partially Filled again. The reporting is venue-specific." },
+    { id: "p_sus", from: "pf", to: "suspended", label: "", bend: -14, exec: "9", ord: "9",
+      text: "A partially filled order is suspended. The source diagram does not label this transition." },
+    { id: "p_exp", from: "pf", to: "expired", label: "Expiry", bend: -10, lt: 0.55, ld: [-20, 0], exec: "C", ord: "C",
+      text: "The order's validity ends with part of it executed. CumQty (14) keeps the executed quantity." },
+    { id: "p_fill", from: "pf", to: "filled", label: "Full execution", bend: -10, lt: 0.62, ld: [30, 0], exec: "2", ord: "2", fill: true,
+      text: "The remaining quantity executes." },
+    { id: "p_can", from: "pf", to: "canceled", label: "Cancel from book", bend: -20, lt: 0.5, ld: [16, 8], exec: "4", ord: "4",
+      text: "The rest of the order is removed from the book. The executed part stays executed: CumQty (14) is unchanged and LeavesQty (151) becomes 0." },
+    { id: "p_re", from: "pf", to: "pf", label: "Partial execution or reinstatement", loop: "right", exec: "1", ord: "1", fill: true,
+      text: "Another part of the quantity executes (150=1), or the order is reinstated (venue-specific). Either way it stays Partially Filled." },
+    { id: "p_dfd", from: "pf", to: "dfd", label: "“Overnight” store (GT orders)", bend: 22, lt: 0.55, ld: [52, 4], exec: "3", ord: "3",
+      text: "At the end of the trading day the rest of a good-till order is stored overnight." },
+    { id: "d_pf", from: "dfd", to: "pf", label: "Start of day activation (GT orders)", bend: 22, lt: 0.5, ld: [-58, 0], venue: true, ord: "1",
+      text: "At the start of the next trading day the stored order is activated again, still partially filled. The reporting is venue-specific." },
+    { id: "d_can", from: "dfd", to: "canceled", label: "Cancel, e.g. due to corporate action", bend: 80, lt: 0.72, ld: [44, 0], exec: "4", ord: "4",
+      text: "A stored good-till order is cancelled before it is activated again, for example because of a corporate action." },
+  ],
+
+  /* Simulator actions: each tries the listed transitions from the current state; a disabled button means no valid transition. */
+  actions: [
+    { id: "accept", label: "Accept order", tr: ["e_new"] },
+    { id: "part", label: "Execute 40", tr: ["n_pf", "p_re"], qty: 40 },
+    { id: "rest", label: "Execute remaining", tr: ["n_fill", "p_fill"] },
+    { id: "cancel", label: "Request cancellation", tr: ["n_can", "p_can"], request: "F" },
+    { id: "reject", label: "Reject", tr: ["e_rej", "n_rej"] },
+  ],
+
+  scenarios: [
+    { id: "nf", title: "New → Filled", steps: [["e_new"], ["n_fill"]] },
+    { id: "npf", title: "New → Partially Filled → Filled", steps: [["e_new"], ["n_pf", 40], ["p_fill"]] },
+    { id: "npc", title: "New → Partially Filled → Canceled", steps: [["e_new"], ["n_pf", 40], ["p_can"]] },
+    { id: "nr", title: "New → Rejected", steps: [["e_new"], ["n_rej"]],
+      note: "An order can also be rejected on entry, before it is ever New." },
+    { id: "ioc", title: "IOC or FOK: nothing executable", steps: [["e_ioc"]],
+      note: "IOC (Immediate or Cancel) executes what it can at once and cancels the rest; FOK (Fill or Kill) executes completely or not at all. Here nothing can execute, so the order is cancelled on entry." },
+    { id: "fok", title: "FOK: fully executable", steps: [["e_fill"]],
+      note: "A FOK order that can execute completely is filled on entry. How a venue reports an IOC that is only partly executed is venue-specific." },
+  ],
+
+  /* WorkingIndicator (636): a separate diagram inside OrdStatus = New. */
+  working: {
+    nodes: [
+      { id: "N", name: "No", x: 370, y: 130, def: "WorkingIndicator 636=N: the order is accepted (OrdStatus = New) but is not working in the order book yet, for example a stop order waiting for its trigger." },
+      { id: "Y", name: "Yes (or unspecified)", x: 650, y: 130, def: "WorkingIndicator 636=Y, or the tag is absent: the order is New and working in the order book." },
+    ],
+    transitions: [
+      { id: "w_in_n", from: "in1", to: "N", label: "Accept order but do not enter into book (e.g. stop order)", text: "The order is accepted (39=0) with 636=N: it does not enter the book yet." },
+      { id: "w_in_y", from: "in2", to: "Y", label: "Accept order and enter into book", text: "The order is accepted (39=0) and enters the book straight away: 636=Y, or the tag is left out." },
+      { id: "w_ny", from: "N", to: "Y", label: "Order is moved to book without fill", text: "The order enters the book with nothing executed: still OrdStatus New, now working (636=Y)." },
+      { id: "w_out", from: "N", to: "out", label: "Order is activated (OrdStatus not = New)", text: "The order is activated and its OrdStatus changes (for example it executes), so it leaves this New-only diagram." },
+    ],
+  },
+};

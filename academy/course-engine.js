@@ -586,7 +586,7 @@ PAGES.m = parts => {
   currentTrack = mod.track;
   renderSidebar(`m:${mod.id}/${sub}`);
   if (/^\d+$/.test(sub)) renderLesson(mod, +sub, parts[3] || "");
-  else if (sub === "practice") renderPractice(mod);
+  else if (sub === "practice" && mod.practice) renderPractice(mod);
   else {
     const c = groupOfMod(mod);
     if (c) { history.replaceState(null, "", courseHref(c)); renderSidebar(`course:${c.id}`); renderCourse(c, mod.id); }
@@ -735,7 +735,7 @@ document.addEventListener("keydown", e => {
       if (c.soon) return h("div", { class: "fx-course-card soon" }, h("div", { class: "fx-cc-top" }, h("span", { class: "badge" }, "Coming soon")), h("h2", {}, c.title), h("p", { class: "muted" }, c.summary));
       const mods = coreMods(c), total = mods.reduce((n, m) => n + m.lessons.length, 0), done = mods.reduce((n, m) => n + modDone(m), 0);
       return h("a", { class: "fx-course-card", href: courseHref(c) },
-        h("div", { class: "fx-cc-top" }, c.spec ? h("span", { class: "badge" }, c.spec) : null, h("span", { class: "muted xs" }, `${mods.length > 1 ? mods.length + " modules · " : ""}${total} lessons`)),
+        h("div", { class: "fx-cc-top" }, c.spec ? h("span", { class: "badge" }, c.spec) : null, h("span", { class: "muted xs" }, `${mods.length > 1 ? mods.length + " modules · " : ""}${total} lesson${total === 1 ? "" : "s"}`)),
         h("h2", {}, c.title), h("p", { class: "muted" }, c.summary),
         h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${total ? 100 * done / total : 0}%` })));
     };
