@@ -77,25 +77,27 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 *Header, body and trailer: what each section does, its fields, and how fields are delimited.*
 
-<p>Every FIX message consists of three sections. Each section has a specific responsibility.</p>
+<p>Every FIX message has three sections: <b>Header</b>, <b>Body</b> and <b>Trailer</b>. Each section has a specific responsibility.</p>
 
-**Header** (8 · 9 · 35 · 49 · 56 · 34 · 52) → **Body** (depends on 35) → **Trailer** (93 · 89 · 10)
+#### Header
 
-#### 1. Header
+*Identifies, routes and controls the message.*
 
 <p>The Header identifies the message and provides information required to route and process it.</p><table><tr><th>Tag</th><th>Field</th><th>Purpose</th><th>Required</th></tr><tr><td>8</td><td>BeginString</td><td>FIX protocol version</td><td><span>Required</span></td></tr><tr><td>9</td><td>BodyLength</td><td>Length of the message body</td><td><span>Required</span></td></tr><tr><td>35</td><td>MsgType</td><td>Type of FIX message</td><td><span>Required</span></td></tr><tr><td>49</td><td>SenderCompID</td><td>Sending system</td><td><span>Required</span></td></tr><tr><td>56</td><td>TargetCompID</td><td>Receiving system</td><td><span>Required</span></td></tr><tr><td>34</td><td>MsgSeqNum</td><td>Message sequence number</td><td><span>Required</span></td></tr><tr><td>52</td><td>SendingTime</td><td>Time the message was sent</td><td><span>Required</span></td></tr></table><p><b>Important rules:</b></p><ul><li>Tags 8, 9 and 35 must appear first, in that order.</li><li>The remaining standard header fields follow the applicable FIX ordering rules.</li><li>Additional optional header fields may also be present.</li></ul>
 
-#### 2. Body
+#### Body
+
+*Carries the business content (e.g. order, execution).*
 
 <p>The Body contains the actual information being communicated. Its fields depend on the message type identified by Tag 35. For example:</p><p><b>New Order Single</b> (<code>35=D</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span> unless CashOrderQty is used</td></tr><tr><td>40</td><td>OrdType</td><td><code>2</code> (Limit)</td><td><span>Required</span></td></tr><tr><td>44</td><td>Price</td><td><code>200.00</code></td><td><span>Conditional</span> for limit orders</td></tr></table><p><b>Execution Report</b> (<code>35=8</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>37</td><td>OrderID</td><td><code>BRK-9001</code></td><td><span>Required</span></td></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Conditional</span> when the order had one</td></tr><tr><td>17</td><td>ExecID</td><td><code>EXEC-9001</code></td><td><span>Required</span></td></tr><tr><td>150</td><td>ExecType</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>39</td><td>OrdStatus</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span></td></tr></table><p>The Body is not fixed. Different message types have different field definitions and requirements: <i>Required</i> above means required in that message type (<a href="#module-1-lesson-4-required-and-optional-fields">Lesson 4: Required and Optional Fields</a>).</p>
 
-#### 3. Trailer
+#### Trailer
+
+*Marks the end and provides message integrity (checksum).*
 
 <p>The Trailer marks the end of the message and contains the checksum.</p><table><tr><th>Tag</th><th>Field</th><th>Purpose</th><th>Required</th></tr><tr><td>93</td><td>SignatureLength</td><td>Length of the signature, when present</td><td><span>Conditional</span> with 89</td></tr><tr><td>89</td><td>Signature</td><td>Signature data, when present</td><td><span>Optional</span></td></tr><tr><td>10</td><td>CheckSum</td><td>Message integrity check</td><td><span>Required</span></td></tr></table><p><b>Important rules:</b></p><ul><li>Tag 10 is mandatory.</li><li>Tag 10 must always be the last field.</li><li>Tags 93 and 89 are optional and used when message signing is implemented.</li></ul>
 
-#### 4. Complete Message Example
-
-**New Order Single (35=D) · illustrative**
+**New Order Single (35=D) · Buy 100 shares of AAPL at 200.00 (Limit)**
 
 ```text
 8=FIX.4.2^A9=100^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A11=ORD-1001^A55=AAPL^A54=1^A38=100^A40=2^A44=200.00^A10=006^A
@@ -103,11 +105,13 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 <sub>BodyLength (9) and CheckSum (10) are calculated for this exact message.</sub>
 
-<p><b>Reading the message:</b></p><ul><li><b>Header</b>: identifies the FIX version, message type, sender, receiver, sequence number and sending time.</li><li><b>Body</b>: describes an order to buy 100 shares of AAPL with a limit price of 200.00.</li><li><b>Trailer</b>: contains the checksum.</li></ul>
+**Reading the message:**
 
-#### 5. FIX Field Delimiter
+- **Header**: Identifies the FIX version, message type, sender, receiver, sequence number and sending time.
+- **Body**: Describes an order to buy 100 shares of AAPL with a limit price of 200.00.
+- **Trailer**: Contains the checksum.
 
-<p>FIX uses the <b>SOH (Start of Header)</b> control character, ASCII <code>0x01</code>, to separate fields.</p><table><tr><th>Context</th><th>Representation</th></tr><tr><td>Actual FIX message</td><td>SOH (<code>0x01</code>)</td></tr><tr><td>Terminal display</td><td><code>^A</code></td></tr><tr><td>Documentation examples</td><td><code>|</code></td></tr></table><p>The pipe character is only a readable substitute in documentation. It is not the actual FIX delimiter.</p>
+<div><b>Delimiter (SOH)</b><span>FIX uses the SOH (Start of Header) control character, ASCII <code>0x01</code>, to separate fields. The pipe character is only a readable substitute in documentation; it is not the actual FIX delimiter.</span><span><span>SOH (0x01)</span><span>Terminal: ^A</span><span>Docs: |</span></span></div>
 
 <details><summary>Technical note: Seeing SOH on a Linux server</summary>
 

@@ -205,6 +205,7 @@ const BLOCKS = {
   more: (mod, b) => h("details", { class: "fx-more" }, h("summary", {}, h("span", { class: "fx-more-kind" }, MORE_LABEL[b.kind] || "More"), b.title), fxHtml(mod, "div", "lesson-text fx-more-body", b.html)),
   message: (mod, b) => msgView(mod, b.msg, b),
   anatomy: (mod, b) => anatomyView(mod, b.msg),
+  msgsections: (mod, b) => sectionExplorer(mod, b),
   field: (mod, b) => fieldParts(mod, b),
   flow: (mod, b) => h("div", { class: "fx-flow" }, h("div", { class: "fx-flow-ends" }, h("b", {}, b.left), h("b", {}, b.right)),
     b.rows.map(([dir, msg, txt]) => h("div", { class: "fx-flow-row " + (dir === "→" ? "out" : "in") }, h("code", {}, msg), h("span", { class: "fx-flow-arrow" }, dir === "→" ? "──────▶" : "◀──────"), h("span", { class: "xs muted" }, txt)))),
@@ -222,6 +223,45 @@ function fieldParts(mod, b) {
     h("div", { class: "fx-part name" }, h("b", {}, t.name || ""), h("span", {}, "Field name: from the dictionary, not sent on the wire")));
 }
 /* Header → Body → Trailer: click a section to see its purpose and fields. */
+/* Section explorer: Header / Body / Trailer selector, one panel with the selected section's explanation, and one persistent
+   example message (Visual or Raw FIX) that highlights the selected section's fields.
+   { t: "msgsections", msg, example: { title, sub }, sections: [{ name: "Header"|"Body"|"Trailer", hint, html, reading }] } */
+function sectionExplorer(mod, b) {
+  const m = mod.messages[b.msg];
+  let sel = b.sections[0].name, view = "visual";
+  const boxes = {}, panel = h("div", { class: "fx-sx-panel", role: "tabpanel" }), msgEl = h("div", { class: "fx-sx-msg" }), reading = h("div", { class: "fx-sx-read" });
+  const viewBtns = h("div", { class: "fx-sx-views", role: "group", "aria-label": "Message view" },
+    [["visual", "Visual"], ["raw", "Raw FIX"]].map(([k, l]) => h("button", { type: "button", "data-k": k, onclick: () => { view = k; draw(); } }, l)));
+  const rawBtn = (t, v) => {
+    const d = dictOf(mod)[t];
+    const x = h("button", { type: "button", class: "fx-raw-f" + (sectionOf(mod, t) === sel ? " sel" : "") }, h("b", {}, String(t)), "=", v);
+    tipOn(x, d ? `<b>${t} · ${esc(d.name)}</b><br>${esc(d.short)}` : `<b>Tag ${t}</b>`, "below");
+    x.onclick = () => openTag(mod.id, t, v);
+    return [x, h("span", { class: "fx-raw-d" }, "^A")];
+  };
+  function draw() {
+    const S = b.sections.find(x => x.name === sel);
+    Object.entries(boxes).forEach(([k, el]) => { el.classList.toggle("on", k === sel); el.setAttribute("aria-selected", String(k === sel)); });
+    viewBtns.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === view));
+    panel.replaceChildren(h("h3", { class: "fx-sx-title" }, h("span", { class: "fx-sx-dot " + sel.toLowerCase() }), S.name), fxHtml(mod, "div", "lesson-text fx-p", S.html));
+    msgEl.replaceChildren(view === "visual"
+      ? h("div", { class: "fx-groups" }, ["Header", "Body", "Trailer"].map(G => h("div", { class: `fx-group ${G.toLowerCase()} ${G === sel ? "sel" : "dim"}` },
+          h("div", { class: "fx-group-lbl" }, G), h("div", { class: "fx-stream" }, m.fields.filter(([t]) => sectionOf(mod, t) === G).map(([t, v]) => [fieldBtn(mod, t, v), delimEl()])))))
+      : h("div", { class: "fx-raw" }, m.fields.map(([t, v]) => rawBtn(t, v))));
+    reading.innerHTML = fxText(mod, `<b>${sel}:</b> ${S.reading || ""}`);
+  }
+  const wrap = h("div", { class: "fx-sx" },
+    h("div", { class: "fx-sx-sel", role: "tablist", "aria-label": "Message sections" }, b.sections.map((S, i) => [i ? h("span", { class: "fx-sx-arrow", "aria-hidden": "true" }, "→") : null,
+      boxes[S.name] = h("button", { type: "button", role: "tab", class: "fx-sx-box " + S.name.toLowerCase(), onclick: () => { sel = S.name; draw(); },
+        onkeydown: e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = b.sections[(b.sections.indexOf(S) + d + b.sections.length) % b.sections.length]; sel = n.name; draw(); boxes[sel].focus(); } } },
+        h("span", { class: "fx-sx-dot " + S.name.toLowerCase() }), h("span", { class: "fx-sx-txt" }, h("b", {}, S.name), h("span", {}, S.hint)))])),
+    h("div", { class: "fx-sx-grid" }, panel,
+      h("aside", { class: "fx-sx-ex" },
+        h("div", { class: "fx-sx-exhead" }, h("div", {}, h("b", {}, b.example.title), h("div", { class: "xs muted" }, b.example.sub)), viewBtns),
+        msgEl, reading, m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null)));
+  draw();
+  return wrap;
+}
 function anatomyView(mod, msgId) {
   const m = mod.messages[msgId], seen = new Set();
   const detail = h("div", { class: "fx-anat-detail" }), boxes = {};
@@ -381,7 +421,11 @@ function renderLesson(mod, n, tab = "") {
     (next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →"))));
   document.getElementById("main").append(h("div", { class: "page fx-page" },
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
-      h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null)),
+      h("div", { class: "fx-lesson-top" },
+        h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
+        h("div", { class: "fx-lesson-pn" },
+          h("a", { class: "btn", href: prev ? lessonHref(mod, n - 1) : `#/m/${mod.id}`, title: prev ? prev.title : (groupOfMod(mod) || mod).title }, "‹ Prev"),
+          h("a", { class: "btn primary", href: next ? lessonHref(mod, n + 1) : `#/m/${mod.id}/practice`, title: next ? next.title : "Practice" }, "Next ›")))),
     h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label]) =>
       h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
     main));
