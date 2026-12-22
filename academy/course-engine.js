@@ -708,7 +708,7 @@ document.addEventListener("keydown", e => {
   const prevSB = HOOKS.sidebarBefore, prevHome = HOOKS.trackHome, prevCount = HOOKS.trackCount, prevSearch = HOOKS.searchItems;
   HOOKS.sidebarBefore = (list, track, q, activeId) => {
     if (prevSB) prevSB(list, track, q, activeId);
-    const modGroup = mod => {
+    const modGroup = (mod, open) => {
       const a = id => activeId === `m:${mod.id}/${id}`;
       const items = [
         ...mod.lessons.map(L => ({ L, el: sbItem({ href: lessonHref(mod, L.n), name: `${L.n}. ${L.title}`, mono: false, desc: "", status: lessonStatus(mod, L), active: a(L.n), pill: L.check ? `${L.check.length}Q` : null }) }))
@@ -716,13 +716,28 @@ document.addEventListener("keydown", e => {
         mod.practice ? sbItem({ href: `#/m/${mod.id}/practice`, name: "Practice: read a message", mono: false, desc: "", status: Object.keys(Progress.get(mod.id, "practice")).length ? "done" : "none", active: a("practice") }) : null,
       ].filter(Boolean);
       return sbGroup(`${track.id}:mod:${mod.id}`, mod.title, `${modDone(mod)}/${mod.lessons.length}`, items,
-        { badge: mod.optional ? "OPT" : mod.code.replace("Module ", "M"), active: (activeId || "").startsWith(`m:${mod.id}/`), force: !!q });
+        { badge: mod.optional ? "OPT" : mod.code.replace("Module ", "M"), active: open || (activeId || "").startsWith(`m:${mod.id}/`), force: !!q });
     };
+    /* The tree follows the open course: a course page or one of its lessons shows only that course's modules.
+       Elsewhere (track overview), or while filtering, every course is listed. */
     const courses = groupsOf(track.id), grouped = new Set(courses.flatMap(c => c.modules || []));
-    courses.filter(c => !c.soon).forEach(c => {
-      list.append(h("a", { class: "sb-course" + (activeId === `course:${c.id}` ? " active" : ""), href: courseHref(c) }, c.title));
+    const act = activeId || "", curMod = act.startsWith("m:") ? COURSE_MODULES[act.slice(2).split("/")[0]] : null;
+    const cur = act.startsWith("course:") ? COURSE_GROUPS[act.slice(7)] : curMod ? groupOfMod(curMod) : null;
+    if (cur && !q) {
+      list.append(h("a", { class: "sb-back", href: `#/@${track.id}` }, "← All courses"));
+      list.append(h("a", { class: "sb-course" + (act === `course:${cur.id}` ? " active" : ""), href: courseHref(cur) }, cur.title));
+      groupMods(cur).forEach(m => list.append(modGroup(m, act === `course:${cur.id}` && !m.optional)));
+      return;
+    }
+    if (curMod && !q && !cur) { list.append(modGroup(curMod)); return; }
+    if (q) courses.filter(c => !c.soon).forEach(c => {
+      list.append(h("a", { class: "sb-course", href: courseHref(c) }, c.title));
       groupMods(c).forEach(m => list.append(modGroup(m)));
     });
+    else list.append(sbGroup(`${track.id}:courses`, "Courses", "", courses.filter(c => !c.soon).map(c => {
+      const mods = coreMods(c), total = mods.reduce((n, m) => n + m.lessons.length, 0), done = mods.reduce((n, m) => n + modDone(m), 0);
+      return sbItem({ href: courseHref(c), name: c.title, mono: false, desc: "", status: done === total && total ? "done" : done ? "part" : "none", pill: `${done}/${total}` });
+    }), { force: true }));
     modulesOf(track.id).filter(m => !grouped.has(m.id)).forEach(m => list.append(modGroup(m)));
     const soon = courses.filter(c => c.soon);
     if (soon.length && !q) list.append(sbGroup(`${track.id}:soon`, "More courses", "soon", soon.map(c => sbItem({ name: c.title, mono: false, desc: "", status: "soon", tip: `<b>${esc(c.title)}</b>: ${esc(c.summary || "coming soon")}` })), {}));
