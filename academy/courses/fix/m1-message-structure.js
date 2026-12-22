@@ -200,7 +200,6 @@ courseModule({
       [37, "BRK-9001"], [17, "EXEC-9001"], [20, "0"], [150, "0"], [39, "0"], [11, "ORD-1001"], [55, "AAPL"], [54, "1"], [38, "100"], [151, "100"], [14, "0"], [6, "0"], [10, "239"]] },
     nos: { label: "New Order Single (35=D) · illustrative", fields: FIX_NOS,
       note: "All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; [[lesson:1]] shows a complete New Order Single." },
-    logon: { label: "Logon (35=A) · from CLIENT1", fields: [[8, "FIX.4.2"], [9, "65"], [35, "A"], [49, "CLIENT1"], [56, "BROKER1"], [34, "1"], [52, "20261222-07:59:58"], [98, "0"], [108, "30"], [10, "042"]] },
     practice: { label: "New Order Single (35=D) · practice", fields: [[8, "FIX.4.2"], [9, "73"], [35, "D"], [49, "CLIENT1"], [56, "BROKER1"], [34, "7"], [52, "20261222-09:15:30"], [55, "MSFT"], [54, "2"], [38, "250"], [10, "004"]] },
   },
   anatomy: {
@@ -294,9 +293,6 @@ courseModule({
         { t: "p", html: "<p>[[tag:35]] identifies the type of message being sent. It tells the receiving system <b>how to interpret the message</b>, and therefore which body fields to expect.</p>" },
         { t: "h", text: "Two broad categories" },
         { t: "p", html: "<div class=\"fx-cats\"><a class=\"fx-cat\" href=\"#/m/fix-m1/5\"><b>Administrative messages</b><span class=\"fx-cat-p\">Run the FIX session.</span><span class=\"fx-cat-m\"><code class=\"plain\">A</code> Logon · <code class=\"plain\">0</code> Heartbeat · <code class=\"plain\">1</code> Test Request · <code class=\"plain\">2</code> Resend Request · <code class=\"plain\">3</code> Reject · <code class=\"plain\">4</code> Sequence Reset · <code class=\"plain\">5</code> Logout</span><span class=\"fx-cat-go\">Lesson 5 →</span></a><a class=\"fx-cat\" href=\"#/m/fix-m2/1\"><b>Application messages</b><span class=\"fx-cat-p\">Carry business information.</span><span class=\"fx-cat-m\"><code class=\"plain\">D</code> New Order Single · <code class=\"plain\">8</code> Execution Report · and many more</span><span class=\"fx-cat-go\">Module 2 →</span></a></div>" },
-        { t: "h", text: "Same header, different body" },
-        { t: "p", html: "<p>Compare this Logon with the order in [[lesson:2]]: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order.</p>" },
-        { t: "message", msg: "logon" },
         { t: "more", kind: "note", title: "On the server: find messages by type", html: "<p>Because every message carries <code>35=</code>, it is the quickest way to filter a log with [[grep]]: <code>grep -c \"35=A\" fix.log</code> counts logons, <code>grep \"35=8\" fix.log</code> lists execution reports.</p>" },
       ],
       check: [

@@ -170,16 +170,6 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 <div><a href="#/m/fix-m1/5"><b>Administrative messages</b><span>Run the FIX session.</span><span><code>A</code> Logon · <code>0</code> Heartbeat · <code>1</code> Test Request · <code>2</code> Resend Request · <code>3</code> Reject · <code>4</code> Sequence Reset · <code>5</code> Logout</span><span>Lesson 5 →</span></a><a href="#/m/fix-m2/1"><b>Application messages</b><span>Carry business information.</span><span><code>D</code> New Order Single · <code>8</code> Execution Report · and many more</span><span>Module 2 →</span></a></div>
 
-#### Same header, different body
-
-<p>Compare this Logon with the order in <a href="#module-1-lesson-2-fix-message-structure">Lesson 2: FIX Message Structure</a>: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order.</p>
-
-**Logon (35=A) · from CLIENT1**
-
-```text
-8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
-```
-
 <details><summary>Technical note: On the server: find messages by type</summary>
 
 <p>Because every message carries <code>35=</code>, it is the quickest way to filter a log with `grep`: <code>grep -c "35=A" fix.log</code> counts logons, <code>grep "35=8" fix.log</code> lists execution reports.</p>
