@@ -222,6 +222,7 @@ courseModule({
     /* ---------------- Lesson 1 ---------------- */
     { id: "what-is-fix", title: "What is FIX Protocol?",
       summary: "FIX is the messaging protocol trading firms use to exchange orders, executions and market data electronically.",
+      takeaway: "<ul><li>FIX provides a standard way for different trading systems to exchange messages, even when those systems are built by different companies.</li></ul>",
       blocks: [
         { t: "p", html: "<p><b>FIX</b> (Financial Information eXchange) is a messaging protocol used by [[term:institutions|financial institutions]] to exchange [[term:trading-info|trading information]] electronically.</p>" },
         { t: "h", text: "Example: Placing an Order" },
@@ -230,8 +231,6 @@ courseModule({
         { t: "message", msg: "l1er", label: "2. Broker responds with an Execution Report", side: "broker" },
         { t: "h", text: "What happened?" },
         { t: "p", html: "<p>The broker acknowledged the order. The order is accepted and currently open; it has not been executed yet.</p><table><tr><th>Message</th><th>Tag 35</th><th>Meaning</th></tr><tr><td>New Order Single</td><td>[[mt:D]]</td><td>Client submits an order</td></tr><tr><td>Execution Report</td><td>[[mt:8]]</td><td>Broker reports order status</td></tr></table><p class=\"xs muted\">Complete illustrative FIX 4.2 messages with calculated BodyLength (9) and CheckSum (10).</p>" },
-        { t: "h", text: "Key takeaway" },
-        { t: "p", html: "<p>FIX provides a standard way for different trading systems to exchange messages, even when those systems are built by different companies.</p>" },
       ],
       check: [
         { type: "mcq", q: "What is FIX?", options: ["A database for storing trades", "A messaging protocol for exchanging trading information electronically", "A network cable standard"], answer: 1, why: "FIX defines the messages trading systems exchange." },
@@ -241,6 +240,7 @@ courseModule({
     /* ---------------- Lesson 2 ---------------- */
     { id: "anatomy", title: "Anatomy of a FIX Message",
       summary: "Every FIX message has three sections, always in the same order: header, body, trailer.",
+      takeaway: "<ul><li>Every message has three sections, always in this order: header, body, trailer.</li><li>Header and trailer are the same for every message; only the body changes.</li></ul>",
       prereq: [1], related: [3, 4, 5],
       blocks: [
         { t: "p", html: "<p>Every FIX message has three sections, always in this order:</p>" },
@@ -259,6 +259,7 @@ courseModule({
     /* ---------------- Lesson 3 ---------------- */
     { id: "tags", title: "Understanding FIX Tags",
       summary: "How a field is written (tag=value), how fields are separated (SOH), and why every field needs a value.",
+      takeaway: "<ul><li>A field is <code>TAG=VALUE</code>, ended by SOH (<code>0x01</code>).</li><li><code>|</code> and <code>^A</code> are only how logs display SOH.</li><li>A field with no value is left out, never sent empty.</li></ul>",
       prereq: [2], related: [6, "[[tr]] and [[cat]] on a Linux server"],
       blocks: [
         { t: "p", html: "<p>A field is written <code>TAG=VALUE</code>.</p>" },
@@ -284,6 +285,7 @@ courseModule({
     /* ---------------- Lesson 4 ---------------- */
     { id: "header", title: "Standard Message Header",
       summary: "The header that starts every message: the three fixed fields (8, 9, 35) and who, when and which number.",
+      takeaway: "<ul><li><code>8</code>, <code>9</code>, <code>35</code> come first, in that order.</li><li><code>49</code> sender, <code>56</code> target, <code>34</code> sequence number, <code>52</code> sending time (UTC).</li></ul>",
       prereq: [2, 3], related: [5, 7], later: ["[[locked:Message recovery]]", "[[locked:FIX routing]]"],
       blocks: [
         { t: "p", html: "<p>Every message starts with the <b>standard header</b>.</p>" },
@@ -305,6 +307,7 @@ courseModule({
     /* ---------------- Lesson 5 ---------------- */
     { id: "trailer", title: "Standard Message Trailer",
       summary: "How every message ends: CheckSum (10) is mandatory and always last; signature fields are optional.",
+      takeaway: "<ul><li>CheckSum (<code>10</code>) is required, always last, and always three digits.</li><li>Signature fields (<code>93</code>, <code>89</code>) are optional and rarely used.</li></ul>",
       prereq: [2], related: [4, 6], later: ["[[locked:BodyLength and CheckSum calculation]]"],
       blocks: [
         { t: "p", html: "<p>Every FIX message ends with the <b>standard trailer</b>. Its job is to terminate the message and let the receiver verify its integrity.</p>" },
@@ -326,6 +329,7 @@ courseModule({
     /* ---------------- Lesson 6 ---------------- */
     { id: "requirements", title: "Required and Optional Fields",
       summary: "How message definitions mark each field: required, optional or conditionally required, and what happens when a required field is missing.",
+      takeaway: "<ul><li>Each field is required, optional or conditionally required, and this is set per message type.</li><li>A missing required field is answered with a Reject (<code>35=3</code>, <code>373=1</code>).</li></ul>",
       prereq: [3], related: [4, 5, 7],
       blocks: [
         { t: "p", html: "<p>Every FIX message definition lists its fields and says, for each, whether it must be present. In the FIX 4.2 specification this is the <b>Req'd</b> column (<code>Y</code> or <code>N</code>), plus conditions written in the field's comment.</p>" },
@@ -349,6 +353,7 @@ courseModule({
     /* ---------------- Lesson 7 ---------------- */
     { id: "msgtypes", title: "Introduction to Message Types",
       summary: "What MsgType (35) tells the receiver, and the difference between administrative and application messages.",
+      takeaway: "<ul><li><code>35</code> tells the receiver how to read the body.</li><li>Administrative messages run the session; application messages carry business information.</li></ul>",
       prereq: [1, 4], related: [2, 6, 8], later: ["[[locked:Order lifecycle]]"],
       blocks: [
         { t: "p", html: "<p>[[tag:35]] identifies the type of message being sent. It tells the receiving system <b>how to interpret the message</b>, and therefore which body fields to expect.</p>" },
@@ -369,6 +374,7 @@ courseModule({
     /* ---------------- Lesson 8 ---------------- */
     { id: "admin", title: "Administrative Messages",
       summary: "The seven FIX 4.2 messages that run a session: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset and Logout.",
+      takeaway: "<ul><li>A Logon · 0 Heartbeat · 1 Test Request · 2 Resend Request · 3 Reject · 4 Sequence Reset · 5 Logout.</li><li>Gap Fill skips messages during resend.</li><li>Reject is for broken session rules; business refusals use an Execution Report.</li></ul>",
       prereq: [4, 7], related: ["[[lesson:fix-m2/1|Module 2: application messages]]"], later: ["[[locked:Message recovery]]", "[[locked:Session management (in depth)]]"],
       blocks: [
         { t: "p", html: "<p><b>Administrative messages</b> run the session; they carry no trading instructions. FIX 4.2 defines seven. Each has the standard [[lesson:4|header]] and [[lesson:5|trailer]]; the tags listed are its body fields.</p>" },

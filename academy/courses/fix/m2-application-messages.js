@@ -166,6 +166,7 @@ courseModule({
     /* ---------------- 1 ---------------- */
     { id: "business-layer", title: "Application Messages: The Business Layer",
       summary: "FIX has a session layer and an application layer. Application messages carry business information: requests, announcements, quotes, market data, orders.",
+      takeaway: "<ul><li>Application messages carry business information; administrative messages only run the session.</li></ul>",
       related: ["[[lesson:fix-m1/7|Module 1: administrative vs application messages]]", "[[lesson:fix-m1/2|Module 1: header, body, trailer]]"], later: [M2_NEXT],
       blocks: [
         { t: "p", html: "<p>Session-level messages keep the connection running ([[lesson:fix-m1/8|Module 1]]). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>" },
@@ -183,6 +184,7 @@ courseModule({
     /* ---------------- 2 ---------------- */
     { id: "advertisement", title: "Advertisement (35=7)",
       summary: "An Advertisement announces a completed transaction. It is not an order and does not execute a trade. New, Cancel or Replace.",
+      takeaway: "<ul><li>An Advertisement (<code>35=7</code>) announces a completed transaction.</li><li>It is not an order and executes nothing.</li></ul>",
       prereq: [1], related: [3, 13],
       blocks: [
         { t: "p", html: "<p>An <b>Advertisement</b> announces a <b>completed transaction</b>. It executes nothing. [[tag:5]] sets the operation:</p><table><tr><th>Operation</th><th>AdvTransType</th><th>Meaning</th></tr><tr><td>New</td><td><code>N</code></td><td>Announce a transaction.</td></tr><tr><td>Cancel</td><td><code>C</code></td><td>Cancel a previously announced advertisement.</td></tr><tr><td>Replace</td><td><code>R</code></td><td>Replace a previous advertisement.</td></tr></table>" },
@@ -203,6 +205,7 @@ courseModule({
     /* ---------------- 3 ---------------- */
     { id: "ioi", title: "Indication of Interest (35=6)",
       summary: "An IOI says a participant is interested in buying or selling a security. It is an expression of interest: not an order, not a completed transaction.",
+      takeaway: "<ul><li>An IOI (<code>35=6</code>) expresses interest in buying or selling.</li><li>It is neither an order nor a completed trade.</li></ul>",
       prereq: [1], related: [2, 13],
       blocks: [
         { t: "p", html: "<p>An <b>Indication of Interest</b> (IOI) says a participant wants to buy or sell a security, for its own account or for a client. Like an Advertisement it can be New, Cancel or Replace ([[tag:28]]).</p>" },
@@ -222,6 +225,7 @@ courseModule({
     /* ---------------- 4 ---------------- */
     { id: "news", title: "News (35=B)",
       summary: "General information between trading participants: a headline and one or more lines of text. Either side can send it.",
+      takeaway: "<ul><li>News (<code>35=B</code>) is a headline plus one or more lines of text.</li><li>Either side can send it.</li></ul>",
       prereq: [1], related: ["[[tag:58]] is the same Text field used elsewhere"],
       blocks: [
         { t: "p", html: "<p><b>News</b> carries general information: a headline and one or more lines of text.</p>" },
@@ -242,6 +246,7 @@ courseModule({
     /* ---------------- 5 ---------------- */
     { id: "quote-request", title: "Quote Request (35=R)",
       summary: "Asks another participant to provide a price for one or more instruments, for example before deciding whether to trade.",
+      takeaway: "<ul><li>A Quote Request (<code>35=R</code>) asks for a price before deciding to trade.</li></ul>",
       prereq: [1], related: [6, 13],
       blocks: [
         { t: "p", html: "<p>A <b>Quote Request</b> asks for a price on one or more instruments, typically before deciding whether to trade.</p>" },
@@ -261,6 +266,7 @@ courseModule({
     /* ---------------- 6 ---------------- */
     { id: "quote", title: "Quote (35=S)",
       summary: "Communicates a price. Either the answer to a Quote Request (carrying its QuoteReqID) or unsolicited (no QuoteReqID).",
+      takeaway: "<ul><li>A Quote (<code>35=S</code>) gives a price.</li><li>Answering a Quote Request it carries the same QuoteReqID; without one it is unsolicited.</li></ul>",
       prereq: [5], related: [13],
       blocks: [
         { t: "p", html: "<p>A <b>Quote</b> gives a price. It either answers a [[lesson:5|Quote Request]], echoing its QuoteReqID, or is <b>unsolicited</b>, without one.</p>" },
@@ -282,6 +288,7 @@ courseModule({
     /* ---------------- 7 ---------------- */
     { id: "market-data", title: "Market Data: The Basic Idea",
       summary: "What market data is, and the four messages that request it, deliver it (full or incremental) and reject the request.",
+      takeaway: "<ul><li><code>V</code> requests market data, <code>W</code> sends the full view, <code>X</code> sends changes, <code>Y</code> rejects the request.</li></ul>",
       prereq: [1], related: [8, 13],
       blocks: [
         { t: "p", html: "<p><b>Market data</b> is information about the market for a financial instrument. It may include:</p><ul><li>bid prices and quantities,</li><li>offer prices and quantities,</li><li>trade prices and quantities,</li><li>opening, closing, high, low and settlement prices,</li><li>index values and volume information.</li></ul><p>Four messages handle it:</p>" },
@@ -294,6 +301,7 @@ courseModule({
     /* ---------------- 8 ---------------- */
     { id: "md-request", title: "Market Data Request (35=V)",
       summary: "Asks a provider for market data: a snapshot or a subscription, a depth, the entry types, for one or more instruments.",
+      takeaway: "<ul><li>A Market Data Request (<code>35=V</code>) says snapshot or subscription, the depth, the entry types and the instruments.</li></ul>",
       prereq: [7], related: [9, 10, 12],
       blocks: [
         { t: "p", html: "<p>A <b>Market Data Request</b> says which instruments, which entry types (bids, offers, trades…), what depth, and whether you want a one-off snapshot or a subscription. The provider may not support everything asked for ([[lesson:12|Request Reject]]).</p>" },
@@ -312,6 +320,7 @@ courseModule({
     /* ---------------- 9 ---------------- */
     { id: "md-snapshot", title: "Market Data Snapshot / Full Refresh (35=W)",
       summary: "Sends a complete market data view for one instrument. With Full Refresh, every update resends the whole requested view.",
+      takeaway: "<ul><li>A Full Refresh (<code>35=W</code>) sends the complete view for one instrument; every update resends all of it.</li></ul>",
       prereq: [8], related: [10, 11],
       blocks: [
         { t: "p", html: "<p>The <b>complete market data view for one instrument</b>, usually answering a [[lesson:8|Market Data Request]].</p>" },
@@ -333,6 +342,7 @@ courseModule({
     /* ---------------- 10 ---------------- */
     { id: "md-incremental", title: "Market Data Incremental Refresh (35=X)",
       summary: "Sends individual changes instead of the full view: New, Change or Delete an entry.",
+      takeaway: "<ul><li>An Incremental Refresh (<code>35=X</code>) sends only changes.</li><li>Each entry is New, Change or Delete (<code>279</code>), identified by MDEntryID (<code>278</code>).</li></ul>",
       prereq: [9], related: [11],
       blocks: [
         { t: "p", html: "<p><b>Incremental Refresh</b> sends only what changed, so a busy market doesn't mean resending the whole view.</p>" },
@@ -359,6 +369,7 @@ courseModule({
     /* ---------------- 11 ---------------- */
     { id: "full-vs-incremental", title: "Full Refresh vs Incremental Refresh",
       summary: "One of the most important distinctions in market data distribution: resend the whole view, or send only what changed.",
+      takeaway: "<ul><li>Full Refresh resends everything: simple, but heavy.</li><li>Incremental sends only what changed: efficient, but every update must be applied.</li></ul>",
       prereq: [9, 10], related: [13],
       blocks: [
         { t: "p", html: "<table><tr><th>Aspect</th><th>Full Refresh (<code>W</code>)</th><th>Incremental Refresh (<code>X</code>)</th></tr><tr><td>Main purpose</td><td>Send the complete requested view</td><td>Send individual changes</td></tr><tr><td>New entry</td><td>Included in the full view</td><td>Explicit New action</td></tr><tr><td>Changed entry</td><td>Complete view is resent</td><td>Only changed fields may be sent</td></tr><tr><td>Deleted entry</td><td>Reflected in the new full view</td><td>Explicit Delete action</td></tr><tr><td>Receiver responsibility</td><td>Replace its view from the full data</td><td>Maintain entries and apply changes</td></tr><tr><td>Message size</td><td>Can be larger</td><td>Often more efficient</td></tr></table>" },
@@ -374,6 +385,7 @@ courseModule({
     /* ---------------- 12 ---------------- */
     { id: "md-reject", title: "Market Data Request Reject (35=Y)",
       summary: "Sent when a provider cannot honor a Market Data Request for business or technical reasons.",
+      takeaway: "<ul><li>A Market Data Request Reject (<code>35=Y</code>) says the provider cannot honor the request.</li></ul>",
       prereq: [8], related: [13, "[[lesson:fix-m1/6|Module 1: what happens when required fields are missing]]"],
       blocks: [
         { t: "p", html: "<p>Sent when a provider can't honor a [[lesson:8|Market Data Request]]. Common limits:</p><ul><li>request size,</li><li>whether only top-of-book or the entire book is supported,</li><li>whether Full or Incremental updates are supported.</li></ul>" },
@@ -393,6 +405,7 @@ courseModule({
     /* ---------------- 13 ---------------- */
     { id: "md-workflow", title: "Putting the Workflows Together",
       summary: "The market data workflow end to end (V, then W and X, or Y), the quote workflow, and how interest, quotes, orders and market data differ.",
+      takeaway: "<ul><li>Market data: <code>V</code>, then <code>W</code> and <code>X</code>, or <code>Y</code>.</li><li>Quotes: <code>R</code>, then <code>S</code>.</li></ul>",
       prereq: [6, 11, 12], related: [2, 3],
       blocks: [
         { t: "h", text: "Market data workflow" },
@@ -413,10 +426,9 @@ courseModule({
     /* ---------------- 14 ---------------- */
     { id: "review", title: "Module Review and Knowledge Check",
       summary: "The module's six-question knowledge check, a one-line summary of every message, and what comes next.",
+      takeaway: "<table><tr><th>Message</th><th>Purpose</th></tr><tr><td>[[lesson:2|Advertisement]] (<code>7</code>)</td><td>Announces a completed transaction.</td></tr><tr><td>[[lesson:3|IOI]] (<code>6</code>)</td><td>Communicates trading interest.</td></tr><tr><td>[[lesson:4|News]] (<code>B</code>)</td><td>Distributes general information.</td></tr><tr><td>[[lesson:5|Quote Request]] (<code>R</code>)</td><td>Requests a price.</td></tr><tr><td>[[lesson:6|Quote]] (<code>S</code>)</td><td>Provides a price.</td></tr><tr><td>[[lesson:8|Market Data Request]] (<code>V</code>)</td><td>Requests market information.</td></tr><tr><td>[[lesson:9|Snapshot / Full Refresh]] (<code>W</code>)</td><td>Sends a complete market data view.</td></tr><tr><td>[[lesson:10|Incremental Refresh]] (<code>X</code>)</td><td>Sends individual market data changes.</td></tr><tr><td>[[lesson:12|Market Data Request Reject]] (<code>Y</code>)</td><td>Rejects an unsupported request.</td></tr></table>",
       prereq: [13], later: [M2_NEXT],
       blocks: [
-        { t: "h", text: "What you have learned" },
-        { t: "p", html: "<table><tr><th>Message</th><th>Purpose</th></tr><tr><td>[[lesson:2|Advertisement]] (<code>7</code>)</td><td>Announces a completed transaction.</td></tr><tr><td>[[lesson:3|IOI]] (<code>6</code>)</td><td>Communicates trading interest.</td></tr><tr><td>[[lesson:4|News]] (<code>B</code>)</td><td>Distributes general information.</td></tr><tr><td>[[lesson:5|Quote Request]] (<code>R</code>)</td><td>Requests a price.</td></tr><tr><td>[[lesson:6|Quote]] (<code>S</code>)</td><td>Provides a price.</td></tr><tr><td>[[lesson:8|Market Data Request]] (<code>V</code>)</td><td>Requests market information.</td></tr><tr><td>[[lesson:9|Snapshot / Full Refresh]] (<code>W</code>)</td><td>Sends a complete market data view.</td></tr><tr><td>[[lesson:10|Incremental Refresh]] (<code>X</code>)</td><td>Sends individual market data changes.</td></tr><tr><td>[[lesson:12|Market Data Request Reject]] (<code>Y</code>)</td><td>Rejects an unsupported request.</td></tr></table>" },
         { t: "h", text: "What comes next: Module 3, Order Management Messages" },
         { t: "p", html: "<p>The next module moves from communicating interest and prices to the actual order lifecycle: New Order Single, Order Cancel Request, Order Cancel/Replace Request, Execution Report, Order Cancel Reject, and order state. The central question: <b>how does an intention to trade become an order, and how does the FIX workflow communicate its progress and outcome?</b></p>" },
         { t: "note", kind: "tip", html: "Then read a real quote in the <a class='clink' href='#/m/fix-m2/practice'>practice exercise</a>, or look up any tag or MsgType with FIX lookup in the top bar (press <code>/</code>)." },

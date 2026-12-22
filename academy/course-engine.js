@@ -343,11 +343,16 @@ function crumbs(mod, last) {
   return h("div", { class: "crumbs" }, h("a", { href: `#/@${trk.id}` }, trk.label), c ? [" › ", h("a", { href: courseHref(c) }, c.title)] : null,
     " › ", h("a", { href: `#/m/${mod.id}` }, `${mod.code}: ${mod.title}`), last ? ` › ${last}` : "");
 }
-function renderLesson(mod, n) {
+/* A lesson has three tabs: Theory (the blocks), Key takeaways (L.takeaway) and Knowledge check (L.check). #/m/<mod>/<n>[/takeaways|/check] */
+const LESSON_TABS = [["", "Theory"], ["takeaways", "Key takeaways"], ["check", "Knowledge check"]];
+function renderLesson(mod, n, tab = "") {
   const L = mod.lessons[n - 1];
   if (!L) { location.hash = `#/m/${mod.id}`; return; }
+  const has = { "": true, takeaways: !!L.takeaway, check: !!(L.check && L.check.length) };
+  if (!has[tab]) tab = "";
   const doneMap = () => Progress.get(mod.id, "checks");
-  const main = h("div");
+  const main = h("div", { class: "fx-tab-panel" });
+  if (tab === "") {
   fxLessonTitle = L.title;
   let lastH = "";
   L.blocks.forEach(b => {
@@ -356,7 +361,9 @@ function renderLesson(mod, n) {
     if (b.t === "message") lastH = "";
   });
   fxLessonTitle = "";
-  if (L.check && L.check.length) {
+  }
+  if (tab === "takeaways") main.append(fxHtml(mod, "div", "lesson-text fx-p fx-takeaways", L.takeaway));
+  if (tab === "check") {
     const status = h("div", { class: "lesson-status" + (lessonDone(mod, L) ? " ok" : "") }, lessonDone(mod, L) ? "✓ Lesson complete" : `Answer all ${L.check.length} questions correctly to complete this lesson.`);
     const items = L.check.map((c, i) => {
       const key = `${L.id}:${i}`;
@@ -368,16 +375,20 @@ function renderLesson(mod, n) {
         }
       }));
     });
-    main.append(h("div", { class: "card fx-check" }, h("h2", {}, "Knowledge check"), status, items));
+    main.append(h("div", { class: "fx-check" }, status, items));
   }
   const prev = mod.lessons[n - 2], next = mod.lessons[n];
   main.append(h("div", { class: "lesson-nav" },
     prev ? h("a", { class: "btn", href: lessonHref(mod, n - 1) }, `← ${prev.title}`) : h("a", { class: "btn", href: `#/m/${mod.id}` }, `← ${(groupOfMod(mod) || mod).title}`),
-    next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →")));
+    (() => { const later = LESSON_TABS.slice(LESSON_TABS.findIndex(([k]) => k === tab) + 1).find(([k]) => has[k]);
+      return later ? h("a", { class: "btn primary", href: lessonHref(mod, n) + "/" + later[0] }, `${later[1]} →`) : null; })() ||
+    (next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →"))));
   document.getElementById("main").append(h("div", { class: "page fx-page" },
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
-      h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
-      main.querySelector(".fx-delim") ? delimBar() : null),
+      h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null)),
+    h("nav", { class: "fx-tabs" }, LESSON_TABS.filter(([k]) => has[k]).map(([k, label]) =>
+      h("a", { href: lessonHref(mod, n) + (k ? "/" + k : ""), class: k === tab ? "active" : null }, label, k === "check" ? h("span", { class: "pill" }, `${L.check.length}Q`) : null))),
+    main.querySelector(".fx-delim") ? delimBar() : null,
     main));
 }
 function renderPractice(mod) {
@@ -453,7 +464,7 @@ PAGES.m = parts => {
   }
   currentTrack = mod.track;
   renderSidebar(`m:${mod.id}/${sub}`);
-  if (/^\d+$/.test(sub)) renderLesson(mod, +sub);
+  if (/^\d+$/.test(sub)) renderLesson(mod, +sub, parts[3] || "");
   else if (sub === "practice") renderPractice(mod);
   else {
     const c = groupOfMod(mod);

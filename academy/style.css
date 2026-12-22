@@ -757,3 +757,10 @@ a.fx-course-card:hover { border-color: var(--accent); transform: translateY(-1px
 .side-client .fx-dir { background: var(--accent-soft); color: var(--accent-ink); }
 .side-broker .fx-dir { background: var(--ok-bg); color: var(--ok-ink); }
 .fx-term { border-bottom: 1px dashed currentColor; cursor: help; }
+.fx-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--rule); margin: 0 0 28px; }
+.fx-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 0 2px 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14.5px; }
+.fx-tabs a:hover { color: var(--ink); }
+.fx-tabs a.active { color: var(--ink); border-bottom-color: var(--accent-strong); }
+.fx-page > .fx-delim-ctl { margin: -12px 0 20px; }
+.fx-takeaways ul { margin: 0; padding-left: 20px; } .fx-takeaways li { margin-bottom: 12px; }
+.fx-page .fx-check .quiz-item { padding: 22px 0; }

@@ -64,9 +64,9 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 <p>The broker acknowledged the order. The order is accepted and currently open; it has not been executed yet.</p><table><tr><th>Message</th><th>Tag 35</th><th>Meaning</th></tr><tr><td>New Order Single</td><td><code>35=D</code></td><td>Client submits an order</td></tr><tr><td>Execution Report</td><td><code>35=8</code></td><td>Broker reports order status</td></tr></table><p>Complete illustrative FIX 4.2 messages with calculated BodyLength (9) and CheckSum (10).</p>
 
-#### Key takeaway
+#### Key takeaways
 
-<p>FIX provides a standard way for different trading systems to exchange messages, even when those systems are built by different companies.</p>
+<ul><li>FIX provides a standard way for different trading systems to exchange messages, even when those systems are built by different companies.</li></ul>
 
 <details><summary>Knowledge check (2)</summary>
 
@@ -108,6 +108,10 @@ Header → Body → Trailer.
 <p>Every message, whatever its type, uses the same header and trailer fields. Only the body changes. Compare this order with a Logon in <a href="#module-1-lesson-7-introduction-to-message-types">Lesson 7: Introduction to Message Types</a>.</p>
 
 </details>
+
+#### Key takeaways
+
+<ul><li>Every message has three sections, always in this order: header, body, trailer.</li><li>Header and trailer are the same for every message; only the body changes.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -153,6 +157,10 @@ Header → Body → Trailer.
 
 > **FIX 4.2 specification:** A tag received without a value is answered with a <code>35=3</code> Reject (<a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>).
 
+#### Key takeaways
+
+<ul><li>A field is <code>TAG=VALUE</code>, ended by SOH (<code>0x01</code>).</li><li><code>|</code> and <code>^A</code> are only how logs display SOH.</li><li>A field with no value is left out, never sent empty.</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - What separates the fields of a FIX message?<br>**Answer:** SOH, ASCII 0x01. SOH (0x01) is the delimiter; <code>|</code> and <code>^A</code> are only how logs display it.
@@ -193,6 +201,10 @@ Header → Body → Trailer.
 
 </details>
 
+#### Key takeaways
+
+<ul><li><code>8</code>, <code>9</code>, <code>35</code> come first, in that order.</li><li><code>49</code> sender, <code>56</code> target, <code>34</code> sequence number, <code>52</code> sending time (UTC).</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - Which three fields must start every FIX message, in order?<br>**Answer:** 8, 9, 35. BeginString (8), BodyLength (9), MsgType (35), always in that order.
@@ -219,6 +231,10 @@ Header → Body → Trailer.
 
 <sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
+#### Key takeaways
+
+<ul><li>CheckSum (<code>10</code>) is required, always last, and always three digits.</li><li>Signature fields (<code>93</code>, <code>89</code>) are optional and rarely used.</li></ul>
+
 <details><summary>Knowledge check (2)</summary>
 
 - Which tag must always be the last field in a FIX message?<br>**Answer:** 10 CheckSum. CheckSum (10) is mandatory and always last.
@@ -241,6 +257,10 @@ Header → Body → Trailer.
 <p>The receiver answers with a <code>35=3</code> Reject and <code>373=1</code> (Required tag missing).</p>
 
 *Exercise in the academy: Classify each field <b>as it appears in a FIX 4.2 New Order Single</b>, or in the trailer for 93.*
+
+#### Key takeaways
+
+<ul><li>Each field is required, optional or conditionally required, and this is set per message type.</li><li>A missing required field is answered with a Reject (<code>35=3</code>, <code>373=1</code>).</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -275,6 +295,10 @@ Header → Body → Trailer.
 <p>Because every message carries <code>35=</code>, it is the quickest way to filter a log with `grep`: <code>grep -c "35=A" fix.log</code> counts logons, <code>grep "35=8" fix.log</code> lists execution reports.</p>
 
 </details>
+
+#### Key takeaways
+
+<ul><li><code>35</code> tells the receiver how to read the body.</li><li>Administrative messages run the session; application messages carry business information.</li></ul>
 
 <details><summary>Knowledge check (4)</summary>
 
@@ -459,6 +483,10 @@ CLIENT1 (initiator)  ⇄  BROKER1 (acceptor)
 
 </details>
 
+#### Key takeaways
+
+<ul><li>A Logon · 0 Heartbeat · 1 Test Request · 2 Resend Request · 3 Reject · 4 Sequence Reset · 5 Logout.</li><li>Gap Fill skips messages during resend.</li><li>Reject is for broken session rules; business refusals use an Execution Report.</li></ul>
+
 <details><summary>Knowledge check (8)</summary>
 
 - Which message is sent first when establishing a FIX session?<br>**Answer:** Logon (A). The initiator's Logon is the first message of the session.
@@ -553,6 +581,10 @@ The business messages for trading interest, prices and market data.
 
 </details>
 
+#### Key takeaways
+
+<ul><li>Application messages carry business information; administrative messages only run the session.</li></ul>
+
 <details><summary>Knowledge check (2)</summary>
 
 - What do application messages carry?<br>**Answer:** Business information. Session control is the job of administrative messages.
@@ -592,6 +624,10 @@ The business messages for trading interest, prices and market data.
 8=FIX.4.2^A9=97^A35=7^A49=BROKER1^A56=CLIENT1^A34=110^A52=20261222-08:10:00^A2=ADV002^A5=C^A3=ADV001^A55=AAPL^A4=B^A53=5000^A10=169^A
 ```
 
+#### Key takeaways
+
+<ul><li>An Advertisement (<code>35=7</code>) announces a completed transaction.</li><li>It is not an order and executes nothing.</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - What does an Advertisement communicate?<br>**Answer:** A completed transaction. It announces a transaction that has already happened; it executes nothing.
@@ -621,6 +657,10 @@ The business messages for trading interest, prices and market data.
 #### Important fields
 
 <table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>23</td><td>IOIid</td><td>Yes</td><td>IOI001</td></tr><tr><td>28</td><td>IOITransType</td><td>Yes</td><td>N = New</td></tr><tr><td>26</td><td>IOIRefID</td><td>For Cancel / Replace</td><td>–</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr><tr><td>54</td><td>Side</td><td>Yes</td><td>1 = Buy (IOIs also allow 7 = Undisclosed)</td></tr><tr><td>27</td><td>IOIShares</td><td>Yes</td><td>10000</td></tr></table>
+
+#### Key takeaways
+
+<ul><li>An IOI (<code>35=6</code>) expresses interest in buying or selling.</li><li>It is neither an order nor a completed trade.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -658,6 +698,10 @@ The business messages for trading interest, prices and market data.
 
 </details>
 
+#### Key takeaways
+
+<ul><li>News (<code>35=B</code>) is a headline plus one or more lines of text.</li><li>Either side can send it.</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - Who can send a News message?<br>**Answer:** Either side of the FIX connection. News can flow in either direction.
@@ -687,6 +731,10 @@ The business messages for trading interest, prices and market data.
 <table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>131</td><td>QuoteReqID</td><td>Yes</td><td>QR001</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td><td>1 instrument follows</td></tr><tr><td>55</td><td>Symbol</td><td>Yes, starts each instrument</td><td>AAPL</td></tr></table>
 
 > **Careful:** It does <b>not</b> place an order.
+
+#### Key takeaways
+
+<ul><li>A Quote Request (<code>35=R</code>) asks for a price before deciding to trade.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -726,6 +774,10 @@ Institution  ⇄  Broker
 
 <p>Neither message is an order: if the price suits, the institution sends a New Order Single (Module 3).</p>
 
+#### Key takeaways
+
+<ul><li>A Quote (<code>35=S</code>) gives a price.</li><li>Answering a Quote Request it carries the same QuoteReqID; without one it is unsolicited.</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - Which field connects a Quote to its original Quote Request?<br>**Answer:** QuoteReqID. QuoteReqID (131) is echoed in the Quote; QuoteID (117) identifies the quote itself.
@@ -741,6 +793,10 @@ Institution  ⇄  Broker
 <p><b>Market data</b> is information about the market for a financial instrument. It may include:</p><ul><li>bid prices and quantities,</li><li>offer prices and quantities,</li><li>trade prices and quantities,</li><li>opening, closing, high, low and settlement prices,</li><li>index values and volume information.</li></ul><p>Four messages handle it:</p>
 
 <table><tr><th>Message</th><th>MsgType</th><th>Purpose</th><th>Lesson</th></tr><tr><td>Market Data Request</td><td><code>V</code></td><td>Request market data</td><td><a href="#module-2-lesson-8-market-data-request-35v">8</a></td></tr><tr><td>Snapshot / Full Refresh</td><td><code>W</code></td><td>Send a complete view</td><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">9</a></td></tr><tr><td>Incremental Refresh</td><td><code>X</code></td><td>Send individual changes</td><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">10</a></td></tr><tr><td>Market Data Request Reject</td><td><code>Y</code></td><td>Reject the request</td><td><a href="#module-2-lesson-12-market-data-request-reject-35y">12</a></td></tr></table>
+
+#### Key takeaways
+
+<ul><li><code>V</code> requests market data, <code>W</code> sends the full view, <code>X</code> sends changes, <code>Y</code> rejects the request.</li></ul>
 
 <details><summary>Knowledge check (1)</summary>
 
@@ -769,6 +825,10 @@ Institution  ⇄  Broker
 #### Important fields
 
 <table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td><td>MDREQ001</td></tr><tr><td>263</td><td>SubscriptionRequestType</td><td>Yes</td><td>1 = subscribe (0 snapshot · 2 unsubscribe)</td></tr><tr><td>264</td><td>MarketDepth</td><td>Yes</td><td>1 = top of book (0 = full book)</td></tr><tr><td>265</td><td>MDUpdateType</td><td>When subscribing</td><td>0 = full refresh, W (1 = incremental, X)</td></tr><tr><td>267</td><td>NoMDEntryTypes</td><td>Yes</td><td>2 entry types follow</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes</td><td>0 = bid, 1 = offer</td></tr><tr><td>146</td><td>NoRelatedSym</td><td>Yes</td><td>1 instrument follows</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td><td>AAPL</td></tr></table>
+
+#### Key takeaways
+
+<ul><li>A Market Data Request (<code>35=V</code>) says snapshot or subscription, the depth, the entry types and the instruments.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -803,6 +863,10 @@ Institution  ⇄  Broker
 #### Important fields
 
 <table><tr><th>Tag</th><th>Field</th><th>Required</th></tr><tr><td>262</td><td>MDReqID</td><td>When answering a request</td></tr><tr><td>55</td><td>Symbol</td><td>Yes</td></tr><tr><td>268</td><td>NoMDEntries</td><td>Yes</td></tr><tr><td>269</td><td>MDEntryType</td><td>Yes, starts each entry</td></tr><tr><td>270</td><td>MDEntryPx</td><td>Yes</td></tr><tr><td>271</td><td>MDEntrySize</td><td>For bid, offer and trade</td></tr></table>
+
+#### Key takeaways
+
+<ul><li>A Full Refresh (<code>35=W</code>) sends the complete view for one instrument; every update resends all of it.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -856,6 +920,10 @@ Institution  ⇄  Broker
 
 > **FIX 4.2 specification:** Which fields are required depends on the action.
 
+#### Key takeaways
+
+<ul><li>An Incremental Refresh (<code>35=X</code>) sends only changes.</li><li>Each entry is New, Change or Delete (<code>279</code>), identified by MDEntryID (<code>278</code>).</li></ul>
+
 <details><summary>Knowledge check (3)</summary>
 
 - A bid quantity changes but the price stays the same. Which message can send only the changed quantity?<br>**Answer:** Incremental Refresh. Incremental Refresh (<code>35=X</code>) with <code>279=1</code> Change, as in Example B.
@@ -877,6 +945,10 @@ Bid           Offer
 189.95 (500)  190.05 (400)</pre></div><div><b>Full Refresh (W)</b><p>The complete view again:</p><pre>Bid           Offer
 189.95 (700)  190.05 (400)</pre></div><div><b>Incremental Refresh (X)</b><p>Only the change:</p><pre>Change BID001
 New quantity = 700</pre></div></div>
+
+#### Key takeaways
+
+<ul><li>Full Refresh resends everything: simple, but heavy.</li><li>Incremental sends only what changed: efficient, but every update must be applied.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -907,6 +979,10 @@ New quantity = 700</pre></div></div>
 <table><tr><th>Tag</th><th>Field</th><th>Required</th><th>In the example</th></tr><tr><td>262</td><td>MDReqID</td><td>Yes</td><td>MDREQ001, the rejected request</td></tr><tr><td>281</td><td>MDReqRejReason</td><td>No</td><td>– (281=5, Unsupported MarketDepth, would fit)</td></tr><tr><td>58</td><td>Text</td><td>No</td><td>the reason, in words</td></tr></table>
 
 > **Careful:** Not a session-level Reject (<code>35=3</code>): the request was valid FIX, it just can't be served.
+
+#### Key takeaways
+
+<ul><li>A Market Data Request Reject (<code>35=Y</code>) says the provider cannot honor the request.</li></ul>
 
 <details><summary>Knowledge check (3)</summary>
 
@@ -958,6 +1034,10 @@ Institution  ⇄  Broker
 
 </details>
 
+#### Key takeaways
+
+<ul><li>Market data: <code>V</code>, then <code>W</code> and <code>X</code>, or <code>Y</code>.</li><li>Quotes: <code>R</code>, then <code>S</code>.</li></ul>
+
 <details><summary>Knowledge check (2)</summary>
 
 - Match each MsgType with its message.<br>**Answer:** `7` → Advertisement, `6` → Indication of Interest, `B` → News, `R` → Quote Request, `S` → Quote, `V` → Market Data Request, `W` → Snapshot / Full Refresh, `X` → Incremental Refresh, `Y` → Market Data Request Reject.
@@ -969,15 +1049,15 @@ Institution  ⇄  Broker
 
 *The module's six-question knowledge check, a one-line summary of every message, and what comes next.*
 
-#### What you have learned
-
-<table><tr><th>Message</th><th>Purpose</th></tr><tr><td><a href="#module-2-lesson-2-advertisement-357">Advertisement</a> (<code>7</code>)</td><td>Announces a completed transaction.</td></tr><tr><td><a href="#module-2-lesson-3-indication-of-interest-356">IOI</a> (<code>6</code>)</td><td>Communicates trading interest.</td></tr><tr><td><a href="#module-2-lesson-4-news-35b">News</a> (<code>B</code>)</td><td>Distributes general information.</td></tr><tr><td><a href="#module-2-lesson-5-quote-request-35r">Quote Request</a> (<code>R</code>)</td><td>Requests a price.</td></tr><tr><td><a href="#module-2-lesson-6-quote-35s">Quote</a> (<code>S</code>)</td><td>Provides a price.</td></tr><tr><td><a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a> (<code>V</code>)</td><td>Requests market information.</td></tr><tr><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">Snapshot / Full Refresh</a> (<code>W</code>)</td><td>Sends a complete market data view.</td></tr><tr><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">Incremental Refresh</a> (<code>X</code>)</td><td>Sends individual market data changes.</td></tr><tr><td><a href="#module-2-lesson-12-market-data-request-reject-35y">Market Data Request Reject</a> (<code>Y</code>)</td><td>Rejects an unsupported request.</td></tr></table>
-
 #### What comes next: Module 3, Order Management Messages
 
 <p>The next module moves from communicating interest and prices to the actual order lifecycle: New Order Single, Order Cancel Request, Order Cancel/Replace Request, Execution Report, Order Cancel Reject, and order state. The central question: <b>how does an intention to trade become an order, and how does the FIX workflow communicate its progress and outcome?</b></p>
 
 > **Tip:** Then read a real quote in the practice exercise, or look up any tag or MsgType with FIX lookup in the top bar (press <code>/</code>).
+
+#### Key takeaways
+
+<table><tr><th>Message</th><th>Purpose</th></tr><tr><td><a href="#module-2-lesson-2-advertisement-357">Advertisement</a> (<code>7</code>)</td><td>Announces a completed transaction.</td></tr><tr><td><a href="#module-2-lesson-3-indication-of-interest-356">IOI</a> (<code>6</code>)</td><td>Communicates trading interest.</td></tr><tr><td><a href="#module-2-lesson-4-news-35b">News</a> (<code>B</code>)</td><td>Distributes general information.</td></tr><tr><td><a href="#module-2-lesson-5-quote-request-35r">Quote Request</a> (<code>R</code>)</td><td>Requests a price.</td></tr><tr><td><a href="#module-2-lesson-6-quote-35s">Quote</a> (<code>S</code>)</td><td>Provides a price.</td></tr><tr><td><a href="#module-2-lesson-8-market-data-request-35v">Market Data Request</a> (<code>V</code>)</td><td>Requests market information.</td></tr><tr><td><a href="#module-2-lesson-9-market-data-snapshot-full-refresh-35w">Snapshot / Full Refresh</a> (<code>W</code>)</td><td>Sends a complete market data view.</td></tr><tr><td><a href="#module-2-lesson-10-market-data-incremental-refresh-35x">Incremental Refresh</a> (<code>X</code>)</td><td>Sends individual market data changes.</td></tr><tr><td><a href="#module-2-lesson-12-market-data-request-reject-35y">Market Data Request Reject</a> (<code>Y</code>)</td><td>Rejects an unsupported request.</td></tr></table>
 
 <details><summary>Knowledge check (6)</summary>
 
