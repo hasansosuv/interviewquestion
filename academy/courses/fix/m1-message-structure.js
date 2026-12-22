@@ -258,7 +258,6 @@ courseModule({
         { t: "more", kind: "note", title: "Seeing SOH on a Linux server", html: "<p><code>cat -v fix.log</code> shows SOH as <code>^A</code> (see [[cat]]). To read a log with pipes instead: <code>tr '\\001' '|' &lt; fix.log | less</code> (see [[tr]] and [[less]]). Search for <code>35=D</code>, not <code>|35=D|</code>: the file has no pipes.</p>" },
       ],
       check: [
-        { type: "sections", q: "Paint every field of the message with the section it belongs to, then press Check.", msg: "l2nos", why: "Fields 8 to 52 are the header, 11 to 44 the body, and 10 the trailer." },
         { type: "mcq", q: "Which three fields must start every FIX message, in order?", options: ["35, 49, 56", "8, 9, 35", "8, 35, 9", "49, 56, 34"], answer: 1, why: "BeginString (8), BodyLength (9), MsgType (35), always in that order." },
         { type: "mcq", q: "Which tag must always be the last field in a FIX message?", options: ["9 BodyLength", "35 MsgType", "10 CheckSum", "89 Signature"], answer: 2, why: "[[tag:10]] is mandatory and always last." },
         { type: "pick", q: "Click the field that identifies <b>who sent</b> the message.", msg: "l2nos", answer: [49], why: "[[tag:49]]: CLIENT1 sent this order." },

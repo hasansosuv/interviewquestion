@@ -758,7 +758,6 @@ a.fx-course-card:hover { border-color: var(--accent); transform: translateY(-1px
 .fx-tabs a:hover { color: var(--ink); }
 .fx-tabs a.active { color: var(--ink); border-bottom-color: var(--accent-strong); }
 .fx-takeaways ul { margin: 0; padding-left: 20px; } .fx-takeaways li { margin-bottom: 12px; }
-.fx-page .fx-check .quiz-item { padding: 22px 0; }
 .fx-struct { display: flex; align-items: stretch; gap: 14px; margin: 8px 0 12px; flex-wrap: wrap; }
 .fx-struct-arrow { align-self: center; color: var(--muted); font-size: 20px; }
 .fx-struct-box { flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--rule); border-top: 4px solid; background: var(--panel); color: var(--ink); cursor: pointer; font: inherit; transition: transform .15s, box-shadow .15s; }
@@ -834,3 +833,19 @@ a.fx-course-card:hover { border-color: var(--accent); transform: translateY(-1px
 .fx-tabs .pill { font-size: 10px; padding: 0 5px; line-height: 15px; }
 .fx-page .fx-sx { margin-top: 0; }
 .fx-page .fx-tab-panel > .fx-p:first-child { margin-bottom: 12px; }
+/* ---------- knowledge check: one collapsible row per question ---------- */
+.fx-page .fx-check .lesson-status { padding: 7px 12px; margin-bottom: 10px; font-size: 13px; }
+.fx-qd { border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); margin-bottom: 6px; }
+.fx-qd > summary { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.fx-qd > summary::-webkit-details-marker { display: none; }
+.fx-qd > summary::before { content: "▸"; color: var(--muted); font-size: 11px; transition: transform .15s; }
+.fx-qd[open] > summary::before { transform: rotate(90deg); }
+.fx-qd-n { font: 700 11px var(--mono); color: var(--muted); }
+.fx-qd-q { flex: 1; }
+.fx-qd-st { color: var(--ok-ink); font-weight: 700; }
+.fx-qd-body { padding: 2px 14px 14px 37px; }
+.fx-qd-body > div > .mcq-q:first-child { display: none; }
+.fx-qd-body .mcq { margin: 0; padding: 0; border: 0; background: none; }
+.fx-qd-body .mcq-opt { padding: 7px 12px; margin-bottom: 5px; }
+.fx-qd-body .btn.primary { margin-top: 8px; }
+.fx-check .collapse-bar { margin-bottom: 6px; }

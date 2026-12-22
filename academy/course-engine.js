@@ -308,7 +308,7 @@ const CHECKS = {
   sections: (mod, c, done) => {
     const m = mod.messages[c.msg], fb = feedback(), paint = {};
     let brush = "Header";
-    const brushes = h("div", { class: "fx-brushes" }, h("span", { class: "xs muted" }, "Paint with:"), ["Header", "Body", "Trailer"].map(S =>
+    const brushes = h("div", { class: "fx-brushes" }, h("span", { class: "xs muted" }, "Section:"), ["Header", "Body", "Trailer"].map(S =>
       h("button", { type: "button", class: "fx-brush " + S.toLowerCase() + (S === brush ? " on" : ""), onclick: e => { brush = S; brushes.querySelectorAll(".fx-brush").forEach(x => x.classList.toggle("on", x === e.currentTarget)); } }, S)));
     const stream = fieldStream(mod, m.fields, (i, b) => { paint[i] = brush; b.dataset.paint = brush.toLowerCase(); b.classList.remove("right", "wrong"); });
     const check = () => {
@@ -401,15 +401,21 @@ function renderLesson(mod, n, tab = "") {
   if (tab === "takeaways") main.append(fxHtml(mod, "div", "lesson-text fx-p fx-takeaways", L.takeaway));
   if (tab === "check") {
     const status = h("div", { class: "lesson-status" + (lessonDone(mod, L) ? " ok" : "") }, lessonDone(mod, L) ? "✓ Lesson complete" : `Answer all ${L.check.length} questions correctly to complete this lesson.`);
+    const firstOpen = L.check.findIndex((_, i) => !doneMap()[`${L.id}:${i}`]);
     const items = L.check.map((c, i) => {
       const key = `${L.id}:${i}`;
-      const was = h("span", { class: "solved" }, doneMap()[key] ? "✓ answered before" : "");
-      return h("div", { class: "quiz-item" }, h("div", { class: "fx-q-n" }, `Question ${i + 1}`, was), renderCheck(mod, c, () => {
+      const was = h("span", { class: "fx-qd-st" }, doneMap()[key] ? "✓" : "");
+      const d = h("details", { class: "fx-qd", "data-enh": "1", open: i === firstOpen || null },
+        h("summary", {}, h("span", { class: "fx-qd-n" }, `Q${i + 1}`), h("span", { class: "fx-qd-q", html: fxText(mod, c.q) }), was),
+        h("div", { class: "fx-qd-body" }, renderCheck(mod, c, () => {
         Progress.mark(mod.id, "checks", key); was.textContent = "✓";
+        const nxt = d.parentNode && [...d.parentNode.querySelectorAll(".fx-qd")].find((x, j) => j > i && !doneMap()[`${L.id}:${j}`]);
+        if (nxt) nxt.open = true;
         if (L.check.every((_, j) => doneMap()[`${L.id}:${j}`]) && !lessonDone(mod, L)) {
           Progress.mark(mod.id, "lessons", L.id); status.className = "lesson-status ok"; status.textContent = "✓ Lesson complete"; renderSidebar(`m:${mod.id}/${n}`);
         }
-      }));
+      })));
+      return d;
     });
     main.append(h("div", { class: "fx-check" }, status, items));
   }

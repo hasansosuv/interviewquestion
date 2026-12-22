@@ -123,9 +123,8 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 <ul><li>Header → Body → Trailer, always in that order.</li><li><code>8</code>, <code>9</code>, <code>35</code> come first; CheckSum (<code>10</code>) is always last.</li><li>The body depends on <code>35</code>; header and trailer are standard.</li><li>SOH (<code>0x01</code>) separates fields; <code>^A</code> and <code>|</code> are only how it is displayed.</li></ul>
 
-<details><summary>Knowledge check (6)</summary>
+<details><summary>Knowledge check (5)</summary>
 
-- Paint every field of the message with the section it belongs to, then press Check.<br>**Answer:** Fields 8 to 52 are the header, 11 to 44 the body, and 10 the trailer.
 - Which three fields must start every FIX message, in order?<br>**Answer:** 8, 9, 35. BeginString (8), BodyLength (9), MsgType (35), always in that order.
 - Which tag must always be the last field in a FIX message?<br>**Answer:** 10 CheckSum. CheckSum (10) is mandatory and always last.
 - Click the field that identifies <b>who sent</b> the message. (message: New Order Single (35=D) · illustrative)<br>**Answer:** tag 49. SenderCompID (49): CLIENT1 sent this order.
