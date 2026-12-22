@@ -168,7 +168,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 #### Two broad categories
 
-<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-5-administrative-fix-messages">Lesson 5: Administrative FIX Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
+<div><a href="#/m/fix-m1/5"><b>Administrative messages</b><span>Run the FIX session.</span><span><code>A</code> Logon · <code>0</code> Heartbeat · <code>1</code> Test Request · <code>2</code> Resend Request · <code>3</code> Reject · <code>4</code> Sequence Reset · <code>5</code> Logout</span><span>Lesson 5 →</span></a><a href="#/m/fix-m2/1"><b>Application messages</b><span>Carry business information.</span><span><code>D</code> New Order Single · <code>8</code> Execution Report · and many more</span><span>Module 2 →</span></a></div>
 
 #### Same header, different body
 

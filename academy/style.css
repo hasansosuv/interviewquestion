@@ -893,3 +893,12 @@ a.fx-course-card:hover { border-color: var(--accent); transform: translateY(-1px
 .fxl-detail .fx-ad { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .fx-acc-table th:first-child { width: 110px; white-space: nowrap; }
 .fx-page .fx-h { margin: 28px 0 10px; }
+.fx-cats { border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.fx-cat { display: grid; grid-template-columns: 190px 190px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 11px 16px; color: var(--ink); text-decoration: none; font-size: 13.5px; }
+.fx-cat + .fx-cat { border-top: 1px solid var(--rule); }
+.fx-cat:hover { background: var(--accent-soft); }
+.fx-cat-p { color: var(--muted); }
+.fx-cat-m { line-height: 1.7; }
+.fx-cat-m code.plain { font-size: 12px; background: var(--soft); border-radius: 4px; padding: 0 5px; }
+.fx-cat-go { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+@media (max-width: 900px) { .fx-cat { grid-template-columns: minmax(0, 1fr) auto; } .fx-cat-p, .fx-cat-m { grid-column: 1 / -1; } }
