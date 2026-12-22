@@ -12,7 +12,7 @@ In messages, `^A` marks the SOH delimiter (ASCII `0x01`). BodyLength (9) and Che
 
 ## Module 1: FIX Message Structure and Tags
 
-What a FIX message is, how it is built (header, body, trailer), how tags work, the standard header and trailer fields, required vs optional fields, and what MsgType tells the receiver.
+What a FIX message is, how it is built (header, body, trailer), how tags work, the standard header and trailer fields, required vs optional fields, and what MsgType tells the receiver, and the seven administrative messages that run a FIX session.
 
 **By the end you can:**
 
@@ -25,6 +25,7 @@ What a FIX message is, how it is built (header, body, trailer), how tags work, t
 - Distinguish required, optional and conditionally required fields.
 - Explain the purpose of MsgType (35).
 - Distinguish administrative and application messages.
+- Explain the seven administrative messages: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset, Logout.
 
 **Lessons:**
 
@@ -35,6 +36,7 @@ What a FIX message is, how it is built (header, body, trailer), how tags work, t
 5. [Standard Message Trailer](#module-1-lesson-5-standard-message-trailer)
 6. [Required and Optional Fields](#module-1-lesson-6-required-and-optional-fields)
 7. [Introduction to Message Types](#module-1-lesson-7-introduction-to-message-types)
+8. [Administrative Messages](#module-1-lesson-8-administrative-messages)
 
 ### Module 1 lesson 1: Understanding FIX Messages
 
@@ -277,23 +279,23 @@ Header → Body → Trailer.
 
 #### Two broad categories
 
-<div><div><b>Administrative messages</b><p>Support the operation and management of the FIX session: the <a href="#module-1-lesson-1-understanding-fix-messages">session level</a>.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=5</code> Logout</p></div><div><b>Application messages</b><p>Carry business information: the <a href="#module-1-lesson-1-understanding-fix-messages">application level</a>.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p></div></div>
+<div><div><b>Administrative messages</b><p>Support the operation and management of the FIX session: the <a href="#module-1-lesson-1-understanding-fix-messages">session level</a>.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information: the <a href="#module-1-lesson-1-understanding-fix-messages">application level</a>.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
 
-<table><tr><th>MsgType</th><th>Message name</th><th>Category</th></tr><tr><td><code>A</code></td><td>Logon</td><td>Administrative</td></tr><tr><td><code>0</code></td><td>Heartbeat</td><td>Administrative</td></tr><tr><td><code>5</code></td><td>Logout</td><td>Administrative</td></tr><tr><td><code>D</code></td><td>New Order Single</td><td>Application</td></tr><tr><td><code>8</code></td><td>Execution Report</td><td>Application</td></tr></table>
+<table><tr><th>MsgType</th><th>Message name</th><th>Category</th></tr><tr><td><code>35=A</code></td><td>Logon</td><td>Administrative</td></tr><tr><td><code>35=0</code></td><td>Heartbeat</td><td>Administrative</td></tr><tr><td><code>35=1</code></td><td>Test Request</td><td>Administrative</td></tr><tr><td><code>35=2</code></td><td>Resend Request</td><td>Administrative</td></tr><tr><td><code>35=3</code></td><td>Reject</td><td>Administrative</td></tr><tr><td><code>35=4</code></td><td>Sequence Reset</td><td>Administrative</td></tr><tr><td><code>35=5</code></td><td>Logout</td><td>Administrative</td></tr><tr><td><code>35=D</code></td><td>New Order Single</td><td>Application</td></tr><tr><td><code>35=8</code></td><td>Execution Report</td><td>Application</td></tr></table><p>Click any MsgType for its definition and a complete example.</p>
 
 #### Same header, different body
 
-<p>Compare this Logon with the order in <a href="#module-1-lesson-2-anatomy-of-a-fix-message">Lesson 2: Anatomy of a FIX Message</a>: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order.</p>
+<p>Compare this Logon with the order in <a href="#module-1-lesson-2-anatomy-of-a-fix-message">Lesson 2: Anatomy of a FIX Message</a>: identical header fields, but after <code>35=A</code> the body carries session settings instead of an order. <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a> covers the Logon body fields.</p>
 
-**Logon (35=A) · illustrative**
+**Logon (35=A) · CLIENT1 initiates**
 
 ```text
 8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
 ```
 
-<sub>Same header fields as the order; a completely different body. The Logon body fields belong to Session management (later module).</sub>
+<sub><code>98=0</code> no message-level encryption · <code>108=30</code> heartbeat every 30 seconds. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
 
-> **Simplified:** These are introductory examples only. Each message's full definition and workflow is taught in its own module.
+> **Tip:** Next, <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a> goes through all seven administrative messages with a complete example of each. Application messages are the subject of <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.
 
 <details><summary>Technical note: On the server: find messages by type</summary>
 
@@ -307,6 +309,225 @@ Header → Body → Trailer.
 - What does <code>35=D</code> mean in FIX 4.2?<br>**Answer:** New Order Single. D is New Order Single.
 - Is an Execution Report (<code>35=8</code>) an administrative or an application message?<br>**Answer:** Application. It reports on an order: business information, so application level.
 - Match each MsgType value with its message.<br>**Answer:** `A` → Logon, `0` → Heartbeat, `5` → Logout, `D` → New Order Single, `8` → Execution Report.
+
+</details>
+
+### Module 1 lesson 8: Administrative Messages
+
+*The seven FIX 4.2 messages that run a session: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset and Logout.*
+
+<p><b>Administrative messages</b> manage the FIX communication session between two connected systems. They do <b>not</b> carry trading instructions such as placing or cancelling an order. Instead they establish the connection, monitor communication, recover missing messages, handle session errors and terminate the connection.</p><p>FIX 4.2 defines <b>seven</b> core administrative message types. Every one of them has the standard <a href="#module-1-lesson-4-standard-message-header">header</a> and <a href="#module-1-lesson-5-standard-message-trailer">trailer</a>; the tags below are the message-specific body fields.</p>
+
+#### The seven administrative messages
+
+<table><tr><th>MsgType (35)</th><th>Message</th><th>Purpose</th></tr><tr><td><code>A</code></td><td>Logon</td><td>Establish a FIX session</td></tr><tr><td><code>0</code></td><td>Heartbeat</td><td>Monitor connection health</td></tr><tr><td><code>1</code></td><td>Test Request</td><td>Check whether the counterparty is responsive</td></tr><tr><td><code>2</code></td><td>Resend Request</td><td>Request missing messages</td></tr><tr><td><code>3</code></td><td>Reject</td><td>Report a session-level error</td></tr><tr><td><code>4</code></td><td>Sequence Reset</td><td>Advance or reset sequence numbering</td></tr><tr><td><code>5</code></td><td>Logout</td><td>Terminate a FIX session</td></tr></table>
+
+#### 35=A · Logon
+
+**Definition:** The Logon message establishes a FIX session. It is the first message sent by the application initiating the session.
+
+**Typical situation:** A broker's FIX client connects to the broker's FIX server. The client sends Logon, and the server responds with a Logon confirmation.
+
+**Important tags:** EncryptMethod (98), HeartBtInt (108)
+
+**Logon (35=A) · CLIENT1 initiates**
+
+```text
+8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
+```
+
+<sub><code>98=0</code> no message-level encryption · <code>108=30</code> heartbeat every 30 seconds. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+**Logon (35=A) · BROKER1 confirms**
+
+```text
+8=FIX.4.2^A9=65^A35=A^A49=BROKER1^A56=CLIENT1^A34=1^A52=20261222-07:59:59^A98=0^A108=30^A10=043^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> <code>98=0</code>: no message-level encryption. <code>108=30</code>: both sides send a Heartbeat if they have sent nothing for 30 seconds.
+
+#### 35=0 · Heartbeat
+
+**Definition:** A Heartbeat indicates that the FIX connection is still active.
+
+**Typical situation:** When a system has not sent any data for the agreed HeartBtInt (108) interval, it sends a Heartbeat.
+
+**Important tags:** TestReqID (112)
+
+**Heartbeat (35=0) · nothing sent for 30 s**
+
+```text
+8=FIX.4.2^A9=53^A35=0^A49=CLIENT1^A56=BROKER1^A34=2^A52=20261222-08:00:28^A10=238^A
+```
+
+<sub>No body fields at all. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+**Heartbeat (35=0) · answers TEST-001**
+
+```text
+8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
+```
+
+<sub>TestReqID matches the Test Request. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> A routine Heartbeat has no body fields. A Heartbeat answering a <code>35=1</code> Test Request must carry the TestReqID (112) it received.
+
+#### 35=1 · Test Request
+
+**Definition:** A Test Request asks the other side to send a Heartbeat, confirming that it is responsive.
+
+**Typical situation:** A system has not received any messages within the expected communication interval. It sends a Test Request to check the connection.
+
+**Important tags:** TestReqID (112)
+
+**Test Request (35=1)**
+
+```text
+8=FIX.4.2^A9=66^A35=1^A49=CLIENT1^A56=BROKER1^A34=3^A52=20261222-08:01:30^A112=TEST-001^A10=190^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+**Heartbeat (35=0) · answers TEST-001**
+
+```text
+8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
+```
+
+<sub>TestReqID matches the Test Request. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> The answering Heartbeat repeats <code>112=TEST-001</code>: the matching identifier confirms it was generated in response to this Test Request.
+
+#### 35=2 · Resend Request
+
+**Definition:** A Resend Request asks the other side to retransmit messages that were missed.
+
+**Typical situation:** CLIENT1 expects sequence number 7 from BROKER1 but receives 10. It detects a gap and requests messages 7 to 9.
+
+**Important tags:** BeginSeqNo (7), EndSeqNo (16)
+
+**Resend Request (35=2) · messages 7 to 9**
+
+```text
+8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=9^A10=119^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+**Resend Request (35=2) · 7 onward (16=0)**
+
+```text
+8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=0^A10=110^A
+```
+
+<sub><code>16=0</code> means infinity: every message from 7 onward. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> <code>16=0</code> represents infinity: request everything from BeginSeqNo onward. The other side resends the messages, or skips ones it won't resend with a <code>35=4</code> Sequence Reset in Gap Fill mode.
+
+#### 35=3 · Reject
+
+**Definition:** A Reject reports that a received message cannot be processed because it violates a session-level FIX rule.
+
+**Typical situation:** A received message is missing a required field, contains an invalid field value or has an invalid message type.
+
+**Important tags:** RefSeqNum (45), RefTagID (371), RefMsgType (372), SessionRejectReason (373), Text (58)
+
+**Reject (35=3) · session level**
+
+```text
+8=FIX.4.2^A9=112^A35=3^A49=BROKER1^A56=CLIENT1^A34=11^A52=20261222-08:06:00^A45=12^A371=55^A372=D^A373=1^A58=Required Symbol field missing^A10=128^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> Message 12, a New Order Single (<code>372=D</code>), was rejected because the required Symbol field (<code>371=55</code>) was missing (<code>373=1</code> Required tag missing). A session-level Reject is <b>not</b> a business rejection: an order that is valid FIX but refused by the broker (for example, insufficient buying power) is rejected with an <code>35=8</code> Execution Report, covered in Order lifecycle (later module).
+
+#### 35=4 · Sequence Reset
+
+**Definition:** A Sequence Reset advances the receiving system's expected sequence number. It has two modes: <b>Gap Fill</b> (<code>123=Y</code>), used during normal resend processing to skip messages that will not be retransmitted; and <b>Reset</b>, used for exceptional sequence-number recovery when normal gap-fill processing cannot recover the session.
+
+**Typical situation:** While answering a Resend Request for 7 to 9, BROKER1 does not resend messages 7 to 9 (for example, they were Heartbeats). It sends one Gap Fill telling CLIENT1 to expect 10 next.
+
+**Important tags:** GapFillFlag (123), NewSeqNo (36)
+
+**Sequence Reset (35=4) · Gap Fill**
+
+```text
+8=FIX.4.2^A9=92^A35=4^A49=BROKER1^A56=CLIENT1^A34=7^A43=Y^A52=20261222-08:05:01^A122=20261222-08:03:10^A123=Y^A36=10^A10=090^A
+```
+
+<sub>Sent during resend in place of messages 7 to 9: MsgSeqNum is 7 (the first one it replaces), and the header carries PossDupFlag (43=Y) and OrigSendingTime (122) like any resent message. Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> Gap Fill is used during normal resend recovery. Reset mode should only be used for exceptional recovery situations.
+
+#### 35=5 · Logout
+
+**Definition:** A Logout message initiates or confirms the termination of a FIX session.
+
+**Typical situation:** Either side wants to close the FIX session in an orderly manner.
+
+**Important tags:** Text (58)
+
+**Logout (35=5) · CLIENT1 initiates**
+
+```text
+8=FIX.4.2^A9=73^A35=5^A49=CLIENT1^A56=BROKER1^A34=13^A52=20261222-17:00:00^A58=Session closing^A10=187^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+**Logout (35=5) · BROKER1 confirms**
+
+```text
+8=FIX.4.2^A9=54^A35=5^A49=BROKER1^A56=CLIENT1^A34=20^A52=20261222-17:00:01^A10=027^A
+```
+
+<sub>Complete message: 9 (BodyLength) and 10 (CheckSum) are the real values for this exact message; on a live session the FIX engine calculates them.</sub>
+
+> The other side normally responds with a confirming Logout before the connection is terminated.
+
+#### How these messages work together
+
+```text
+CLIENT1 (initiator)  ⇄  BROKER1 (acceptor)
+  ──▶ 35=A         Logon: establish the session
+  ◀── 35=A         Logon confirmation
+  ──▶ 35=0         Heartbeat whenever nothing was sent for 30 s (both sides)
+  ──▶ 35=1         Test Request when expected communication is missing
+  ◀── 35=0         Heartbeat with the same TestReqID
+  ──▶ 35=2         Resend Request after a sequence gap
+  ◀── 35=4         Sequence Reset (Gap Fill) for messages that won't be resent
+  ◀── 35=3         Reject: a message broke a session rule
+  ──▶ 35=5         Logout
+  ◀── 35=5         Logout confirmation
+```
+
+<p>These messages do not necessarily occur in this order. A Reject or Resend Request can happen at any point during an otherwise active session, and either side can send Test Requests, Resend Requests and Logouts.</p>
+
+#### FIX mapping
+
+<table><tr><th>Message</th><th>Tag 35</th><th>Important body tags</th></tr><tr><td>Logon</td><td><code>35=A</code></td><td>98, 108</td></tr><tr><td>Heartbeat</td><td><code>35=0</code></td><td>112</td></tr><tr><td>Test Request</td><td><code>35=1</code></td><td>112</td></tr><tr><td>Resend Request</td><td><code>35=2</code></td><td>7, 16</td></tr><tr><td>Reject</td><td><code>35=3</code></td><td>45, 371, 372, 373, 58</td></tr><tr><td>Sequence Reset</td><td><code>35=4</code></td><td>123, 36</td></tr><tr><td>Logout</td><td><code>35=5</code></td><td>58</td></tr></table>
+
+> **FIX 4.2 specification:** Tag 35 identifies the message type. The standard header and trailer are present on these messages too: the fields above are message-specific fields, not a replacement for the header and trailer. On a live session the FIX engine supplies the header and trailer and calculates BodyLength (9) and CheckSum (10).
+
+<details><summary>Technical note: On the server: find session events in a log</summary>
+
+<p><code>grep "35=2" fix.log</code> finds Resend Requests, but in a raw log it also matches any field ending in 35 with value 2 (for example <code>135=2</code>). Anchor on the SOH delimiters for an exact match: <code>grep -P '\x0135=2\x01' fix.log</code>. See `grep`.</p>
+
+</details>
+
+<details><summary>Knowledge check (8)</summary>
+
+- Which message is sent first when establishing a FIX session?<br>**Answer:** Logon (A). The initiator's Logon is the first message of the session.
+- Which message forces the other side to send a Heartbeat?<br>**Answer:** Test Request (1). A Test Request must be answered by a Heartbeat with the same TestReqID (112).
+- Which message requests missing messages?<br>**Answer:** Resend Request (2). Resend Request, with BeginSeqNo (7) and EndSeqNo (16).
+- Which message skips messages during normal resend recovery?<br>**Answer:** Sequence Reset in Gap Fill mode (123=Y). Gap Fill is for normal recovery; Reset mode is only for exceptional situations.
+- What is the difference between a session-level Reject and a business-level rejection?<br>**Answer:** A session Reject (35=3) says a message broke a FIX session rule, such as a missing required tag; a business rejection refuses a valid message for business reasons, e.g. an Execution Report rejecting an order. Reject (3) is about FIX validity; business refusals use business messages such as the Execution Report.
+- Which message initiates or confirms session termination?<br>**Answer:** Logout (5). Each side sends a Logout; the second confirms the first.
+- In this Reject, click the field that gives the sequence number of the rejected message. (message: Reject (35=3) · session level)<br>**Answer:** tag 45. RefSeqNum (45): message 12 was rejected.
+- Match each MsgType with its administrative message.<br>**Answer:** `A` → Logon, `0` → Heartbeat, `1` → Test Request, `2` → Resend Request, `3` → Reject, `4` → Sequence Reset, `5` → Logout.
 
 </details>
 
@@ -948,19 +1169,24 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 3 | AdvRefID | Body | Conditionally required (for Cancel and Replace advertisements) | The AdvId of the advertisement being cancelled or replaced. | Module 2, lesson 2 |
 | 4 | AdvSide | Body | Required (in an Advertisement) | The side of the advertised transaction. Values: `B` Buy, `S` Sell, `X` Cross, `T` Trade | Module 2, lesson 2 |
 | 5 | AdvTransType | Body | Required (in an Advertisement) | New, Cancel or Replace for an advertisement. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 2 |
+| 7 | BeginSeqNo | Body | Required (in a Resend Request) | First sequence number requested in a Resend Request. | Module 1, lesson 8 |
 | 8 | BeginString | Header | Required (always the 1st field) | Identifies the FIX protocol version of the message. Values: `FIX.4.2` FIX version 4.2 | Module 1, lesson 4 |
 | 9 | BodyLength | Header | Required (always the 2nd field) | Specifies the length of the message body. | Module 1, lesson 4 |
 | 10 | CheckSum | Trailer | Required (always the last field) | A three-digit checksum; always the last field of the message. | Module 1, lesson 5 |
+| 16 | EndSeqNo | Body | Required (in a Resend Request) | Last sequence number requested; 0 means infinity. Values: `0` Infinity: all messages from BeginSeqNo onward | Module 1, lesson 8 |
 | 23 | IOIid | Body | Required (in an IOI) | Unique identifier of an Indication of Interest. | Module 2, lesson 3 |
 | 26 | IOIRefID | Body | Conditionally required (for Cancel and Replace IOIs) | The IOIid of the IOI being cancelled or replaced. | Module 2, lesson 3 |
 | 27 | IOIShares | Body | Required (in an IOI) | The quantity of the indicated interest. Values: `S` Small, `M` Medium, `L` Large | Module 2, lesson 3 |
 | 28 | IOITransType | Body | Required (in an IOI) | New, Cancel or Replace for an IOI. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 3 |
 | 33 | LinesOfText | Body | Required (in a News message) | The number of Text (58) lines that follow. | Module 2, lesson 4 |
 | 34 | MsgSeqNum | Header | Required | The message's sequence number in the session. | Module 1, lesson 4 |
-| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `3` Reject, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 7 |
+| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 7 |
+| 36 | NewSeqNo | Body | Required (in a Sequence Reset) | The sequence number the receiver should expect next. | Module 1, lesson 8 |
 | 38 | OrderQty | Body | Conditionally required (in a New Order Single, either OrderQty or CashOrderQty (152) must be present) | The quantity ordered. | Module 1, lesson 3 |
 | 42 | OrigTime | Body | Optional (in a News message) | When the news item was originally created (UTC). | Module 2, lesson 4 |
+| 43 | PossDupFlag | Header | Conditionally required (when a message is retransmitted) | Y = this message may be a duplicate (it is being resent). Values: `Y` Possible duplicate, `N` Original transmission | Module 1, lesson 8 |
 | 44 | Price | Body | Conditionally required (in a New Order Single, required for limit orders (OrdType 40=2)) | The price per unit (for a limit order). | Module 1, lesson 6 |
+| 45 | RefSeqNum | Body | Required (in a Reject) | MsgSeqNum of the message being rejected. | Module 1, lesson 8 |
 | 49 | SenderCompID | Header | Required | Identifies the firm sending the message. | Module 1, lesson 4 |
 | 52 | SendingTime | Header | Required | When the message was sent (UTC). | Module 1, lesson 4 |
 | 53 | Shares | Body | Required (in an Advertisement) | The number of shares advertised. | Module 2, lesson 2 |
@@ -971,9 +1197,12 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 61 | Urgency | Body | Optional (in a News message) | The urgency of a News message. Values: `0` Normal, `1` Flash, `2` Background | Module 2, lesson 4 |
 | 89 | Signature | Trailer | Optional | An electronic signature of the message. | Module 1, lesson 5 |
 | 93 | SignatureLength | Trailer | Optional (required when a Signature (89) is included) | The length of the signature, when one is included. | Module 1, lesson 5 |
-| 98 | EncryptMethod | Body | Required (in a Logon) | Logon body field: the encryption method (0 = none). Values: `0` None | Module 1 |
-| 108 | HeartBtInt | Body | Required (in a Logon) | Logon body field: the heartbeat interval in seconds. | Module 1 |
+| 98 | EncryptMethod | Body | Required (in a Logon) | Logon body field: the encryption method (0 = none). Values: `0` None | Module 1, lesson 8 |
+| 108 | HeartBtInt | Body | Required (in a Logon) | Logon body field: the heartbeat interval in seconds. | Module 1, lesson 8 |
+| 112 | TestReqID | Body | Required (in a Test Request; in a Heartbeat only when it answers a Test Request) | Matches a Heartbeat to the Test Request that triggered it. | Module 1, lesson 8 |
 | 117 | QuoteID | Body | Required (in a Quote) | Unique identifier of a quote. | Module 2, lesson 6 |
+| 122 | OrigSendingTime | Header | Conditionally required (when PossDupFlag (43) = Y) | When a retransmitted message was originally sent (UTC). | Module 1, lesson 8 |
+| 123 | GapFillFlag | Body | Optional (in a Sequence Reset) | Y = Gap Fill mode; N or absent = Reset mode. Values: `Y` Gap Fill: skip messages that will not be resent, `N` Sequence Reset: exceptional recovery | Module 1, lesson 8 |
 | 131 | QuoteReqID | Body | Required (in a Quote Request; in a Quote only when it answers a request) | Identifier of a Quote Request. | Module 2, lesson 5 |
 | 132 | BidPx | Body | Optional (in a Quote) | Bid price: what the quoting party will pay. | Module 2, lesson 6 |
 | 133 | OfferPx | Body | Optional (in a Quote) | Offer price: what the quoting party will sell at. | Module 2, lesson 6 |
@@ -994,3 +1223,6 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 279 | MDUpdateAction | Body | Required (first field of each entry in an Incremental Refresh) | New, Change or Delete for an incremental update. Values: `0` New, `1` Change, `2` Delete | Module 2, lesson 10 |
 | 280 | MDEntryRefID | Body | Optional (in an Incremental Refresh) | Refers to a previous MDEntryID. | Module 2, lesson 10 |
 | 281 | MDReqRejReason | Body | Optional (in a Market Data Request Reject) | Why a market data request was rejected. Values: `0` Unknown symbol, `1` Duplicate MDReqID, `2` Insufficient bandwidth, `3` Insufficient permissions, `4` Unsupported SubscriptionRequestType, `5` Unsupported MarketDepth, `6` Unsupported MDUpdateType, `7` Unsupported AggregatedBook, `8` Unsupported MDEntryType | Module 2, lesson 12 |
+| 371 | RefTagID | Body | Optional (in a Reject, when a particular field is at fault) | Tag number of the field that caused the Reject. | Module 1, lesson 8 |
+| 372 | RefMsgType | Body | Optional (in a Reject) | MsgType of the rejected message. | Module 1, lesson 8 |
+| 373 | SessionRejectReason | Body | Optional (in a Reject) | Code for why a message was rejected at session level. Values: `0` Invalid tag number, `1` Required tag missing, `2` Tag not defined for this message type, `3` Undefined tag, `4` Tag specified without a value, `5` Value is incorrect (out of range) for this tag, `6` Incorrect data format for value, `7` Decryption problem, `8` Signature problem, `9` CompID problem, `10` SendingTime accuracy problem, `11` Invalid MsgType | Module 1, lesson 8 |
