@@ -328,7 +328,6 @@ function renderLesson(mod, n) {
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
       h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
       h("p", { class: "lead", html: fxText(mod, L.summary) })),
-    h("div", { class: "stepper fx-steps" }, mod.lessons.map(x => h("a", { class: "step" + (x.n === n ? " cur" : lessonDone(mod, x) ? " done" : ""), href: lessonHref(mod, x.n), title: x.title }, h("span", { class: "step-n" }, lessonDone(mod, x) && x.n !== n ? "✓" : x.n), x.title))),
     layoutWithPanel(mod, main, () => lessonContext(mod, L), "In context")));
 }
 function renderTags(mod, sel) {
@@ -400,9 +399,7 @@ function renderModuleHome(mod) {
     h("div", { class: "grid" },
       h("div", { class: "card" }, h("h2", {}, "Lessons"), h("div", { class: "fx-lessons" }, mod.lessons.map(lessonCard))),
       h("div", {},
-        h("div", { class: "card" }, h("h2", {}, "By the end you can"), h("ul", { class: "fx-objectives" }, mod.objectives.map(o => h("li", { html: fxText(mod, o) })))),
-        h("div", { class: "card" }, h("h2", {}, "How the concepts connect"), h("div", { class: "fx-map" }, mod.map.map(([a, b, n]) => h("a", { class: "fx-map-row", href: lessonHref(mod, n) }, h("span", {}, a), h("span", { class: "fx-arrow" }, "→"), h("span", {}, b), h("span", { class: "xs muted" }, `Lesson ${n}`))))),
-        h("div", { class: "card" }, h("h2", {}, "Later modules"), h("div", { class: "chips" }, mod.upcoming.map(u => h("span", { class: "fx-locked" }, u))))))));
+        h("div", { class: "card" }, h("h2", {}, "By the end you can"), h("ul", { class: "fx-objectives" }, mod.objectives.map(o => h("li", { html: fxText(mod, o) }))))))));
 }
 PAGES.m = parts => {
   const mod = COURSE_MODULES[parts[1]];
@@ -443,8 +440,7 @@ PAGES.m = parts => {
     return h("div", {}, theory, mods.map(mod => h("a", { class: "card fx-mod-card", href: `#/m/${mod.id}` },
       h("div", { class: "fx-mod-top" }, h("span", { class: "badge" }, mod.code), h("span", { class: "badge" }, mod.spec), h("span", { class: "muted xs" }, `${modDone(mod)} / ${mod.lessons.length} lessons complete`)),
       h("h2", {}, mod.title), h("p", { class: "muted", html: fxText(mod, mod.summary).replace(/<a [^>]*>|<\/a>|<span [^>]*>|<\/span>/g, "") }),
-      h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * modDone(mod) / mod.lessons.length}%` })))),
-      h("div", { class: "card" }, h("h2", {}, "Later modules"), h("div", { class: "chips" }, [...new Set(mods.flatMap(m => m.upcoming || []))].map(u => h("span", { class: "fx-locked" }, u)))));
+      h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * modDone(mod) / mod.lessons.length}%` })))));
   };
   HOOKS.trackCount = trackId => (prevCount ? prevCount(trackId) : 0) + modulesOf(trackId).reduce((n, m) => n + m.lessons.length, 0);
   HOOKS.searchItems = () => {
