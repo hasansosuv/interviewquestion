@@ -31,10 +31,9 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 1. [What is FIX Protocol?](#module-1-lesson-1-what-is-fix-protocol)
 2. [FIX Message Structure](#module-1-lesson-2-fix-message-structure)
-3. [Understanding FIX Tags](#module-1-lesson-3-understanding-fix-tags)
-4. [Required and Optional Fields](#module-1-lesson-4-required-and-optional-fields)
-5. [Introduction to Message Types](#module-1-lesson-5-introduction-to-message-types)
-6. [Administrative Messages](#module-1-lesson-6-administrative-messages)
+3. [Required and Optional Fields](#module-1-lesson-3-required-and-optional-fields)
+4. [Introduction to Message Types](#module-1-lesson-4-introduction-to-message-types)
+5. [Administrative Messages](#module-1-lesson-5-administrative-messages)
 
 ### Module 1 lesson 1: What is FIX Protocol?
 
@@ -89,7 +88,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 *Carries the business content (e.g. order, execution).*
 
-<p>The Body contains the actual information being communicated. Its fields depend on the message type identified by Tag 35. For example:</p><p><b>New Order Single</b> (<code>35=D</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span> unless CashOrderQty is used</td></tr><tr><td>40</td><td>OrdType</td><td><code>2</code> (Limit)</td><td><span>Required</span></td></tr><tr><td>44</td><td>Price</td><td><code>200.00</code></td><td><span>Conditional</span> for limit orders</td></tr></table><p><b>Execution Report</b> (<code>35=8</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>37</td><td>OrderID</td><td><code>BRK-9001</code></td><td><span>Required</span></td></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Conditional</span> when the order had one</td></tr><tr><td>17</td><td>ExecID</td><td><code>EXEC-9001</code></td><td><span>Required</span></td></tr><tr><td>150</td><td>ExecType</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>39</td><td>OrdStatus</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span></td></tr></table><p>The Body is not fixed. Different message types have different field definitions and requirements: <i>Required</i> above means required in that message type (<a href="#module-1-lesson-4-required-and-optional-fields">Lesson 4: Required and Optional Fields</a>).</p>
+<p>The Body contains the actual information being communicated. Its fields depend on the message type identified by Tag 35. For example:</p><p><b>New Order Single</b> (<code>35=D</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span> unless CashOrderQty is used</td></tr><tr><td>40</td><td>OrdType</td><td><code>2</code> (Limit)</td><td><span>Required</span></td></tr><tr><td>44</td><td>Price</td><td><code>200.00</code></td><td><span>Conditional</span> for limit orders</td></tr></table><p><b>Execution Report</b> (<code>35=8</code>)</p><table><tr><th>Tag</th><th>Field</th><th>Example value</th><th>Required</th></tr><tr><td>37</td><td>OrderID</td><td><code>BRK-9001</code></td><td><span>Required</span></td></tr><tr><td>11</td><td>ClOrdID</td><td><code>ORD-1001</code></td><td><span>Conditional</span> when the order had one</td></tr><tr><td>17</td><td>ExecID</td><td><code>EXEC-9001</code></td><td><span>Required</span></td></tr><tr><td>150</td><td>ExecType</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>39</td><td>OrdStatus</td><td><code>0</code> (New)</td><td><span>Required</span></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td><td><span>Required</span></td></tr><tr><td>54</td><td>Side</td><td><code>1</code> (Buy)</td><td><span>Required</span></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td><td><span>Conditional</span></td></tr></table><p>The Body is not fixed. Different message types have different field definitions and requirements: <i>Required</i> above means required in that message type (<a href="#module-1-lesson-3-required-and-optional-fields">Lesson 3: Required and Optional Fields</a>).</p>
 
 #### Trailer
 
@@ -133,36 +132,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 </details>
 
-### Module 1 lesson 3: Understanding FIX Tags
-
-*How a field is written (tag=value), how fields are separated (SOH), and why every field needs a value.*
-
-<p>A field is written <code>TAG=VALUE</code>.</p>
-
-`35=D^A`: tag number, `=`, value, SOH. The field name (MsgType) comes from the dictionary and is not sent.
-
-<table><tr><th>Tag</th><th>Field name</th><th>Example value</th></tr><tr><td>35</td><td>MsgType</td><td><code>D</code></td></tr><tr><td>49</td><td>SenderCompID</td><td><code>CLIENT1</code></td></tr><tr><td>56</td><td>TargetCompID</td><td><code>BROKER1</code></td></tr><tr><td>55</td><td>Symbol</td><td><code>AAPL</code></td></tr><tr><td>54</td><td>Side</td><td><code>1</code></td></tr><tr><td>38</td><td>OrderQty</td><td><code>100</code></td></tr></table>
-
-*Exercise in the academy: Take this field apart.*
-
-#### Every field must have a value
-
-<p>Every field included in a FIX message must have a value. An optional field you have nothing to send for is <b>left out</b>, not sent empty.</p>
-
-> **FIX 4.2 specification:** A tag received without a value is answered with a <code>35=3</code> Reject (<a href="#module-1-lesson-6-administrative-messages">Lesson 6: Administrative Messages</a>).
-
-#### Key takeaways
-
-<ul><li>A field is <code>TAG=VALUE</code>, ended by SOH (<code>0x01</code>).</li><li><code>|</code> and <code>^A</code> are only how logs display SOH.</li><li>A field with no value is left out, never sent empty.</li></ul>
-
-<details><summary>Knowledge check (2)</summary>
-
-- An optional field has no value to send. What should the sender do?<br>**Answer:** Leave the field out of the message. Every field must have a value; an empty field is invalid, so optional fields without a value are omitted.
-- Match each tag number with its field name.<br>**Answer:** `35` → MsgType, `49` → SenderCompID, `56` → TargetCompID, `55` → Symbol, `54` → Side, `38` → OrderQty.
-
-</details>
-
-### Module 1 lesson 4: Required and Optional Fields
+### Module 1 lesson 3: Required and Optional Fields
 
 *How message definitions mark each field: required, optional or conditionally required, and what happens when a required field is missing.*
 
@@ -190,7 +160,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 </details>
 
-### Module 1 lesson 5: Introduction to Message Types
+### Module 1 lesson 4: Introduction to Message Types
 
 *What MsgType (35) tells the receiver, and the difference between administrative and application messages.*
 
@@ -198,7 +168,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 #### Two broad categories
 
-<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-6-administrative-messages">Lesson 6: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
+<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-5-administrative-messages">Lesson 5: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
 
 #### Same header, different body
 
@@ -229,7 +199,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 </details>
 
-### Module 1 lesson 6: Administrative Messages
+### Module 1 lesson 5: Administrative Messages
 
 *The seven FIX 4.2 messages that run a session: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset and Logout.*
 
@@ -481,7 +451,7 @@ The business messages for trading interest, prices and market data.
 
 *FIX has a session layer and an application layer. Application messages carry business information: requests, announcements, quotes, market data, orders.*
 
-<p>Session-level messages keep the connection running (<a href="#module-1-lesson-6-administrative-messages">Module 1</a>). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>
+<p>Session-level messages keep the connection running (<a href="#module-1-lesson-5-administrative-messages">Module 1</a>). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>
 
 #### The messages in this module
 
@@ -1031,13 +1001,13 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 4 | AdvSide | Body | Required (in an Advertisement) | The side of the advertised transaction. Values: `B` Buy, `S` Sell, `X` Cross, `T` Trade | Module 2, lesson 2 |
 | 5 | AdvTransType | Body | Required (in an Advertisement) | New, Cancel or Replace for an advertisement. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 2 |
 | 6 | AvgPx | Body | Required (in an Execution Report) | Average price of the fills so far. | Module 1, lesson 1 |
-| 7 | BeginSeqNo | Body | Required (in a Resend Request) | First sequence number requested in a Resend Request. | Module 1, lesson 6 |
+| 7 | BeginSeqNo | Body | Required (in a Resend Request) | First sequence number requested in a Resend Request. | Module 1, lesson 5 |
 | 8 | BeginString | Header | Required (always the 1st field) | Identifies the FIX protocol version of the message. Values: `FIX.4.2` FIX version 4.2 | Module 1, lesson 2 |
 | 9 | BodyLength | Header | Required (always the 2nd field) | Specifies the length of the message body. | Module 1, lesson 2 |
 | 10 | CheckSum | Trailer | Required (always the last field) | A three-digit checksum; always the last field of the message. | Module 1, lesson 2 |
 | 11 | ClOrdID | Body | Required (in a New Order Single) | The client's own ID for the order. | Module 1, lesson 1 |
 | 14 | CumQty | Body | Required (in an Execution Report) | Total quantity filled so far. | Module 1, lesson 1 |
-| 16 | EndSeqNo | Body | Required (in a Resend Request) | Last sequence number requested; 0 means infinity. Values: `0` Infinity: all messages from BeginSeqNo onward | Module 1, lesson 6 |
+| 16 | EndSeqNo | Body | Required (in a Resend Request) | Last sequence number requested; 0 means infinity. Values: `0` Infinity: all messages from BeginSeqNo onward | Module 1, lesson 5 |
 | 17 | ExecID | Body | Required (in an Execution Report) | Unique ID of this execution report. | Module 1, lesson 1 |
 | 20 | ExecTransType | Body | Required (in a FIX 4.2 Execution Report) | New report, or a cancel/correction of an earlier one. Values: `0` New, `1` Cancel, `2` Correct, `3` Status | Module 1, lesson 1 |
 | 21 | HandlInst | Body | Required (in a FIX 4.2 New Order Single) | How the broker may handle the order. Values: `1` Automated execution, no broker intervention, `2` Automated execution, broker intervention OK, `3` Manual order | Module 1, lesson 1 |
@@ -1047,33 +1017,33 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 28 | IOITransType | Body | Required (in an IOI) | New, Cancel or Replace for an IOI. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 3 |
 | 33 | LinesOfText | Body | Required (in a News message) | The number of Text (58) lines that follow. | Module 2, lesson 4 |
 | 34 | MsgSeqNum | Header | Required | The message's sequence number in the session. | Module 1, lesson 2 |
-| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 5 |
-| 36 | NewSeqNo | Body | Required (in a Sequence Reset) | The sequence number the receiver should expect next. | Module 1, lesson 6 |
+| 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 4 |
+| 36 | NewSeqNo | Body | Required (in a Sequence Reset) | The sequence number the receiver should expect next. | Module 1, lesson 5 |
 | 37 | OrderID | Body | Required (in an Execution Report) | The broker's ID for the order. | Module 1, lesson 1 |
-| 38 | OrderQty | Body | Conditionally required (in a New Order Single, either OrderQty or CashOrderQty (152) must be present) | The quantity ordered. | Module 1, lesson 3 |
+| 38 | OrderQty | Body | Conditionally required (in a New Order Single, either OrderQty or CashOrderQty (152) must be present) | The quantity ordered. | Module 1, lesson 2 |
 | 39 | OrdStatus | Body | Required (in an Execution Report) | The order's current status. Values: `0` New, `1` Partially filled, `2` Filled, `4` Canceled, `5` Replaced, `8` Rejected | Module 1, lesson 1 |
 | 40 | OrdType | Body | Required (in a New Order Single) | The order type: market, limit, stop… Values: `1` Market, `2` Limit, `3` Stop, `4` Stop limit | Module 1, lesson 1 |
 | 42 | OrigTime | Body | Optional (in a News message) | When the news item was originally created (UTC). | Module 2, lesson 4 |
-| 43 | PossDupFlag | Header | Conditionally required (when a message is retransmitted) | Y = this message may be a duplicate (it is being resent). Values: `Y` Possible duplicate, `N` Original transmission | Module 1, lesson 6 |
-| 44 | Price | Body | Conditionally required (in a New Order Single, required for limit orders (OrdType 40=2)) | The price per unit (for a limit order). | Module 1, lesson 4 |
-| 45 | RefSeqNum | Body | Required (in a Reject) | MsgSeqNum of the message being rejected. | Module 1, lesson 6 |
+| 43 | PossDupFlag | Header | Conditionally required (when a message is retransmitted) | Y = this message may be a duplicate (it is being resent). Values: `Y` Possible duplicate, `N` Original transmission | Module 1, lesson 5 |
+| 44 | Price | Body | Conditionally required (in a New Order Single, required for limit orders (OrdType 40=2)) | The price per unit (for a limit order). | Module 1, lesson 3 |
+| 45 | RefSeqNum | Body | Required (in a Reject) | MsgSeqNum of the message being rejected. | Module 1, lesson 5 |
 | 49 | SenderCompID | Header | Required | Identifies the firm sending the message. | Module 1, lesson 2 |
 | 52 | SendingTime | Header | Required | When the message was sent (UTC). | Module 1, lesson 2 |
 | 53 | Shares | Body | Required (in an Advertisement) | The number of shares advertised. | Module 2, lesson 2 |
-| 54 | Side | Body | Required (in a New Order Single) | The side of the order: buy or sell. Values: `1` Buy, `2` Sell, `7` Undisclosed (valid for IOIs) | Module 1, lesson 3 |
-| 55 | Symbol | Body | Required (in a New Order Single) | The ticker symbol of the instrument. | Module 1, lesson 3 |
+| 54 | Side | Body | Required (in a New Order Single) | The side of the order: buy or sell. Values: `1` Buy, `2` Sell, `7` Undisclosed (valid for IOIs) | Module 1, lesson 2 |
+| 55 | Symbol | Body | Required (in a New Order Single) | The ticker symbol of the instrument. | Module 1, lesson 2 |
 | 56 | TargetCompID | Header | Required | Identifies the firm the message is intended for. | Module 1, lesson 2 |
-| 58 | Text | Body | Optional | Free-format text. | Module 1, lesson 4 |
+| 58 | Text | Body | Optional | Free-format text. | Module 1, lesson 3 |
 | 60 | TransactTime | Body | Required (in a New Order Single) | When the order was created (UTC). | Module 1, lesson 1 |
 | 61 | Urgency | Body | Optional (in a News message) | The urgency of a News message. Values: `0` Normal, `1` Flash, `2` Background | Module 2, lesson 4 |
 | 89 | Signature | Trailer | Optional | An electronic signature of the message. | Module 1, lesson 2 |
 | 93 | SignatureLength | Trailer | Optional (required when a Signature (89) is included) | The length of the signature, when one is included. | Module 1, lesson 2 |
-| 98 | EncryptMethod | Body | Required (in a Logon) | Logon body field: the encryption method (0 = none). Values: `0` None | Module 1, lesson 6 |
-| 108 | HeartBtInt | Body | Required (in a Logon) | Logon body field: the heartbeat interval in seconds. | Module 1, lesson 6 |
-| 112 | TestReqID | Body | Required (in a Test Request; in a Heartbeat only when it answers a Test Request) | Matches a Heartbeat to the Test Request that triggered it. | Module 1, lesson 6 |
+| 98 | EncryptMethod | Body | Required (in a Logon) | Logon body field: the encryption method (0 = none). Values: `0` None | Module 1, lesson 5 |
+| 108 | HeartBtInt | Body | Required (in a Logon) | Logon body field: the heartbeat interval in seconds. | Module 1, lesson 5 |
+| 112 | TestReqID | Body | Required (in a Test Request; in a Heartbeat only when it answers a Test Request) | Matches a Heartbeat to the Test Request that triggered it. | Module 1, lesson 5 |
 | 117 | QuoteID | Body | Required (in a Quote) | Unique identifier of a quote. | Module 2, lesson 6 |
-| 122 | OrigSendingTime | Header | Conditionally required (when PossDupFlag (43) = Y) | When a retransmitted message was originally sent (UTC). | Module 1, lesson 6 |
-| 123 | GapFillFlag | Body | Optional (in a Sequence Reset) | Y = Gap Fill mode; N or absent = Reset mode. Values: `Y` Gap Fill: skip messages that will not be resent, `N` Sequence Reset: exceptional recovery | Module 1, lesson 6 |
+| 122 | OrigSendingTime | Header | Conditionally required (when PossDupFlag (43) = Y) | When a retransmitted message was originally sent (UTC). | Module 1, lesson 5 |
+| 123 | GapFillFlag | Body | Optional (in a Sequence Reset) | Y = Gap Fill mode; N or absent = Reset mode. Values: `Y` Gap Fill: skip messages that will not be resent, `N` Sequence Reset: exceptional recovery | Module 1, lesson 5 |
 | 131 | QuoteReqID | Body | Required (in a Quote Request; in a Quote only when it answers a request) | Identifier of a Quote Request. | Module 2, lesson 5 |
 | 132 | BidPx | Body | Optional (in a Quote) | Bid price: what the quoting party will pay. | Module 2, lesson 6 |
 | 133 | OfferPx | Body | Optional (in a Quote) | Offer price: what the quoting party will sell at. | Module 2, lesson 6 |
@@ -1096,6 +1066,6 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 279 | MDUpdateAction | Body | Required (first field of each entry in an Incremental Refresh) | New, Change or Delete for an incremental update. Values: `0` New, `1` Change, `2` Delete | Module 2, lesson 10 |
 | 280 | MDEntryRefID | Body | Optional (in an Incremental Refresh) | Refers to a previous MDEntryID. | Module 2, lesson 10 |
 | 281 | MDReqRejReason | Body | Optional (in a Market Data Request Reject) | Why a market data request was rejected. Values: `0` Unknown symbol, `1` Duplicate MDReqID, `2` Insufficient bandwidth, `3` Insufficient permissions, `4` Unsupported SubscriptionRequestType, `5` Unsupported MarketDepth, `6` Unsupported MDUpdateType, `7` Unsupported AggregatedBook, `8` Unsupported MDEntryType | Module 2, lesson 12 |
-| 371 | RefTagID | Body | Optional (in a Reject, when a particular field is at fault) | Tag number of the field that caused the Reject. | Module 1, lesson 6 |
-| 372 | RefMsgType | Body | Optional (in a Reject) | MsgType of the rejected message. | Module 1, lesson 6 |
-| 373 | SessionRejectReason | Body | Optional (in a Reject) | Code for why a message was rejected at session level. Values: `0` Invalid tag number, `1` Required tag missing, `2` Tag not defined for this message type, `3` Undefined tag, `4` Tag specified without a value, `5` Value is incorrect (out of range) for this tag, `6` Incorrect data format for value, `7` Decryption problem, `8` Signature problem, `9` CompID problem, `10` SendingTime accuracy problem, `11` Invalid MsgType | Module 1, lesson 6 |
+| 371 | RefTagID | Body | Optional (in a Reject, when a particular field is at fault) | Tag number of the field that caused the Reject. | Module 1, lesson 5 |
+| 372 | RefMsgType | Body | Optional (in a Reject) | MsgType of the rejected message. | Module 1, lesson 5 |
+| 373 | SessionRejectReason | Body | Optional (in a Reject) | Code for why a message was rejected at session level. Values: `0` Invalid tag number, `1` Required tag missing, `2` Tag not defined for this message type, `3` Undefined tag, `4` Tag specified without a value, `5` Value is incorrect (out of range) for this tag, `6` Incorrect data format for value, `7` Decryption problem, `8` Signature problem, `9` CompID problem, `10` SendingTime accuracy problem, `11` Invalid MsgType | Module 1, lesson 5 |
