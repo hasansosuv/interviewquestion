@@ -7,6 +7,7 @@ In messages, `^A` marks the SOH delimiter (ASCII `0x01`). BodyLength (9) and Che
 - [Module 1: FIX Message Structure and Tags](#module-1-fix-message-structure-and-tags)
 - [Module 2: Additional Message Types](#module-2-additional-message-types)
 - [Module 1: The Order State Machine](#module-1-the-order-state-machine)
+- [Module 1: Versions and Session Profiles](#module-1-versions-and-session-profiles)
 - [Tag reference](#tag-reference)
 
 ---
@@ -2196,6 +2197,181 @@ Order X shows separate messages; order Y shows the bundled form.
 - An order is Partially Filled and its cancel request has been acknowledged. Another 1000 executes. What does the Execution Report say?<br>**Answer:** ExecType Trade, OrdStatus Pending Cancel. ExecType reports the event (a trade). OrdStatus reports Pending Cancel because it has higher precedence than Partially Filled (B.1.b, time 6).
 - A cell in the transition matrix is empty. What does that tell you?<br>**Answer:** No scenario illustrates it; it is not necessarily forbidden. The source: absence of a scenario should not necessarily be interpreted as meaning that the state transition is not allowed.
 - An exchange order executes in full the moment it hits the book. What can the first Execution Report be?<br>**Answer:** ExecType Trade, OrdStatus Filled. Exchange scenario A.1.c: the first report is ExecType Trade with OrdStatus Filled, without a separate New.
+
+</details>
+
+---
+
+## Module 1: Versions and Session Profiles
+
+What FIX versions are, which are supported, what FIX Latest is, and how to read the version of a FIX connection.
+
+**Lessons:**
+
+1. [Why FIX Has Versions](#module-1-lesson-1-why-fix-has-versions)
+2. [Common FIX Versions](#module-1-lesson-2-common-fix-versions)
+3. [Understanding FIX Latest](#module-1-lesson-3-understanding-fix-latest)
+4. [Session Version vs Application Version](#module-1-lesson-4-session-version-vs-application-version)
+5. [Identifying the FIX Version](#module-1-lesson-5-identifying-the-fix-version)
+
+### Module 1 lesson 1: Why FIX Has Versions
+
+*Why the FIX standard evolves and why counterparties must agree on what they support.*
+
+<p>FIX is an industry standard used by financial systems to exchange trading information. As financial markets evolve, new requirements emerge:</p><ul><li>New order types and trading workflows.</li><li>Additional market data.</li><li>New message fields and values.</li><li>New business processes.</li></ul><p>FIX specifications evolve to support these requirements.</p><p>Different firms may use different FIX versions. Before connecting two systems, they must agree on which messages, fields and values they support.</p>
+
+#### Key takeaways
+
+<ol><li>FIX is an evolving industry standard.</li><li>Different versions provide different functionality.</li><li>Both counterparties must agree on supported functionality.</li><li>The FIX version alone does not guarantee that every feature in that specification is implemented.</li></ol>
+
+<details><summary>Knowledge check (2)</summary>
+
+- Why are new FIX specifications introduced?<br>**Answer:** To support evolving financial-market requirements.. The standard evolves as markets need new order types, data, fields and processes.
+- Does using the same FIX version guarantee that two firms support exactly the same functionality?<br>**Answer:** No, their supported functionality must also be agreed.. A firm may implement only part of a specification, so the messages, fields and values are agreed per connection.
+
+</details>
+
+### Module 1 lesson 2: Common FIX Versions
+
+*FIX 4.2, 4.4, 5.0, SP1 and SP2, Service Packs, and which versions are supported.*
+
+<p>FIX has evolved through several major releases.</p><table><tr><th>Version</th><th>What to know</th></tr><tr><td>FIX 4.2</td><td>Widely encountered legacy version</td></tr><tr><td>FIX 4.4</td><td>Later legacy version, still supported</td></tr><tr><td>FIX 5.0</td><td>Introduced separation of session and application layers</td></tr><tr><td>FIX 5.0 SP1</td><td>First Service Pack</td></tr><tr><td>FIX 5.0 SP2</td><td>Second Service Pack; last traditional numbered release</td></tr></table>
+
+FIX 4.2 → FIX 4.4 → [FIX 5.0 → SP1 → SP2 (last numbered release)] → FIX Latest (Extension Packs)
+
+#### What does Service Pack mean?
+
+<p>A Service Pack is an updated specification release within an existing FIX version family: FIX 5.0 → FIX 5.0 SP1 (Service Pack 1) → FIX 5.0 SP2 (Service Pack 2).</p>
+
+#### Supported versus unsupported
+
+| Supported | Unsupported legacy |
+|---|---|
+| FIX 4.2, FIX 4.4, FIX Latest | FIX 5.0 SP2, other archived versions |
+
+Support status according to the FIX Trading Community update of 18 March 2026. Unsupported does not mean that existing implementations cannot continue to use the specification. It means the FIX Trading Community no longer maintains or corrects it.
+
+#### Key takeaways
+
+<ol><li>FIX 4.2 and FIX 4.4 are important legacy specifications.</li><li>FIX 5.0 has SP1 and SP2.</li><li>FIX 5.0 SP2 was the last traditional numbered release.</li><li>A version can remain in use even after official support ends.</li></ol>
+
+<details><summary>Knowledge check (2)</summary>
+
+- What does SP2 mean?<br>**Answer:** Service Pack 2. SP stands for Service Pack: FIX 5.0 SP2 is the second Service Pack of FIX 5.0.
+- Which versions are currently supported by the FIX Trading Community?<br>**Answer:** FIX 4.2, FIX 4.4 and FIX Latest.. According to the update of 18 March 2026, FIX 4.2, FIX 4.4 and FIX Latest are supported; FIX 5.0 SP2 is unsupported legacy.
+
+</details>
+
+### Module 1 lesson 3: Understanding FIX Latest
+
+*FIX Latest as the cumulative application specification, updated through Extension Packs.*
+
+<p>FIX Latest is the current cumulative FIX application specification.</p><p>Previously, new functionality was generally bundled into numbered releases and Service Packs. The standard later adopted Extension Packs (EPs), which introduce approved changes incrementally. Each new FIX Latest release includes the functionality of previous approved Extension Packs.</p><p>For example, EP260 introduced the <code>FIXLatest</code> application version identifier, value <code>10</code>, in ApplVerID (1128).</p>
+
+FIX 5.0 SP2 (last traditional numbered release) → FIX Latest (introduced through EP260) → EP261 → EP262 → EP263 → … (incremental approved changes)
+
+Each published FIX Latest repository incorporates previous approved Extension Packs.
+
+#### Key takeaways
+
+<ol><li>FIX Latest is the successor to FIX 5.0 SP2.</li><li>Extension Packs introduce incremental changes.</li><li>FIX Latest is cumulative.</li><li>You do not manually combine previous Extension Packs to use the latest published specification.</li></ol>
+
+<details><summary>Knowledge check (2)</summary>
+
+- What updates FIX Latest?<br>**Answer:** Extension Packs.. Approved changes are added to FIX Latest through Extension Packs.
+- What does cumulative mean here?<br>**Answer:** The published specification includes previous approved Extension Packs.. Each published FIX Latest incorporates all previous approved Extension Packs.
+
+</details>
+
+### Module 1 lesson 4: Session Version vs Application Version
+
+*The session layer and the application layer, and the FIX 4.2, FIX4 and FIXT session profiles.*
+
+<p>A FIX connection involves two related but different concepts.</p>
+
+| Session Layer (How?) | Application Layer (What?) |
+|---|---|
+| How messages are exchanged and the FIX session operates. | Which business messages, fields and values are used. |
+| Logon and Logout<br>Message sequence numbers<br>Heartbeats<br>Resending messages | New Order Single<br>Execution Report<br>Order Cancel Request<br>Market Data messages |
+
+#### Why was this separation introduced?
+
+<p>Before FIX 5.0, the session and application versions were closely tied together. FIX 5.0 introduced a separate session protocol called FIXT 1.1, allowing the session protocol to remain stable while application specifications evolve independently.</p>
+
+#### Session profiles: FIX 4.2, FIX4 and FIXT
+
+<p>The FIX Trading Community defines these session profiles:</p><table><tr><th>Session profile</th><th>BeginString (8)</th><th>Application usage</th></tr><tr><td>FIX 4.2</td><td><code>FIX.4.2</code></td><td>FIX 4.2 application</td></tr><tr><td>FIX4</td><td><code>FIX.4.4</code></td><td>FIX Latest application</td></tr><tr><td>FIXT</td><td><code>FIXT.1.1</code></td><td>Supports separate application version identification</td></tr></table>
+
+> **Careful:** <p>FIX4 is a session profile compatible with the FIX 4.4 session layer. <code>8=FIX.4.4</code> can identify the FIX4 session profile; it does not necessarily mean the application messages use the FIX 4.4 specification. The default application version for FIX4 is FIX Latest.</p>
+
+#### Key takeaways
+
+<ol><li>Session Layer and Application Layer have different responsibilities.</li><li>FIXT 1.1 separates session and application version identification.</li><li>BeginString (8) identifies the session profile.</li><li>Application version information is identified separately when using FIXT.</li></ol>
+
+<details><summary>Knowledge check (2)</summary>
+
+- What does the Session Layer control?<br>**Answer:** Session communication and recovery.. Logon, sequence numbers, heartbeats and resends are session-layer functions; prices and quantities are application data.
+- What does FIXT 1.1 allow?<br>**Answer:** Session and application versions to be identified separately.. FIXT 1.1 keeps the session protocol separate, so the application version is identified on its own.
+
+</details>
+
+### Module 1 lesson 5: Identifying the FIX Version
+
+*Reading tags 8, 35, 1137 and 1128 to identify the session profile and the application version.*
+
+<p>The first thing to inspect in a FIX message is BeginString (8). It identifies the session profile. For FIXT sessions, inspect the application-version information as well.</p>
+
+**Example 1 · FIX 4.2 session** (message fragment, not a complete wire-format message)
+
+```text
+8=FIX.4.2
+35=A
+```
+
+- `8=FIX.4.2`: FIX 4.2 session profile.
+- `35=A`: Logon message.
+
+**Example 2 · FIXT 1.1 with FIX Latest** (message fragment, not a complete wire-format message)
+
+```text
+8=FIXT.1.1
+35=A
+1137=10
+```
+
+- `8=FIXT.1.1`: FIXT session profile.
+- `35=A`: Logon.
+- `1137=10`: FIX Latest is the default application version.
+
+**Example 3 · FIXT with an explicit message application version** (message fragment, not a complete wire-format message)
+
+```text
+8=FIXT.1.1
+35=D
+1128=4
+```
+
+- `8=FIXT.1.1`: FIXT session profile.
+- `35=D`: New Order Single.
+- `1128=4`: This particular message uses the FIX 4.2 application version.
+
+This is important because FIXT can carry multiple application versions over the same session, when agreed by counterparties.
+
+#### Important tags
+
+<table><tr><th>Tag</th><th>Field</th><th>Meaning</th></tr><tr><td>8</td><td>BeginString</td><td>Session profile</td></tr><tr><td>35</td><td>MsgType</td><td>Message type</td></tr><tr><td>1137</td><td>DefaultApplVerID</td><td>Default application version for the session</td></tr><tr><td>1128</td><td>ApplVerID</td><td>Application version for an individual message</td></tr></table>
+
+> **Tip:** <p><b>One important rule:</b> <code>1128</code> overrides the session's default application version for that message only. It does not change the session default.</p>
+
+#### Key takeaways
+
+<ol><li>Start with tag 8 to identify the session profile.</li><li>For FIXT, check tag 1137 for the default application version.</li><li>Check tag 1128 when an individual message specifies its application version.</li><li>Session version and application version are not always the same.</li></ol>
+
+<details><summary>Knowledge check (3)</summary>
+
+- What does <code>8=FIXT.1.1</code> identify?<br>**Answer:** FIXT session profile.. BeginString identifies the session profile; with FIXT the application version is identified separately.
+- What does <code>1137=10</code> identify?<br>**Answer:** FIX Latest as the default application version.. DefaultApplVerID (1137) value 10 is FIX Latest.
+- What does <code>1128=4</code> identify?<br>**Answer:** FIX 4.2 application version.. ApplVerID (1128) value 4 is FIX 4.2, for that one message.
 
 </details>
 

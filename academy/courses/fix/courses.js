@@ -7,6 +7,9 @@ courseGroup({ id: "fix-fundamentals", track: "fix", title: "FIX Fundamentals", s
 courseGroup({ id: "fix-lifecycle", track: "fix", title: "Order Lifecycle Management", spec: "FIX 4.2",
   summary: "The order state machine: how orders move between states and how each change is reported in Execution Reports.",
   modules: ["fix-m3"] });
+courseGroup({ id: "fix-versions", track: "fix", title: "FIX Versions: The Basics", spec: "Beginner",
+  summary: "What FIX versions are, which are supported, what FIX Latest is, and how to read the version of a FIX connection.",
+  modules: ["fix-m4"] });
 courseGroup({ id: "fix-sessions", track: "fix", title: "Session Management", soon: true,
   summary: "Logon, sequence numbers, message recovery and gap fills in depth." });
 courseGroup({ id: "fix-engines", track: "fix", title: "FIX Engines and Routing", soon: true,

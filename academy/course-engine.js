@@ -446,6 +446,7 @@ function crumbs(mod, last) {
 }
 /* A lesson has three tabs: Theory (the blocks), Key takeaways (L.takeaway) and Knowledge check (L.check). #/m/<mod>/<n>[/takeaways|/check] */
 const LESSON_TABS = [["", "Theory", "learn"], ["takeaways", "Key takeaways", "bolt"], ["check", "Knowledge check", "target"]];
+let retry = false;   // set by a check's Retry button: re-render the check with the first question open
 function renderLesson(mod, n, tab = "") {
   const L = mod.lessons[n - 1];
   if (!L) { location.hash = `#/m/${mod.id}`; return; }
@@ -472,9 +473,11 @@ function renderLesson(mod, n, tab = "") {
       fill.style.width = `${100 * answered / N}%`;
       const score = now.size === N ? ` · Score: ${N - missed.size} / ${N} correct on the first try` : "";
       status.className = "lesson-status" + (answered === N ? " ok" : "");
-      status.replaceChildren(h("span", {}, answered === N ? `✓ Lesson complete${score}` : `${answered} / ${N} answered. Answer all ${N} correctly to complete this lesson.`), h("div", { class: "bar" }, fill));
+      status.replaceChildren(...[h("span", {}, answered === N ? `✓ Lesson complete${score}` : `${answered} / ${N} answered. Answer all ${N} correctly to complete this lesson.`),
+        now.size === N ? h("button", { type: "button", class: "btn fx-retry", onclick: () => { retry = true; route(); } }, "Retry") : null, h("div", { class: "bar" }, fill)].filter(Boolean));
     };
-    const firstOpen = L.check.findIndex((_, i) => !doneMap()[`${L.id}:${i}`]);
+    const firstOpen = retry ? 0 : L.check.findIndex((_, i) => !doneMap()[`${L.id}:${i}`]);
+    retry = false;
     const items = L.check.map((c, i) => {
       const key = `${L.id}:${i}`;
       const was = h("span", { class: "fx-qd-st" }, doneMap()[key] ? "✓" : "");
