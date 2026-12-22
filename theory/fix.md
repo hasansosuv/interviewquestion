@@ -29,7 +29,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 **Lessons:**
 
-1. [Understanding FIX Messages](#module-1-lesson-1-understanding-fix-messages)
+1. [What is FIX Protocol?](#module-1-lesson-1-what-is-fix-protocol)
 2. [Anatomy of a FIX Message](#module-1-lesson-2-anatomy-of-a-fix-message)
 3. [Understanding FIX Tags](#module-1-lesson-3-understanding-fix-tags)
 4. [Standard Message Header](#module-1-lesson-4-standard-message-header)
@@ -38,37 +38,40 @@ How a FIX message is built and read, and the administrative messages that run a 
 7. [Introduction to Message Types](#module-1-lesson-7-introduction-to-message-types)
 8. [Administrative Messages](#module-1-lesson-8-administrative-messages)
 
-### Module 1 lesson 1: Understanding FIX Messages
+### Module 1 lesson 1: What is FIX Protocol?
 
-*What a FIX message is, why it exists, and the two levels of FIX communication.*
+*FIX is the messaging protocol trading firms use to exchange orders, executions and market data electronically.*
 
-<p><b>FIX</b> (Financial Information Exchange) is a messaging protocol that trading participants use to exchange information electronically.</p><p>A <b>FIX message</b> is one structured unit of information sent from one party to the other. Each message communicates one specific thing:</p>
+<p><b>FIX</b> (Financial Information eXchange) is a messaging protocol used by financial institutions (Investment banks, Brokers and dealers, Asset managers, Hedge funds, Stock exchanges, Electronic trading platforms) to exchange trading information (Orders, Order acknowledgements, Executions, Market data, Quotes, Trade confirmations) electronically.</p>
+
+#### Example: Placing an Order
+
+<p>A client wants to buy 100 shares of Apple (AAPL) through a broker.</p>
+
+**1. Client sends a New Order Single (CLIENT1 → BROKER1)**
 
 ```text
-CLIENT1 (your firm)  ⇄  BROKER1 (counterparty)
-  ──▶ 35=A         Logon: open the session
-  ──▶ 35=D         New Order Single: buy 100 AAPL
-  ◀── 35=8         Execution Report: the order's status
+8=FIX.4.2^A9=124^A35=D^A49=CLIENT1^A56=BROKER1^A34=2^A52=20261222-10:00:00.000^A11=ORD-1001^A21=1^A55=AAPL^A54=1^A60=20261222-10:00:00.000^A38=100^A40=1^A10=132^A
 ```
 
-<p>Both systems follow the same <b>standardised structure</b>, so each can interpret the other's messages consistently, even though they were built by different firms.</p>
+**2. Broker responds with an Execution Report (BROKER1 → CLIENT1)**
 
-#### Two levels of FIX communication
+```text
+8=FIX.4.2^A9=147^A35=8^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-10:00:01.000^A37=BRK-9001^A17=EXEC-9001^A20=0^A150=0^A39=0^A11=ORD-1001^A55=AAPL^A54=1^A38=100^A151=100^A14=0^A6=0^A10=239^A
+```
 
-<div><div><b>Session level</b><p>Delivery of messages between the two parties: establishing the session, sequencing messages, ending the session.</p></div><div><b>Application level</b><p>The business information exchanged between trading participants: orders, execution reports.</p></div></div>
+#### What happened?
 
-> **Simplified:** Both levels travel in the same kind of message; the <a href="#module-1-lesson-7-introduction-to-message-types">message type</a> tells you which level a message belongs to. Each level gets its own module later.
+<p>The broker acknowledged the order. The order is accepted and currently open; it has not been executed yet.</p><table><tr><th>Message</th><th>Tag 35</th><th>Meaning</th></tr><tr><td>New Order Single</td><td><code>35=D</code></td><td>Client submits an order</td></tr><tr><td>Execution Report</td><td><code>35=8</code></td><td>Broker reports order status</td></tr></table><p>Complete illustrative FIX 4.2 messages with calculated BodyLength (9) and CheckSum (10).</p>
 
-<details><summary>Technical note: Where you will meet FIX messages on a server</summary>
+#### Key takeaway
 
-<p>A FIX engine such as RA Hub writes every message it sends and receives to a log. Finding a message is usually a `grep` for one of its fields, for example every order: <code>grep "35=D" fix.log</code>.</p>
-
-</details>
+<p>FIX provides a standard way for different trading systems to exchange messages, even when those systems are built by different companies.</p>
 
 <details><summary>Knowledge check (2)</summary>
 
-- What is the primary purpose of a FIX message?<br>**Answer:** Exchange structured trading information between parties. A FIX message carries one structured piece of information from one trading party to another.
-- Which FIX level handles business content such as orders and execution reports?<br>**Answer:** Application level. The application level carries business information; the session level handles delivery.
+- What is FIX?<br>**Answer:** A messaging protocol for exchanging trading information electronically. FIX defines the messages trading systems exchange.
+- In the example, what does the broker's Execution Report tell the client?<br>**Answer:** The order is accepted and open; nothing has executed yet. <code>39=0</code> (New), <code>14=0</code> filled and <code>151=100</code> still open.
 
 </details>
 
@@ -84,7 +87,7 @@ CLIENT1 (your firm)  ⇄  BROKER1 (counterparty)
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
 Header → Body → Trailer.
 
@@ -98,7 +101,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
 <details><summary>More detail: Why the header and trailer are "standard"</summary>
 
@@ -136,7 +139,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
 <details><summary>Technical note: Seeing SOH on a Linux server</summary>
 
@@ -180,7 +183,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
 > **Careful:** In your outgoing messages <code>49</code> is you; in incoming messages <code>56</code> is you.
 
@@ -214,7 +217,7 @@ Header → Body → Trailer.
 8=FIX.4.2^A9=73^A35=D^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-08:00:00^A55=AAPL^A54=1^A38=100^A10=209^A
 ```
 
-<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified: a complete FIX 4.2 New Order Single needs more body fields (ClOrdID 11, HandlInst 21, OrdType 40, TransactTime 60), covered in Order lifecycle (later module).</sub>
+<sub>All examples in this module are complete messages: 9 (BodyLength) and 10 (CheckSum) are their real values. This body is simplified; <a href="#module-1-lesson-1-what-is-fix-protocol">Lesson 1: What is FIX Protocol?</a> shows a complete New Order Single.</sub>
 
 <details><summary>Knowledge check (2)</summary>
 
@@ -255,7 +258,7 @@ Header → Body → Trailer.
 
 #### Two broad categories
 
-<div><div><b>Administrative messages</b><p>Support the operation and management of the FIX session: the <a href="#module-1-lesson-1-understanding-fix-messages">session level</a>.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information: the <a href="#module-1-lesson-1-understanding-fix-messages">application level</a>.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
+<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-8-administrative-messages">Lesson 8: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
 
 #### Same header, different body
 
@@ -1027,11 +1030,17 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 3 | AdvRefID | Body | Conditionally required (for Cancel and Replace advertisements) | The AdvId of the advertisement being cancelled or replaced. | Module 2, lesson 2 |
 | 4 | AdvSide | Body | Required (in an Advertisement) | The side of the advertised transaction. Values: `B` Buy, `S` Sell, `X` Cross, `T` Trade | Module 2, lesson 2 |
 | 5 | AdvTransType | Body | Required (in an Advertisement) | New, Cancel or Replace for an advertisement. Values: `N` New, `C` Cancel, `R` Replace | Module 2, lesson 2 |
+| 6 | AvgPx | Body | Required (in an Execution Report) | Average price of the fills so far. | Module 1, lesson 1 |
 | 7 | BeginSeqNo | Body | Required (in a Resend Request) | First sequence number requested in a Resend Request. | Module 1, lesson 8 |
 | 8 | BeginString | Header | Required (always the 1st field) | Identifies the FIX protocol version of the message. Values: `FIX.4.2` FIX version 4.2 | Module 1, lesson 4 |
 | 9 | BodyLength | Header | Required (always the 2nd field) | Specifies the length of the message body. | Module 1, lesson 4 |
 | 10 | CheckSum | Trailer | Required (always the last field) | A three-digit checksum; always the last field of the message. | Module 1, lesson 5 |
+| 11 | ClOrdID | Body | Required (in a New Order Single) | The client's own ID for the order. | Module 1, lesson 1 |
+| 14 | CumQty | Body | Required (in an Execution Report) | Total quantity filled so far. | Module 1, lesson 1 |
 | 16 | EndSeqNo | Body | Required (in a Resend Request) | Last sequence number requested; 0 means infinity. Values: `0` Infinity: all messages from BeginSeqNo onward | Module 1, lesson 8 |
+| 17 | ExecID | Body | Required (in an Execution Report) | Unique ID of this execution report. | Module 1, lesson 1 |
+| 20 | ExecTransType | Body | Required (in a FIX 4.2 Execution Report) | New report, or a cancel/correction of an earlier one. Values: `0` New, `1` Cancel, `2` Correct, `3` Status | Module 1, lesson 1 |
+| 21 | HandlInst | Body | Required (in a FIX 4.2 New Order Single) | How the broker may handle the order. Values: `1` Automated execution, no broker intervention, `2` Automated execution, broker intervention OK, `3` Manual order | Module 1, lesson 1 |
 | 23 | IOIid | Body | Required (in an IOI) | Unique identifier of an Indication of Interest. | Module 2, lesson 3 |
 | 26 | IOIRefID | Body | Conditionally required (for Cancel and Replace IOIs) | The IOIid of the IOI being cancelled or replaced. | Module 2, lesson 3 |
 | 27 | IOIShares | Body | Required (in an IOI) | The quantity of the indicated interest. Values: `S` Small, `M` Medium, `L` Large | Module 2, lesson 3 |
@@ -1040,7 +1049,10 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 34 | MsgSeqNum | Header | Required | The message's sequence number in the session. | Module 1, lesson 4 |
 | 35 | MsgType | Header | Required (always the 3rd field) | Identifies the message type, so the receiver knows how to interpret it. Values: `0` Heartbeat, `1` Test Request, `2` Resend Request, `3` Reject, `4` Sequence Reset, `5` Logout, `6` Indication of Interest, `7` Advertisement, `8` Execution Report, `A` Logon, `D` New Order Single, `B` News, `R` Quote Request, `S` Quote, `V` Market Data Request, `W` Market Data Snapshot / Full Refresh, `X` Market Data Incremental Refresh, `Y` Market Data Request Reject | Module 1, lesson 7 |
 | 36 | NewSeqNo | Body | Required (in a Sequence Reset) | The sequence number the receiver should expect next. | Module 1, lesson 8 |
+| 37 | OrderID | Body | Required (in an Execution Report) | The broker's ID for the order. | Module 1, lesson 1 |
 | 38 | OrderQty | Body | Conditionally required (in a New Order Single, either OrderQty or CashOrderQty (152) must be present) | The quantity ordered. | Module 1, lesson 3 |
+| 39 | OrdStatus | Body | Required (in an Execution Report) | The order's current status. Values: `0` New, `1` Partially filled, `2` Filled, `4` Canceled, `5` Replaced, `8` Rejected | Module 1, lesson 1 |
+| 40 | OrdType | Body | Required (in a New Order Single) | The order type: market, limit, stop… Values: `1` Market, `2` Limit, `3` Stop, `4` Stop limit | Module 1, lesson 1 |
 | 42 | OrigTime | Body | Optional (in a News message) | When the news item was originally created (UTC). | Module 2, lesson 4 |
 | 43 | PossDupFlag | Header | Conditionally required (when a message is retransmitted) | Y = this message may be a duplicate (it is being resent). Values: `Y` Possible duplicate, `N` Original transmission | Module 1, lesson 8 |
 | 44 | Price | Body | Conditionally required (in a New Order Single, required for limit orders (OrdType 40=2)) | The price per unit (for a limit order). | Module 1, lesson 6 |
@@ -1052,6 +1064,7 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 55 | Symbol | Body | Required (in a New Order Single) | The ticker symbol of the instrument. | Module 1, lesson 3 |
 | 56 | TargetCompID | Header | Required | Identifies the firm the message is intended for. | Module 1, lesson 4 |
 | 58 | Text | Body | Optional | Free-format text. | Module 1, lesson 6 |
+| 60 | TransactTime | Body | Required (in a New Order Single) | When the order was created (UTC). | Module 1, lesson 1 |
 | 61 | Urgency | Body | Optional (in a News message) | The urgency of a News message. Values: `0` Normal, `1` Flash, `2` Background | Module 2, lesson 4 |
 | 89 | Signature | Trailer | Optional | An electronic signature of the message. | Module 1, lesson 5 |
 | 93 | SignatureLength | Trailer | Optional (required when a Signature (89) is included) | The length of the signature, when one is included. | Module 1, lesson 5 |
@@ -1068,6 +1081,8 @@ A quote arrives from your broker. Click each field and say what it tells you. He
 | 135 | OfferSize | Body | Optional (in a Quote) | Quantity available at the offer. | Module 2, lesson 6 |
 | 146 | NoRelatedSym | Body | Required (in a Quote Request and a Market Data Request (optional in News)) | The number of instruments (symbols) that follow. | Module 2, lesson 5 |
 | 148 | Headline | Body | Required (in a News message) | The headline of a News message. | Module 2, lesson 4 |
+| 150 | ExecType | Body | Required (in an Execution Report) | What event this report describes. Values: `0` New, `1` Partial fill, `2` Fill, `4` Canceled, `5` Replaced, `8` Rejected | Module 1, lesson 1 |
+| 151 | LeavesQty | Body | Required (in an Execution Report) | Quantity still open for execution. | Module 1, lesson 1 |
 | 262 | MDReqID | Body | Required (in V and Y; conditionally in W and X (when answering a request)) | Identifier of a Market Data Request. | Module 2, lesson 8 |
 | 263 | SubscriptionRequestType | Body | Required (in a Market Data Request) | Snapshot, snapshot + updates, or unsubscribe. Values: `0` Snapshot, `1` Snapshot + Updates (subscribe), `2` Disable previous Snapshot + Updates (unsubscribe) | Module 2, lesson 8 |
 | 264 | MarketDepth | Body | Required (in a Market Data Request) | How many price levels to send (0 = full book, 1 = top of book). Values: `0` Full book, `1` Top of book | Module 2, lesson 8 |

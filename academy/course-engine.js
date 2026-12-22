@@ -21,9 +21,17 @@ const dictOf = mod => TAG_DICTS[mod.dict] || {};
 const lessonHref = (mod, n) => `#/m/${mod.id}/${n}`;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const modulesOf = trackId => Object.values(COURSE_MODULES).filter(m => m.track === trackId);
+/* Courses group modules: courseGroup({ id, track, title, spec, summary, modules: [module ids] }) or { ..., soon: true } for a planned course. */
+const COURSE_GROUPS = {};
+function courseGroup(def) { COURSE_GROUPS[def.id] = def; }
+const groupsOf = trackId => Object.values(COURSE_GROUPS).filter(c => c.track === trackId);
+const groupMods = c => (c.modules || []).map(id => COURSE_MODULES[id]).filter(Boolean);
+const groupOfMod = mod => Object.values(COURSE_GROUPS).find(c => (c.modules || []).includes(mod.id));
+const courseHref = c => `#/course/${c.id}`;
 
 function courseModule(def) {
   COURSE_MODULES[def.id] = def;
+  Object.entries(def.terms || {}).forEach(([k, v]) => { TERMS[`fxterm:${k}`] = v; });   // [[term:k|text]]: hover-only popups
   def.lessons.forEach((L, i) => {
     L.n = i + 1;
     TERMS[`les:${def.id}:${L.n}`] = { title: `Lesson ${L.n}: ${L.title}`, body: `<p>${L.summary}</p>`, href: lessonHref(def, L.n) };
@@ -44,6 +52,7 @@ const mtRef = (mod, v, inner) => `<span class="kw fx-mtref" tabindex="0" data-kw
 function fxText(mod, html, base = mod) {   // base: the module relative [[lesson:N]] links belong to (a tag's home module in tag cards)
   const dict = dictOf(mod);
   html = String(html == null ? "" : html)
+    .replace(/\[\[term:([a-z0-9-]+)\|([^\]]+)\]\]/g, (m, k, t) => TERMS[`fxterm:${k}`] ? `<span class="kw fx-term" tabindex="0" data-kw="fxterm:${k}">${t}</span>` : t)
     .replace(/\[\[mt:([0-9A-Za-z]{1,2})(?:\|([^\]]+))?\]\]/g, (m, v, label) => mtName(mod, v) ? mtRef(mod, v, `<code class="mt">35=${v}</code>${label ? " " + label : ""}`) : (label || v))
     .replace(/<code>35=([0-9A-Za-z]{1,2})<\/code>/g, (m, v) => mtName(mod, v) ? mtRef(mod, v, m) : m)
     .replace(/\[\[tag:(\d+)(?:\|([^\]]+))?\]\]/g, (m, n, label) => dict[n]
@@ -126,14 +135,16 @@ function msgView(mod, msgId, opts = {}) {
   const m = mod.messages[msgId];
   const v35 = (m.fields.find(([t]) => t === 35) || [])[1];
   const bare = opts.bare || (v35 && fxLessonTitle.includes(`(35=${v35})`));
-  const label = opts.noLabel ? "" : !bare ? m.label : m.label.includes(" · ") ? m.label.split(" · ").slice(1).join(" · ") : "";
-  const el = h("div", { class: "fx-msg" + (opts.focus ? " focus-" + opts.focus.toLowerCase() : "") });
+  const label = opts.label || (opts.noLabel ? "" : !bare ? m.label : m.label.includes(" · ") ? m.label.split(" · ").slice(1).join(" · ") : "");
+  const el = h("div", { class: "fx-msg" + (opts.focus ? " focus-" + opts.focus.toLowerCase() : "") + (opts.side ? " side-" + opts.side : "") });
+  const fv = t => (m.fields.find(([n]) => n === t) || [])[1];
+  const dir = opts.side ? h("span", { class: "fx-dir", title: "Sender (49) → target (56)" }, fv(49), " → ", fv(56)) : null;
   const groups = ["Header", "Body", "Trailer"].map(S => {
       const fs = m.fields.filter(([t]) => sectionOf(mod, t) === S);
       return h("div", { class: "fx-group " + S.toLowerCase() }, h("div", { class: "fx-group-lbl" }, S),
         h("div", { class: "fx-stream" }, fs.map(([t, v]) => [fieldBtn(mod, t, v), delimEl()])));
     });
-  el.replaceChildren(...[label ? h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, label)) : null,
+  el.replaceChildren(...[label || dir ? h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, label), dir ? h("span", { class: "spacer" }) : null, dir) : null,
       h("div", { class: "fx-groups" }, groups),
       m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null].filter(Boolean));
   return el;
@@ -328,8 +339,9 @@ function renderCheck(mod, c, done) { return (CHECKS[c.type] || (() => h("p", {},
 
 /* ---------- pages ---------- */
 function crumbs(mod, last) {
-  const trk = trackById(mod.track);
-  return h("div", { class: "crumbs" }, h("a", { href: `#/@${trk.id}` }, trk.label), " › ", h("a", { href: `#/m/${mod.id}` }, `${mod.code}: ${mod.title}`), last ? ` › ${last}` : "");
+  const trk = trackById(mod.track), c = groupOfMod(mod);
+  return h("div", { class: "crumbs" }, h("a", { href: `#/@${trk.id}` }, trk.label), c ? [" › ", h("a", { href: courseHref(c) }, c.title)] : null,
+    " › ", h("a", { href: `#/m/${mod.id}` }, `${mod.code}: ${mod.title}`), last ? ` › ${last}` : "");
 }
 function renderLesson(mod, n) {
   const L = mod.lessons[n - 1];
@@ -340,7 +352,7 @@ function renderLesson(mod, n) {
   let lastH = "";
   L.blocks.forEach(b => {
     if (b.t === "h") lastH = b.text;
-    main.append(b.t === "message" && /^Example\b/.test(lastH) ? msgView(mod, b.msg, { ...b, noLabel: true }) : (BLOCKS[b.t] || BLOCKS.p)(mod, b));
+    main.append(b.t === "message" && !b.label && /^Example\b/.test(lastH) ? msgView(mod, b.msg, { ...b, noLabel: true }) : (BLOCKS[b.t] || BLOCKS.p)(mod, b));
     if (b.t === "message") lastH = "";
   });
   fxLessonTitle = "";
@@ -360,9 +372,9 @@ function renderLesson(mod, n) {
   }
   const prev = mod.lessons[n - 2], next = mod.lessons[n];
   main.append(h("div", { class: "lesson-nav" },
-    prev ? h("a", { class: "btn", href: lessonHref(mod, n - 1) }, `← ${prev.title}`) : h("a", { class: "btn", href: `#/m/${mod.id}` }, "← Module overview"),
+    prev ? h("a", { class: "btn", href: lessonHref(mod, n - 1) }, `← ${prev.title}`) : h("a", { class: "btn", href: `#/m/${mod.id}` }, `← ${(groupOfMod(mod) || mod).title}`),
     next ? h("a", { class: "btn primary", href: lessonHref(mod, n + 1) }, `${next.title} →`) : h("a", { class: "btn primary", href: `#/m/${mod.id}/practice` }, "Practice: read a FIX message →")));
-  document.getElementById("main").append(h("div", { class: "page" },
+  document.getElementById("main").append(h("div", { class: "page fx-page" },
     h("div", { class: "cmd-header" }, crumbs(mod, `Lesson ${n}`),
       h("h1", {}, h("code", {}, `L${n}`), L.title, lessonDone(mod, L) ? h("span", { class: "badge lvl-b" }, "Complete") : null),
       main.querySelector(".fx-delim") ? delimBar() : null),
@@ -397,25 +409,38 @@ function renderPractice(mod) {
     h("div", { class: "card" }, h("h2", {}, "The message"), h("div", { class: "fx-msg-bar" }, h("span", { class: "fx-msg-label" }, m.label)), stream,
       m.note ? fxHtml(mod, "div", "fx-msg-note", m.note) : null, prog, h("div", { class: "bar" }, bar)),
     h("div", { class: "card" }, h("h2", {}, "Interpret the selected field"), ask));
-  document.getElementById("main").append(h("div", { class: "page" },
+  document.getElementById("main").append(h("div", { class: "page fx-page" },
     h("div", { class: "cmd-header" }, crumbs(mod, "Practice"), h("h1", {}, "Practice: read a FIX message"), h("p", { class: "lead", html: fxText(mod, P.intro) }), delimBar()),
     main));
   upd();
 }
-function renderModuleHome(mod) {
-  const done = modDone(mod), total = mod.lessons.length, nextL = mod.lessons.find(L => !lessonDone(mod, L)) || mod.lessons[0];
-  const lessonCard = L => h("a", { class: "fx-lesson-card" + (lessonDone(mod, L) ? " done" : ""), href: lessonHref(mod, L.n) },
-    h("span", { class: "fx-lc-n" }, lessonDone(mod, L) ? "✓" : L.n), h("div", {}, h("b", {}, L.title), h("div", { class: "xs muted", html: fxText(mod, L.summary).replace(/<a [^>]*>|<\/a>|<span [^>]*>|<\/span>/g, "") })));
-  document.getElementById("main").append(h("div", { class: "page" },
-    h("div", { class: "cmd-header" }, crumbs(mod),
-      h("h1", {}, h("code", {}, mod.code.replace("Module ", "M")), mod.title, h("span", { class: "badge" }, mod.spec)),
-      h("p", { class: "lead", html: fxText(mod, mod.summary) }),
-      h("div", { class: "concept-bar" }, h("a", { class: "btn primary", href: lessonHref(mod, nextL.n) }, done ? (done === total ? "Revisit Lesson 1" : `Continue: Lesson ${nextL.n}`) : "Start Lesson 1"),
-        h("span", { class: "muted xs" }, `${done} / ${total} lessons complete`),
-        h("a", { class: "btn", href: `#/m/${mod.id}/practice` }, "Practice"))),
-    h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * done / total}%` })),
-    h("div", { class: "card" }, h("h2", {}, "Lessons"), h("div", { class: "fx-lessons" }, mod.lessons.map(lessonCard)))));
+/* A course page: its modules, each with its lessons and practice. The modules have no separate overview page. */
+function renderCourse(c, focusModId) {
+  const mods = groupMods(c), all = mods.flatMap(m => m.lessons.map(L => [m, L]));
+  const doneN = all.filter(([m, L]) => lessonDone(m, L)).length, next = all.find(([m, L]) => !lessonDone(m, L)) || all[0];
+  const row = (href, n, title, done, pill) => h("a", { class: "fx-crow" + (done ? " done" : ""), href },
+    h("span", { class: "fx-crow-n" }, done ? "✓" : n), h("span", { class: "fx-crow-t" }, title), pill ? h("span", { class: "pill" }, pill) : null);
+  document.getElementById("main").append(h("div", { class: "page fx-page" },
+    h("div", { class: "cmd-header" }, h("div", { class: "crumbs" }, h("a", { href: `#/@${c.track}` }, trackById(c.track).label), " › ", c.title),
+      h("h1", {}, c.title, c.spec ? h("span", { class: "badge" }, c.spec) : null),
+      h("p", { class: "lead", html: c.summary || "" }),
+      next ? h("div", { class: "fx-course-go" }, h("a", { class: "btn primary", href: lessonHref(next[0], next[1].n) },
+        doneN === 0 ? "Start" : doneN === all.length ? "Revisit" : `Continue: ${next[0].code}, Lesson ${next[1].n}`),
+        h("span", { class: "muted xs" }, `${doneN} / ${all.length} lessons`), h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${all.length ? 100 * doneN / all.length : 0}%` }))) : null),
+    mods.map(m => h("section", { class: "fx-cmod", id: `mod-${m.id}` },
+      h("div", { class: "fx-cmod-head" }, h("span", { class: "fx-cmod-code" }, m.code), h("h2", {}, m.title), h("span", { class: "muted xs" }, `${modDone(m)} / ${m.lessons.length}`)),
+      h("div", { class: "fx-clist" }, m.lessons.map(L => row(lessonHref(m, L.n), L.n, L.title, lessonDone(m, L), L.check ? `${L.check.length}Q` : null)),
+        m.practice ? row(`#/m/${m.id}/practice`, "★", "Practice: read a message", Object.keys(Progress.get(m.id, "practice")).length, null) : null)))));
+  const f = focusModId && document.getElementById(`mod-${focusModId}`);
+  if (f) f.scrollIntoView({ block: "start" });
 }
+PAGES.course = parts => {
+  const c = COURSE_GROUPS[parts[1]];
+  if (!c || c.soon) { location.hash = "#/@" + (c ? c.track : currentTrack); return; }
+  currentTrack = c.track;
+  renderSidebar(`course:${c.id}`);
+  renderCourse(c);
+};
 PAGES.m = parts => {
   let mod = COURSE_MODULES[parts[1]];
   if (!mod) { location.hash = "#/@" + currentTrack; return; }
@@ -430,7 +455,11 @@ PAGES.m = parts => {
   renderSidebar(`m:${mod.id}/${sub}`);
   if (/^\d+$/.test(sub)) renderLesson(mod, +sub);
   else if (sub === "practice") renderPractice(mod);
-  else renderModuleHome(mod);
+  else {
+    const c = groupOfMod(mod);
+    if (c) { history.replaceState(null, "", courseHref(c)); renderSidebar(`course:${c.id}`); renderCourse(c, mod.id); }
+    else { location.hash = lessonHref(mod, 1); }
+  }
   if (lookupTag !== null) openLookup(mod.track, lookupTag ? { tag: lookupTag } : {});
 };
 
@@ -544,31 +573,41 @@ document.addEventListener("keydown", e => {
   const prevSB = HOOKS.sidebarBefore, prevHome = HOOKS.trackHome, prevCount = HOOKS.trackCount, prevSearch = HOOKS.searchItems;
   HOOKS.sidebarBefore = (list, track, q, activeId) => {
     if (prevSB) prevSB(list, track, q, activeId);
-    modulesOf(track.id).forEach(mod => {
+    const modGroup = mod => {
       const a = id => activeId === `m:${mod.id}/${id}`;
       const items = [
-        sbItem({ href: `#/m/${mod.id}`, name: "Overview", mono: false, desc: mod.spec, status: modDone(mod) === mod.lessons.length ? "done" : modDone(mod) ? "part" : "none", active: a("") }),
         ...mod.lessons.map(L => ({ L, el: sbItem({ href: lessonHref(mod, L.n), name: `${L.n}. ${L.title}`, mono: false, desc: "", status: lessonStatus(mod, L), active: a(L.n), pill: L.check ? `${L.check.length}Q` : null }) }))
           .filter(x => !q || `${x.L.title} ${x.L.summary}`.toLowerCase().includes(q)).map(x => x.el),
         sbItem({ href: `#/m/${mod.id}/practice`, name: "Practice: read a message", mono: false, desc: "", status: Object.keys(Progress.get(mod.id, "practice")).length ? "done" : "none", active: a("practice") }),
       ];
-      list.append(sbGroup(`${track.id}:mod:${mod.id}`, mod.title, `${modDone(mod)}/${mod.lessons.length}`, items,
-        { badge: mod.code.replace("Module ", "M"), active: (activeId || "").startsWith(`m:${mod.id}/`), force: !!q }));
+      return sbGroup(`${track.id}:mod:${mod.id}`, mod.title, `${modDone(mod)}/${mod.lessons.length}`, items,
+        { badge: mod.code.replace("Module ", "M"), active: (activeId || "").startsWith(`m:${mod.id}/`), force: !!q });
+    };
+    const courses = groupsOf(track.id), grouped = new Set(courses.flatMap(c => c.modules || []));
+    courses.filter(c => !c.soon).forEach(c => {
+      list.append(h("a", { class: "sb-course" + (activeId === `course:${c.id}` ? " active" : ""), href: courseHref(c) }, c.title));
+      groupMods(c).forEach(m => list.append(modGroup(m)));
     });
-    const up = [...new Set(modulesOf(track.id).flatMap(m => m.upcoming || []))];
-    if (up.length && !q) list.append(sbGroup(`${track.id}:upcoming`, "Upcoming modules", "soon", up.map(u => sbItem({ name: u, mono: false, desc: "", status: "soon", tip: `<b>${esc(u)}</b>: a later module.` })), {}));
+    modulesOf(track.id).filter(m => !grouped.has(m.id)).forEach(m => list.append(modGroup(m)));
+    const soon = courses.filter(c => c.soon);
+    if (soon.length && !q) list.append(sbGroup(`${track.id}:soon`, "More courses", "soon", soon.map(c => sbItem({ name: c.title, mono: false, desc: "", status: "soon", tip: `<b>${esc(c.title)}</b>: ${esc(c.summary || "coming soon")}` })), {}));
   };
   HOOKS.topbarTools = track => modulesOf(track.id).length
     ? h("button", { class: "tb-search tb-fix", onclick: () => openLookup(track.id), title: "Search FIX tags by number or name, and message types (35=…)" },
         icon("search"), h("span", {}, "FIX lookup: tags, MsgTypes"), h("kbd", {}, "/")) : null;
   HOOKS.trackHome = track => {
-    const mods = modulesOf(track.id);
-    const theory = prevHome && (!mods.length || (typeof conceptsOf === "function" && conceptsOf(track.id).length)) ? prevHome(track) : null;
-    if (!mods.length) return theory;
-    return h("div", {}, theory, mods.map(mod => h("a", { class: "card fx-mod-card", href: `#/m/${mod.id}` },
-      h("div", { class: "fx-mod-top" }, h("span", { class: "badge" }, mod.code), h("span", { class: "badge" }, mod.spec), h("span", { class: "muted xs" }, `${modDone(mod)} / ${mod.lessons.length} lessons complete`)),
-      h("h2", {}, mod.title), h("p", { class: "muted", html: fxText(mod, mod.summary).replace(/<a [^>]*>|<\/a>|<span [^>]*>|<\/span>/g, "") }),
-      h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${100 * modDone(mod) / mod.lessons.length}%` })))));
+    const courses = groupsOf(track.id);
+    const theory = prevHome && (!courses.length || (typeof conceptsOf === "function" && conceptsOf(track.id).length)) ? prevHome(track) : null;
+    if (!courses.length) return theory;
+    const card = c => {
+      if (c.soon) return h("div", { class: "fx-course-card soon" }, h("div", { class: "fx-cc-top" }, h("span", { class: "badge" }, "Coming soon")), h("h2", {}, c.title), h("p", { class: "muted" }, c.summary));
+      const mods = groupMods(c), total = mods.reduce((n, m) => n + m.lessons.length, 0), done = mods.reduce((n, m) => n + modDone(m), 0);
+      return h("a", { class: "fx-course-card", href: courseHref(c) },
+        h("div", { class: "fx-cc-top" }, c.spec ? h("span", { class: "badge" }, c.spec) : null, h("span", { class: "muted xs" }, `${mods.length} modules · ${total} lessons`)),
+        h("h2", {}, c.title), h("p", { class: "muted" }, c.summary),
+        h("div", { class: "bar" }, h("div", { class: "bar-fill", style: `width:${total ? 100 * done / total : 0}%` })));
+    };
+    return h("div", {}, theory, h("div", { class: "fx-courses" }, courses.map(card)));
   };
   HOOKS.trackCount = trackId => (prevCount ? prevCount(trackId) : 0) + modulesOf(trackId).reduce((n, m) => n + m.lessons.length, 0);
   HOOKS.searchItems = () => {

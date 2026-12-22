@@ -106,5 +106,5 @@ const TRACKS = [
   { id: "kubernetes", label: "Kubernetes", sub: "kubectl for FIX engineers", catalog: KUBERNETES_CATALOG,
     intro: "Find and troubleshoot FIX workloads on a cluster with kubectl: pods, deployments, services, configuration and events. These modules are coming soon. The plan is below." },
   { id: "fix", label: "FIX Protocol", short: "FIX", sub: "FIX 4.2 for connectivity engineers", catalog: FIX_CATALOG,
-    intro: "Interactive FIX modules: explore real messages field by field, click any tag for its definition, and check yourself after every lesson. Module 1 covers message structure and tags; later modules build on it." },
+    intro: "Interactive courses: explore real messages field by field and check yourself after every lesson." },
 ];
