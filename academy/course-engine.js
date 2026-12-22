@@ -36,7 +36,7 @@ function courseModule(def) {
     L.n = i + 1;
     TERMS[`les:${def.id}:${L.n}`] = { title: `Lesson ${L.n}: ${L.title}`, body: `<p>${L.summary}</p>`, href: lessonHref(def, L.n) };
   });
-  def.lessons.forEach(L => L.blocks.forEach(b => { if (b.t === "msgtypes") b.items.forEach(item => { MT_INFO[`${def.dict}:${item.v}`] = { item, mod: def, L }; }); }));
+  def.lessons.forEach(L => L.blocks.forEach(b => { if (b.t === "msgtypes" || b.t === "mtaccordion") b.items.forEach(item => { MT_INFO[`${def.dict}:${item.v}`] = { item, mod: def, L }; }); }));
   Object.entries((dictOf(def)[35] || {}).values || {}).forEach(([v, name]) => {
     const info = MT_INFO[`${def.dict}:${v}`];
     TERMS[`mt:${def.dict}:${v}`] = { title: `35=${v} · ${name}`, body: `<p>${info ? info.item.purpose + "." : "Message type."}</p><p class="xs">Click for details and an example.</p>` };
@@ -146,7 +146,69 @@ function fieldStream(mod, fields, onField) {
 }
 
 /* ---------- MsgType explorer: a table of message types with a selected row and its details ---------- */
+/* A small popover for one field: tag, name, value meaning, short definition. Closes on outside click or Escape. */
+function fieldPop(anchor, mod, tag, value) {
+  document.querySelectorAll(".fx-pop").forEach(x => x.remove());
+  const t = dictOf(mod)[tag] || {}, meaning = t.values && t.values[value];
+  const pop = h("div", { class: "fx-pop", role: "dialog" },
+    h("div", { class: "fx-pop-top" }, h("code", {}, `${tag}=${value}`), h("b", {}, t.name || `Tag ${tag}`)),
+    meaning ? h("div", { class: "fx-pop-val" }, "Value ", h("code", {}, value), ` = ${meaning}`) : null,
+    t.short ? h("div", { class: "fx-pop-def", html: fxText(mod, t.def || t.short) }) : null,
+    h("div", { class: "fx-pop-meta" }, `${t.section || "Body"} · ${t.req || ""}${t.reqNote ? " " + t.reqNote : ""}`),
+    h("button", { type: "button", class: "fx-pop-more", onclick: () => { pop.remove(); openTag(mod.id, tag, value); } }, "Full definition →"));
+  document.body.append(pop);
+  const r = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.left = `${Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - w - 8))}px`;
+  pop.style.top = `${window.scrollY + r.bottom + 6}px`;
+  const close = e => { if (e.type === "keydown" ? e.key === "Escape" : !pop.contains(e.target) && e.target !== anchor) { pop.remove(); off(); } };
+  const off = () => { document.removeEventListener("mousedown", close, true); document.removeEventListener("keydown", close, true); window.removeEventListener("hashchange", off); pop.remove(); };
+  setTimeout(() => { document.addEventListener("mousedown", close, true); document.addEventListener("keydown", close, true); window.addEventListener("hashchange", off); });
+}
+/* A message fragment: only the message-specific fields, between placeholders for the standard header and trailer the engine adds. */
+function fragView(mod, fields) {
+  const parts = [];
+  fields.forEach(([t, v], i) => { if (i) parts.push(h("span", { class: "fx-frag-d", title: "SOH (0x01), written as | in documentation" }, "|")); parts.push(fieldBtn(mod, t, v, b => fieldPop(b, mod, t, v))); });
+  return h("div", { class: "fx-frag" }, h("span", { class: "fx-frag-env", title: "Standard header added by the FIX engine (8, 9, 49, 56, 34, 52…)" }, "header …"), parts,
+    h("span", { class: "fx-frag-env", title: "Standard trailer added by the FIX engine (10)" }, "… trailer"));
+}
+/* Full detail of an administrative message (accordion row and FIX lookup card). */
+function adminDetail(mod, it) {
+  const dict = dictOf(mod), sec = (label, ...kids) => h("div", { class: "fx-ad-sec" }, h("h4", {}, label), ...kids);
+  return h("div", { class: "fx-ad" },
+    h("div", { class: "fx-ad-col" },
+      sec("Definition", fxHtml(mod, "div", "lesson-text", it.def + (it.more ? " " + it.more : ""))),
+      sec(it.tags.length > 1 ? "Important tags" : "Important tag", h("table", { class: "fx-ad-tags" }, h("tr", {}, ["Tag", "Field", "Purpose"].map(x => h("th", {}, x))),
+        it.tags.map(([n, purpose]) => h("tr", {}, h("td", { html: fxText(mod, `[[tag:${n}|${n}]]`) }), h("td", {}, (dict[n] || {}).name || ""), h("td", {}, purpose)))))),
+    h("div", { class: "fx-ad-col" },
+      sec(it.examples.length > 1 ? "Examples" : "Example", ...it.examples.map(x => h("div", { class: "fx-ad-ex" },
+        x.label ? h("div", { class: "fx-ad-exlbl" }, x.label) : null, fragView(mod, x.fields), x.text ? fxHtml(mod, "div", "fx-ad-extxt", x.text) : null))),
+      it.note ? fxHtml(mod, "div", "fx-ad-note", it.note) : null));
+}
+/* Accordion of message types: compact rows, one expanded at a time, full detail under the row. */
+function mtAccordion(mod, b) {
+  let openV = null;
+  const rows = {}, details = {};
+  const toggle = (v, scroll) => {
+    openV = openV === v && !scroll ? null : v;
+    Object.entries(rows).forEach(([k, r]) => { const on = k === openV; r.classList.toggle("on", on); r.setAttribute("aria-expanded", String(on)); details[k].hidden = !on; });
+    if (scroll && openV) rows[openV].scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const body = [];
+  b.items.forEach(it => {
+    rows[it.v] = h("tr", { class: "fx-acc-row", tabindex: "0", "aria-expanded": "false", onclick: () => toggle(it.v),
+      onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(it.v); } } },
+      h("td", {}, h("code", {}, it.v)), h("td", {}, h("b", {}, it.name)), h("td", {}, it.purpose), h("td", { class: "fx-acc-chev", "aria-hidden": "true" }, "›"));
+    details[it.v] = h("tr", { class: "fx-acc-detail", hidden: true }, h("td", { colspan: "4" }, adminDetail(mod, it)));
+    body.push(rows[it.v], details[it.v]);
+  });
+  const wrap = h("div", { class: "fx-mt fx-acc", "data-mts": b.items.map(i => i.v).join(" ") },
+    h("table", { class: "fx-acc-table" }, h("tr", {}, ["MsgType (35)", "Message", "Purpose", ""].map(x => h("th", {}, x))), body),
+    b.foot ? fxHtml(mod, "div", "fx-acc-foot", b.foot) : null);
+  wrap.fxSelect = (v, scroll) => toggle(v, true);
+  return wrap;
+}
 function mtDetail(mod, it) {
+  if (it.examples) return adminDetail(mod, it);
   const row = (label, ...kids) => h("div", { class: "fx-sec-row" }, h("h4", {}, label), ...kids);
   return h("div", { class: "fx-mt-body" },
     row("Definition", fxHtml(mod, "div", "fx-sec-txt", it.def)),
@@ -210,6 +272,7 @@ const BLOCKS = {
   flow: (mod, b) => h("div", { class: "fx-flow" }, h("div", { class: "fx-flow-ends" }, h("b", {}, b.left), h("b", {}, b.right)),
     b.rows.map(([dir, msg, txt]) => h("div", { class: "fx-flow-row " + (dir === "→" ? "out" : "in") }, h("code", {}, msg), h("span", { class: "fx-flow-arrow" }, dir === "→" ? "──────▶" : "◀──────"), h("span", { class: "xs muted" }, txt)))),
   msgtypes: (mod, b) => msgTypeExplorer(mod, b),
+  mtaccordion: (mod, b) => mtAccordion(mod, b),
   exercise: (mod, b) => h("div", { class: "fx-exercise" }, h("div", { class: "fx-ex-lbl" }, "Try it"), renderCheck(mod, b.ex, () => {})),
 };
 /* Tag number / = / value, with the field name that comes from the dictionary (it is not sent). */
@@ -288,7 +351,7 @@ function anatomyView(mod, msgId) {
 function feedback() { return h("div", { class: "task-fb" }); }
 const say = (fb, cls, html) => { fb.className = "task-fb " + cls; fb.innerHTML = html; };
 const CHECKS = {
-  mcq: (mod, c, done) => mcqBox({ q: fxText(mod, c.q), options: c.options, answer: c.answer, why: fxText(mod, c.why || "") }, done),
+  mcq: (mod, c, done, wrong) => mcqBox({ q: fxText(mod, c.q), options: c.options, answer: c.answer, why: fxText(mod, c.why || "") }, done, wrong),
   match: (mod, c, done) => {
     const names = shuffle(c.pairs.map(p => p[1])), fb = feedback();
     const rows = c.pairs.map(([k, v]) => {
@@ -371,7 +434,7 @@ const CHECKS = {
       h("button", { class: "btn primary", onclick: check }, "Check"), fb);
   },
 };
-function renderCheck(mod, c, done) { return (CHECKS[c.type] || (() => h("p", {}, "Unknown exercise " + c.type)))(mod, c, done); }
+function renderCheck(mod, c, done, wrong) { return (CHECKS[c.type] || (() => h("p", {}, "Unknown exercise " + c.type)))(mod, c, done, wrong); }
 
 /* ---------- pages ---------- */
 function crumbs(mod, last) {
@@ -400,7 +463,15 @@ function renderLesson(mod, n, tab = "") {
   }
   if (tab === "takeaways") main.append(fxHtml(mod, "div", "lesson-text fx-p fx-takeaways", L.takeaway));
   if (tab === "check") {
-    const status = h("div", { class: "lesson-status" + (lessonDone(mod, L) ? " ok" : "") }, lessonDone(mod, L) ? "✓ Lesson complete" : `Answer all ${L.check.length} questions correctly to complete this lesson.`);
+    const N = L.check.length, missed = new Set(), now = new Set();   // this visit: questions answered, and those with a wrong first attempt
+    const status = h("div", { class: "lesson-status" }), fill = h("div", { class: "bar-fill" });
+    const paint = () => {
+      const answered = L.check.filter((_, j) => doneMap()[`${L.id}:${j}`]).length;
+      fill.style.width = `${100 * answered / N}%`;
+      const score = now.size === N ? ` · Score: ${N - missed.size} / ${N} correct on the first try` : "";
+      status.className = "lesson-status" + (answered === N ? " ok" : "");
+      status.replaceChildren(h("span", {}, answered === N ? `✓ Lesson complete${score}` : `${answered} / ${N} answered. Answer all ${N} correctly to complete this lesson.`), h("div", { class: "bar" }, fill));
+    };
     const firstOpen = L.check.findIndex((_, i) => !doneMap()[`${L.id}:${i}`]);
     const items = L.check.map((c, i) => {
       const key = `${L.id}:${i}`;
@@ -408,15 +479,17 @@ function renderLesson(mod, n, tab = "") {
       const d = h("details", { class: "fx-qd", "data-enh": "1", open: i === firstOpen || null },
         h("summary", {}, h("span", { class: "fx-qd-n" }, `Q${i + 1}`), h("span", { class: "fx-qd-q", html: fxText(mod, c.q) }), was),
         h("div", { class: "fx-qd-body" }, renderCheck(mod, c, () => {
-        Progress.mark(mod.id, "checks", key); was.textContent = "✓";
+        Progress.mark(mod.id, "checks", key); was.textContent = "✓"; now.add(i);
         const nxt = d.parentNode && [...d.parentNode.querySelectorAll(".fx-qd")].find((x, j) => j > i && !doneMap()[`${L.id}:${j}`]);
         if (nxt) nxt.open = true;
         if (L.check.every((_, j) => doneMap()[`${L.id}:${j}`]) && !lessonDone(mod, L)) {
-          Progress.mark(mod.id, "lessons", L.id); status.className = "lesson-status ok"; status.textContent = "✓ Lesson complete"; renderSidebar(`m:${mod.id}/${n}`);
+          Progress.mark(mod.id, "lessons", L.id); renderSidebar(`m:${mod.id}/${n}`);
         }
-      })));
+        paint();
+      }, () => { if (!now.has(i)) missed.add(i); })));
       return d;
     });
+    paint();
     main.append(h("div", { class: "fx-check" }, status, items));
   }
   const prev = mod.lessons[n - 2], next = mod.lessons[n];

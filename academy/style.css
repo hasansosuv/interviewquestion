@@ -849,3 +849,47 @@ a.fx-course-card:hover { border-color: var(--accent); transform: translateY(-1px
 .fx-qd-body .mcq-opt { padding: 7px 12px; margin-bottom: 5px; }
 .fx-qd-body .btn.primary { margin-top: 8px; }
 .fx-check .collapse-bar { margin-bottom: 6px; }
+/* ---------- message-type accordion (administrative messages) ---------- */
+.fx-acc-table { width: 100%; border-collapse: collapse; font-size: 13.5px; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.fx-acc-table th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 7px 12px; background: var(--soft); border-bottom: 1px solid var(--rule); }
+.fx-acc-row td { padding: 8px 12px; border-top: 1px solid var(--rule); cursor: pointer; }
+.fx-acc-row:first-of-type td { border-top: 0; }
+.fx-acc-row td:first-child { width: 96px; } .fx-acc-row td:nth-child(2) { width: 170px; }
+.fx-acc-row:hover td { background: var(--soft); }
+.fx-acc-row.on td { background: var(--accent-soft); }
+.fx-acc-row:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.fx-acc-chev { width: 28px; text-align: center; color: var(--muted); font-size: 16px; transition: transform .15s; }
+.fx-acc-row.on .fx-acc-chev { transform: rotate(90deg); color: var(--accent-ink); }
+.fx-acc-detail > td { padding: 14px 16px 16px; border-top: 1px solid var(--rule); background: var(--panel); }
+.fx-acc-foot { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.fx-ad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; }
+@media (max-width: 1100px) { .fx-ad { grid-template-columns: minmax(0, 1fr); } }
+.fx-ad-sec { margin-bottom: 12px; }
+.fx-ad-sec h4 { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.fx-ad .lesson-text { font-size: 13.5px; line-height: 1.6; }
+.fx-ad .lesson-text ul { margin: 4px 0 0; padding-left: 18px; }
+.fx-ad-tags { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fx-ad-tags th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 4px 8px; border-bottom: 1px solid var(--rule); }
+.fx-ad-tags td { padding: 5px 8px; border-bottom: 1px solid var(--soft); }
+.fx-ad-ex { margin-bottom: 10px; }
+.fx-ad-exlbl { font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.fx-ad-extxt { font-size: 13px; color: var(--ink); margin-top: 5px; line-height: 1.5; }
+.fx-ad-note { font-size: 13px; border-left: 3px solid var(--accent-strong); background: var(--accent-soft); padding: 6px 10px; border-radius: 6px; }
+.fx-frag { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; background: var(--term-bg); border-radius: 8px; padding: 8px 10px; }
+.fx-frag .fx-field { margin: 0; }
+.fx-frag-d { font: 700 13px var(--mono); color: #fbbf24; }
+.fx-frag-env { font: 11px var(--mono); color: #8a94a3; border: 1px dashed rgba(138,148,163,.5); border-radius: 5px; padding: 2px 6px; }
+.fx-pop { position: absolute; z-index: 60; width: 300px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.16); padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.fx-pop-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.fx-pop-top code { font-size: 12px; background: var(--soft); padding: 1px 6px; border-radius: 4px; }
+.fx-pop-val { margin-bottom: 4px; } .fx-pop-val code { font-weight: 700; }
+.fx-pop-def { color: var(--ink); }
+.fx-pop-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.fx-pop-more { border: 0; background: none; color: var(--accent-ink); font: 600 12px inherit; font-family: inherit; padding: 0; margin-top: 6px; cursor: pointer; }
+.fx-check .lesson-status { display: flex; flex-direction: column; gap: 6px; }
+.fx-check .lesson-status .bar { margin: 0; height: 4px; }
+.fx-frag .fx-field[data-sec="header"] { border-color: rgba(96,165,250,.7); }
+.fx-frag .fx-field[data-sec="body"] { border-color: rgba(74,222,128,.6); }
+.fxl-detail .fx-ad { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.fx-acc-table th:first-child { width: 110px; white-space: nowrap; }
+.fx-page .fx-h { margin: 28px 0 10px; }

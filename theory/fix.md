@@ -33,7 +33,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 2. [FIX Message Structure](#module-1-lesson-2-fix-message-structure)
 3. [Required and Optional Fields](#module-1-lesson-3-required-and-optional-fields)
 4. [Introduction to Message Types](#module-1-lesson-4-introduction-to-message-types)
-5. [Administrative Messages](#module-1-lesson-5-administrative-messages)
+5. [Administrative FIX Messages](#module-1-lesson-5-administrative-fix-messages)
 
 ### Module 1 lesson 1: What is FIX Protocol?
 
@@ -168,7 +168,7 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 #### Two broad categories
 
-<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-5-administrative-messages">Lesson 5: Administrative Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
+<div><div><b>Administrative messages</b><p>Run the FIX session.</p><p><code>35=A</code> Logon · <code>35=0</code> Heartbeat · <code>35=1</code> Test Request · <code>35=2</code> Resend Request · <code>35=3</code> Reject · <code>35=4</code> Sequence Reset · <code>35=5</code> Logout</p><p>All seven are explained in <a href="#module-1-lesson-5-administrative-fix-messages">Lesson 5: Administrative FIX Messages</a>.</p></div><div><b>Application messages</b><p>Carry business information.</p><p><code>35=D</code> New Order Single · <code>35=8</code> Execution Report</p><p>Many more: see <a href="#module-2-lesson-1-application-messages-the-business-layer">Module 2</a>.</p></div></div>
 
 #### Same header, different body
 
@@ -199,194 +199,156 @@ How a FIX message is built and read, and the administrative messages that run a 
 
 </details>
 
-### Module 1 lesson 5: Administrative Messages
+### Module 1 lesson 5: Administrative FIX Messages
 
 *The seven FIX 4.2 messages that run a session: Logon, Heartbeat, Test Request, Resend Request, Reject, Sequence Reset and Logout.*
 
-<p><b>Administrative messages</b> run the session; they carry no trading instructions. FIX 4.2 defines seven. Each has the standard <a href="#module-1-lesson-2-fix-message-structure">header</a> and <a href="#module-1-lesson-2-fix-message-structure">trailer</a>; the tags listed are its body fields.</p>
+<p>Administrative messages manage the FIX session between two connected systems. They establish the session, monitor communication, recover missing messages and terminate the session.</p><p>FIX 4.2 defines seven core administrative message types.</p>
 
 #### The seven administrative messages
 
-<table><tr><th>MsgType (35)</th><th>Message</th><th>Purpose</th></tr><tr><td><code>A</code></td><td>Logon</td><td>Establish a FIX session</td></tr><tr><td><code>0</code></td><td>Heartbeat</td><td>Monitor connection health</td></tr><tr><td><code>1</code></td><td>Test Request</td><td>Check whether the counterparty is responsive</td></tr><tr><td><code>2</code></td><td>Resend Request</td><td>Request missing messages</td></tr><tr><td><code>3</code></td><td>Reject</td><td>Report a session-level error</td></tr><tr><td><code>4</code></td><td>Sequence Reset</td><td>Advance or reset sequence numbering</td></tr><tr><td><code>5</code></td><td>Logout</td><td>Terminate a FIX session</td></tr></table>
+<table><tr><th>Tag 35</th><th>Message</th><th>Purpose</th></tr><tr><td><code>A</code></td><td>Logon</td><td>Establish a FIX session</td></tr><tr><td><code>0</code></td><td>Heartbeat</td><td>Monitor connection health</td></tr><tr><td><code>1</code></td><td>Test Request</td><td>Check whether the counterparty is responsive</td></tr><tr><td><code>2</code></td><td>Resend Request</td><td>Request missing messages</td></tr><tr><td><code>3</code></td><td>Reject</td><td>Report a session-level message error</td></tr><tr><td><code>4</code></td><td>Sequence Reset</td><td>Advance or reset sequence numbering</td></tr><tr><td><code>5</code></td><td>Logout</td><td>Terminate a FIX session</td></tr></table>
 
-#### 35=A · Logon
+<details><summary>1. Logon (35=A)</summary>
 
-**Definition:** First message of a session, sent by the initiator; the acceptor replies with its own Logon.
+**Definition:** Establishes a FIX session. The initiating system sends Logon to begin communication.
 
-**Typical situation:** 
-
-**Important tags:** EncryptMethod (98), HeartBtInt (108)
-
-**Logon (35=A) · from CLIENT1**
-
-```text
-8=FIX.4.2^A9=65^A35=A^A49=CLIENT1^A56=BROKER1^A34=1^A52=20261222-07:59:58^A98=0^A108=30^A10=042^A
-```
-
-**Logon (35=A) · reply from BROKER1**
+| Tag | Field | Purpose |
+|---|---|---|
+| 98 | EncryptMethod | Encryption method |
+| 108 | HeartBtInt | Heartbeat interval in seconds |
 
 ```text
-8=FIX.4.2^A9=65^A35=A^A49=BROKER1^A56=CLIENT1^A34=1^A52=20261222-07:59:59^A98=0^A108=30^A10=043^A
+35=A | 98=0 | 108=30
 ```
-
-> <code>98=0</code>: no encryption. <code>108=30</code>: heartbeat interval, 30 s.
-
-#### 35=0 · Heartbeat
-
-**Definition:** Sent when nothing else has been sent for HeartBtInt (108) seconds. A routine Heartbeat has no body fields.
-
-**Typical situation:** 
-
-**Important tags:** TestReqID (112)
-
-**Heartbeat (35=0) · routine**
-
-```text
-8=FIX.4.2^A9=53^A35=0^A49=CLIENT1^A56=BROKER1^A34=2^A52=20261222-08:00:28^A10=238^A
-```
-
-**Heartbeat (35=0) · reply from BROKER1**
-
-```text
-8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
-```
-
-> Answering a <code>35=1</code> Test Request, it must carry the same TestReqID (112).
-
-#### 35=1 · Test Request
-
-**Definition:** Sent when nothing has been received for longer than expected; the other side must answer with a Heartbeat carrying the same TestReqID (112).
-
-**Typical situation:** 
-
-**Important tags:** TestReqID (112)
-
-**Test Request (35=1) · from CLIENT1**
-
-```text
-8=FIX.4.2^A9=66^A35=1^A49=CLIENT1^A56=BROKER1^A34=3^A52=20261222-08:01:30^A112=TEST-001^A10=190^A
-```
-
-**Heartbeat (35=0) · reply from BROKER1**
-
-```text
-8=FIX.4.2^A9=66^A35=0^A49=BROKER1^A56=CLIENT1^A34=2^A52=20261222-08:01:31^A112=TEST-001^A10=189^A
-```
-
-
-#### 35=2 · Resend Request
-
-**Definition:** Sent when a sequence gap is detected, giving the first and last missing sequence numbers (<code>16=0</code> means 'to the end').
-
-**Typical situation:** CLIENT1 expects 7 from BROKER1 but receives 10, so it requests 7 to 9.
-
-**Important tags:** BeginSeqNo (7), EndSeqNo (16)
-
-**Resend Request (35=2) · messages 7 to 9**
-
-```text
-8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=9^A10=119^A
-```
-
-**Resend Request (35=2) · 7 onward**
-
-```text
-8=FIX.4.2^A9=62^A35=2^A49=CLIENT1^A56=BROKER1^A34=4^A52=20261222-08:05:00^A7=7^A16=0^A10=110^A
-```
-
-> The other side resends them, or skips any it won't resend with a <code>35=4</code> Gap Fill.
-
-#### 35=3 · Reject
-
-**Definition:** The received message breaks a session-level rule (required tag missing, invalid value, unknown MsgType…). Business refusals use an <code>35=8</code> Execution Report instead.
-
-**Typical situation:** 
-
-**Important tags:** RefSeqNum (45), RefTagID (371), RefMsgType (372), SessionRejectReason (373), Text (58)
-
-**Reject (35=3) · from BROKER1**
-
-```text
-8=FIX.4.2^A9=112^A35=3^A49=BROKER1^A56=CLIENT1^A34=11^A52=20261222-08:06:00^A45=12^A371=55^A372=D^A373=1^A58=Required Symbol field missing^A10=128^A
-```
-
-> Example: message 12, a New Order Single, was missing Symbol (55).
-
-#### 35=4 · Sequence Reset
-
-**Definition:** <b>Gap Fill</b> (<code>123=Y</code>): during resend, skips messages that won't be resent by moving the receiver's expected number to NewSeqNo (36). <b>Reset</b> mode: exceptional recovery only.
-
-**Typical situation:** 
-
-**Important tags:** GapFillFlag (123), NewSeqNo (36)
-
-**Sequence Reset (35=4) · Gap Fill from BROKER1**
-
-```text
-8=FIX.4.2^A9=92^A35=4^A49=BROKER1^A56=CLIENT1^A34=7^A43=Y^A52=20261222-08:05:01^A122=20261222-08:03:10^A123=Y^A36=10^A10=090^A
-```
-
-> In the example BROKER1 replaces 7 to 9: MsgSeqNum is 7, and like any resent message it carries PossDupFlag (43=Y) and OrigSendingTime (122).
-
-#### 35=5 · Logout
-
-**Definition:** Either side sends it to close the session; the other side confirms with its own Logout before disconnecting.
-
-**Typical situation:** 
-
-**Important tags:** Text (58)
-
-**Logout (35=5) · from CLIENT1**
-
-```text
-8=FIX.4.2^A9=73^A35=5^A49=CLIENT1^A56=BROKER1^A34=13^A52=20261222-17:00:00^A58=Session closing^A10=187^A
-```
-
-**Logout (35=5) · reply from BROKER1**
-
-```text
-8=FIX.4.2^A9=54^A35=5^A49=BROKER1^A56=CLIENT1^A34=20^A52=20261222-17:00:01^A10=027^A
-```
-
-
-#### How these messages work together
-
-```text
-CLIENT1 (initiator)  ⇄  BROKER1 (acceptor)
-  ──▶ 35=A         Logon
-  ◀── 35=A         Logon
-  ──▶ 35=0         Heartbeat
-  ──▶ 35=1         Test Request
-  ◀── 35=0         Heartbeat
-  ──▶ 35=2         Resend Request
-  ◀── 35=4         Sequence Reset (Gap Fill)
-  ◀── 35=3         Reject
-  ──▶ 35=5         Logout
-  ◀── 35=5         Logout
-```
-
-<p>Apart from Logon first and Logout last, the order varies, and either side can send any of them.</p>
-
-<details><summary>Technical note: On the server: find session events in a log</summary>
-
-<p><code>grep "35=2" fix.log</code> finds Resend Requests, but in a raw log it also matches any field ending in 35 with value 2 (for example <code>135=2</code>). Anchor on the SOH delimiters for an exact match: <code>grep -P '\x0135=2\x01' fix.log</code>. See `grep`.</p>
+The system requests a session with a 30-second heartbeat interval.
 
 </details>
 
+<details><summary>2. Heartbeat (35=0)</summary>
+
+**Definition:** Indicates that the FIX connection is still active. A Heartbeat is normally sent when no other messages have been sent during the agreed heartbeat interval.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 112 | TestReqID | Matches a Heartbeat to a Test Request |
+
+**Routine Heartbeat:**
+
+```text
+35=0
+```
+
+**Response to Test Request:**
+
+```text
+35=0 | 112=TEST-001
+```
+
+</details>
+
+<details><summary>3. Test Request (35=1)</summary>
+
+**Definition:** Requests the counterparty to send a Heartbeat to confirm that it is responsive.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 112 | TestReqID | Identifier that must be returned in the response |
+
+```text
+35=1 | 112=TEST-001
+```
+The counterparty should respond with a Heartbeat containing the same TestReqID.
+
+</details>
+
+<details><summary>4. Resend Request (35=2)</summary>
+
+**Definition:** Requests retransmission of messages that are missing from the FIX session.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 7 | BeginSeqNo | First sequence number requested |
+| 16 | EndSeqNo | Last sequence number requested |
+
+```text
+35=2 | 7=7 | 16=9
+```
+Requests messages with sequence numbers 7 through 9.
+
+An EndSeqNo of <code>0</code> means the request continues indefinitely.
+
+</details>
+
+<details><summary>5. Reject (35=3)</summary>
+
+**Definition:** Reports a session-level problem with a received FIX message.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 45 | RefSeqNum | Sequence number of the rejected message |
+| 371 | RefTagID | Tag associated with the error |
+| 372 | RefMsgType | Type of rejected message |
+| 373 | SessionRejectReason | Reason for rejection |
+| 58 | Text | Additional explanation |
+
+```text
+35=3 | 45=12 | 371=55 | 372=D | 373=1 | 58=Required field missing
+```
+This reports a session-level rejection of message sequence 12, which was a New Order Single. Tag 55 was identified as the field associated with the error.
+
+A session-level Reject is different from a business-level order rejection.
+
+</details>
+
+<details><summary>6. Sequence Reset (35=4)</summary>
+
+**Definition:** Changes the receiving system's expected incoming sequence number. It supports two modes:<ul><li><b>Gap Fill:</b> Skips messages that will not be retransmitted during recovery.</li><li><b>Reset:</b> Resets sequence numbering during exceptional recovery.</li></ul>
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 123 | GapFillFlag | Indicates whether this is a Gap Fill |
+| 36 | NewSeqNo | New expected sequence number |
+
+**Gap Fill:**
+
+```text
+35=4 | 123=Y | 36=10
+```
+The receiver advances its expected sequence number to 10.
+
+</details>
+
+<details><summary>7. Logout (35=5)</summary>
+
+**Definition:** Initiates or confirms termination of a FIX session. Either side can initiate Logout.
+
+| Tag | Field | Purpose |
+|---|---|---|
+| 58 | Text | Optional explanation |
+
+```text
+35=5 | 58=Session closing
+```
+The counterparty normally responds with a Logout before the connection is closed.
+
+</details>
+
+<sub>Examples show message-specific fields only; <code>|</code> stands for the SOH delimiter. They are not complete wire-format FIX messages: the FIX engine adds the standard header and trailer, sequence number, BodyLength and CheckSum.</sub>
+
 #### Key takeaways
 
-<ul><li>A Logon · 0 Heartbeat · 1 Test Request · 2 Resend Request · 3 Reject · 4 Sequence Reset · 5 Logout.</li><li>Gap Fill skips messages during resend.</li><li>Reject is for broken session rules; business refusals use an Execution Report.</li></ul>
+<ol><li>Administrative messages manage the FIX session, not trading orders.</li><li>Logon establishes the session; Logout terminates it.</li><li>Heartbeat monitors communication; Test Request checks responsiveness.</li><li>Resend Request requests missing messages.</li><li>Sequence Reset supports sequence-number recovery.</li><li>Reject reports session-level message errors.</li><li>Tag 35 identifies which administrative message is being sent.</li></ol>
 
-<details><summary>Knowledge check (8)</summary>
+<details><summary>Knowledge check (7)</summary>
 
-- Which message is sent first when establishing a FIX session?<br>**Answer:** Logon (A). The initiator's Logon is the first message of the session.
-- Which message forces the other side to send a Heartbeat?<br>**Answer:** Test Request (1). A Test Request must be answered by a Heartbeat with the same TestReqID (112).
-- Which message requests missing messages?<br>**Answer:** Resend Request (2). Resend Request, with BeginSeqNo (7) and EndSeqNo (16).
-- Which message skips messages during normal resend recovery?<br>**Answer:** Sequence Reset in Gap Fill mode (123=Y). Gap Fill is for normal recovery; Reset mode is only for exceptional situations.
-- What is the difference between a session-level Reject and a business-level rejection?<br>**Answer:** A session Reject (35=3) says a message broke a FIX session rule, such as a missing required tag; a business rejection refuses a valid message for business reasons, e.g. an Execution Report rejecting an order. Reject (3) is about FIX validity; business refusals use business messages such as the Execution Report.
-- Which message initiates or confirms session termination?<br>**Answer:** Logout (5). Each side sends a Logout; the second confirms the first.
-- In this Reject, click the field that gives the sequence number of the rejected message. (message: Reject (35=3) · from BROKER1)<br>**Answer:** tag 45. RefSeqNum (45): message 12 was rejected.
-- Match each MsgType with its administrative message.<br>**Answer:** `A` → Logon, `0` → Heartbeat, `1` → Test Request, `2` → Resend Request, `3` → Reject, `4` → Sequence Reset, `5` → Logout.
+- Which message establishes a FIX session?<br>**Answer:** Logon. Logon (<code>35=A</code>) is the first message of a session.
+- A system has not received any messages within the expected interval and wants to check whether its counterparty is responsive. Which message should it send?<br>**Answer:** Test Request. A Test Request (<code>35=1</code>) asks the counterparty for a Heartbeat.
+- Which tag identifies the first sequence number requested in a Resend Request?<br>**Answer:** 7. Tag 7 is BeginSeqNo; 16 is EndSeqNo.
+- A system receives a message with an invalid required field and reports a session-level error. Which message does it use?<br>**Answer:** Reject. Reject (<code>35=3</code>) reports session-level message errors.
+- What does <code>123=Y</code> indicate in a Sequence Reset message?<br>**Answer:** Gap Fill. GapFillFlag (123) = Y: skip messages that will not be retransmitted.
+- A Heartbeat contains <code>112=TEST-001</code>. What does this indicate?<br>**Answer:** It is associated with a Test Request carrying the same identifier.. A Heartbeat answering a Test Request returns its TestReqID (112).
+- Which message is used to terminate a FIX session?<br>**Answer:** Logout. Logout (<code>35=5</code>); the counterparty normally answers with its own Logout.
 
 </details>
 
@@ -451,7 +413,7 @@ The business messages for trading interest, prices and market data.
 
 *FIX has a session layer and an application layer. Application messages carry business information: requests, announcements, quotes, market data, orders.*
 
-<p>Session-level messages keep the connection running (<a href="#module-1-lesson-5-administrative-messages">Module 1</a>). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>
+<p>Session-level messages keep the connection running (<a href="#module-1-lesson-5-administrative-fix-messages">Module 1</a>). <b>Application messages</b> carry the business: FIX uses a different message type for each business activity.</p>
 
 #### The messages in this module
 

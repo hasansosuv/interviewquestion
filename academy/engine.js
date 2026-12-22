@@ -207,7 +207,7 @@ const HOOKS = {};
 const hook = (name, ...a) => (HOOKS[name] ? HOOKS[name](...a) : null);
 
 /* ---------------- multiple-choice question ---------------- */
-function mcqBox(q, onCorrect) {
+function mcqBox(q, onCorrect, onWrong) {
   const fb = h("div", { class: "mcq-fb" });
   const box = h("div", { class: "mcq" }, h("div", { class: "mcq-q", html: q.q }));
   q.options.forEach((o, i) => {
@@ -215,7 +215,7 @@ function mcqBox(q, onCorrect) {
     b.onclick = () => {
       box.querySelectorAll(".mcq-opt").forEach(x => x.classList.remove("right", "wrong"));
       if (i === q.answer) { b.classList.add("right"); fb.className = "mcq-fb ok"; fb.innerHTML = "<b>Correct.</b> " + q.why; onCorrect && onCorrect(); }
-      else { b.classList.add("wrong"); fb.className = "mcq-fb bad"; fb.textContent = "Not quite. Try another answer."; }
+      else { b.classList.add("wrong"); fb.className = "mcq-fb bad"; fb.textContent = "Not quite. Try another answer."; onWrong && onWrong(); }
     };
     box.append(b);
   });
